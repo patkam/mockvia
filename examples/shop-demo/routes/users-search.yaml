@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: users-search
+method: POST
+url: /users/search            # หรือ url: { regex: "^/users/(search|find)$" }
+default: not-found
+responses:
+  vip: { label: { th: ผู้ใช้ VIP, en: VIP user }, status: 200, body: { id: 9, name: xxx, type: vip } }
+  a:   { label: { th: ผู้ใช้ xxx, en: User xxx }, status: 200, body: { id: 1, name: xxx } }
+  b:   { label: { th: ผลจาก body xxx, en: Body xxx }, status: 200, body: { id: 2 } }
+  c:   { label: { th: ผลจาก body yyy, en: Body yyy }, status: 200, body: { id: 3 } }
+  not-found: { label: { th: ไม่พบ, en: Not found }, status: 404, body: { message: ไม่พบผู้ใช้ } }
+matchers:                     # ตรวจจากบนลงล่าง ตัวแรกที่ตรงชนะ
+  - id: name-and-vip           # query + body ใน matcher เดียว ต้องตรงทั้งคู่
+    query: { name: xxx }
+    body: { fields: { type: vip } }
+    response: vip
+  - id: name-and-age
+    query: { name: xxx, age: "18" }
+    response: a
+  - id: name-only
+    query: { name: xxx }
+    response: a
+  - id: body-xxx
+    body: { fields: { name: xxx } }
+    response: b
+  - id: body-y
+    body: { fields: { name: { regex: "^y+$" } } }
+    response: c

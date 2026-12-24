@@ -1,0 +1,6 @@
+{
+  "yaml.schemas": {
+    "./packages/schema/dist/project.schema.json": "mockvia.yaml",
+    "./packages/schema/dist/mock.schema.json": "routes/*.yaml"
+  }
+}
