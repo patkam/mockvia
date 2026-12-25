@@ -246,10 +246,12 @@ export async function loadProject(folder: string): Promise<LoadedProject> {
     collect(error);
   }
   const files = await listFiles(join(folder, routesFolderName), /\.ya?ml$/i);
-  const loaded = await Promise.all(
-    files.map((route) => loadMock(route).catch(collect)),
+  const loaded = await Promise.allSettled(files.map(loadMock));
+  const routes = loaded.flatMap(
+    (route) =>
+      (route.status === "fulfilled" ? route.value : collect(route.reason)) ??
+      [],
   );
-  const routes = loaded.filter((route) => route !== undefined);
   const mocks = routes
     .map(({ mock }) => mock)
     .sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
