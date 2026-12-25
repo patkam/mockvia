@@ -1,0 +1,30 @@
+import { createContext, type ReactNode, useContext, useState } from "react";
+
+export type Screen =
+  | { name: "project" }
+  | { name: "mocks" }
+  | { name: "mock"; draft: string }
+  | { name: "presets" }
+  | { name: "log" }
+  | { name: "state" }
+  | { name: "settings" };
+
+interface Navigation {
+  screen: Screen;
+  go(screen: Screen): void;
+}
+
+const NavigationContext = createContext<Navigation | undefined>(undefined);
+
+export function NavigationProvider({ children }: { children: ReactNode }) {
+  const [screen, go] = useState<Screen>({ name: "project" });
+  return (
+    <NavigationContext value={{ screen, go }}>{children}</NavigationContext>
+  );
+}
+
+export function useNavigation(): Navigation {
+  const navigation = useContext(NavigationContext);
+  if (!navigation) throw new Error("no navigation");
+  return navigation;
+}

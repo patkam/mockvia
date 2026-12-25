@@ -1,0 +1,141 @@
+{
+  "matcher": "Matcher",
+  "response": "Response",
+  "conditions": "Conditions",
+  "nothingSelected": "Select a matcher or response to edit it",
+  "tabs": {
+    "params": "Params",
+    "headers": "Headers",
+    "body": "Body",
+    "state": "State",
+    "settings": "Settings"
+  },
+  "key": "Key",
+  "note": "Description",
+  "use": "Use",
+  "regex": "Regex",
+  "keyOf": "Key, row {{position}}",
+  "valueOf": "Value, row {{position}}",
+  "noteOf": "Description, row {{position}}",
+  "rowOn": "Use {{name}}",
+  "regexOf": "{{name}} is a regex",
+  "rowMenu": "Options for {{name}}",
+  "kinds": {
+    "is": "Must equal this value",
+    "regex": "Must match a regex",
+    "exists": "Any value",
+    "missing": "Must be absent"
+  },
+  "ignoreCase": "Ignore case",
+  "matchCase": "Match case",
+  "bulk": "Bulk edit",
+  "table": "Table edit",
+  "bulkOf": "{{label}} as text",
+  "exactQuery": "No params other than these",
+  "bodyMode": "How to match the body",
+  "bodyModes": {
+    "none": "Any body",
+    "json": "JSON",
+    "fields": "Fields",
+    "form": "Form",
+    "regex": "Regex"
+  },
+  "bodyNoneHelp": "The body can be anything",
+  "jsonHelp": "Include only the fields that must match. Other fields in the real body are ignored. A value can be { \"regex\": \"...\" }.",
+  "bodyJson": "Body to match",
+  "fieldsHelp": "for example user.name or items[*].id",
+  "formHelp": "x-www-form-urlencoded fields",
+  "bodyRegex": "Body regex",
+  "bodyRegexHelp": "It must match the whole body. Add .* to match a part.",
+  "leftFields": "These conditions cannot be shown as JSON but still apply: {{names}}. Edit them under Fields.",
+  "bigNumber": "A number is too long. Put it in quotes.",
+  "noStore": "This mock does not use a store. Create one on the State page, then choose it above.",
+  "storeIs": "Store {{store}}",
+  "emptiness": {
+    "any": "In any state",
+    "empty": "Must be empty",
+    "filled": "Must have items"
+  },
+  "state": {
+    "has": "Has this key",
+    "missing": "Does not have this key"
+  },
+  "status": "Status",
+  "delay": "Delay (ms)",
+  "displayName": "Display name",
+  "bodyType": "Body type",
+  "bodyTypes": {
+    "json": "JSON",
+    "text": "Text",
+    "none": "None"
+  },
+  "noBody": "Answers without a body",
+  "templateHelp": "Type {{open}} to insert values from the request, such as body, params or the current time",
+  "responseBody": "Response body",
+  "fault": "Break the response",
+  "faults": {
+    "none": "Answer normally",
+    "timeout": "Never answer (timeout)",
+    "reset": "Drop the connection",
+    "empty": "Send an empty reply"
+  },
+  "faultHelp": {
+    "none": "Uses the status, headers and body you set",
+    "timeout": "See what the app does when the API never answers",
+    "reset": "See what the app does when the network drops",
+    "empty": "Sends the status with no body"
+  },
+  "action": "Change store {{store}}",
+  "actions": {
+    "none": "Do nothing",
+    "add": "Add an item",
+    "update": "Update an item",
+    "remove": "Remove an item",
+    "clear": "Remove every item"
+  },
+  "actionKey": "Item key",
+  "actionValue": "Data",
+  "actionValueHelp": "Leave empty to use the request body",
+  "format": "Format",
+  "formatHint": "Ctrl+B or Cmd+B",
+  "minify": "Minify",
+  "json": {
+    "empty": "No JSON yet",
+    "unexpected": "JSON error at line {{line}}, column {{column}}: {{text}} does not belong here",
+    "unfinished": "The JSON is not finished. A value or closing bracket is missing at line {{line}}.",
+    "extra": "The JSON has ended but {{text}} follows at line {{line}}"
+  },
+  "problems": {
+    "status": "The status must be a number from 200 to 599",
+    "delay": "The delay must be a whole number of 0 or more",
+    "json": "The body JSON is not valid",
+    "actionJson": "The JSON for the store is not valid",
+    "matcherJson": "{{matcher}}: the body JSON is not valid",
+    "duplicateRow": "{{matcher}}: {{name}} is on more than one row",
+    "duplicateId": "The name {{id}} is used twice",
+    "order": "The order must be a whole number"
+  },
+  "statuses": {
+    "200": "OK",
+    "201": "Created",
+    "202": "Accepted, still working",
+    "204": "Done, no body",
+    "301": "Moved permanently",
+    "302": "Redirected",
+    "304": "Not changed",
+    "400": "Bad request",
+    "401": "Not signed in",
+    "403": "Not allowed",
+    "404": "Not found",
+    "405": "Method not allowed",
+    "409": "Conflict, such as a duplicate",
+    "410": "Gone",
+    "415": "Unsupported content type",
+    "422": "Validation failed",
+    "429": "Too many requests",
+    "500": "Server error",
+    "502": "Bad gateway",
+    "503": "Service unavailable",
+    "504": "Gateway timeout"
+  }
+}

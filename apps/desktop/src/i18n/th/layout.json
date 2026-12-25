@@ -1,0 +1,26 @@
+{
+  "windowTitle": "Mockvia — {{project}}",
+  "mainMenu": "เมนูหลัก",
+  "general": "ทั่วไป",
+  "project": "โปรเจกต์",
+  "mocks": "Mock ทั้งหมด",
+  "presets": "Preset",
+  "log": "Request log",
+  "state": "State",
+  "settings": "ตั้งค่า",
+  "engine": {
+    "connecting": "กำลังเปิด engine",
+    "ready": "engine พร้อม",
+    "failed": "engine ไม่ทำงาน"
+  },
+  "engineVersion": "engine {{version}}",
+  "engineFailed": "เปิด engine ไม่ได้",
+  "engineFailedHelp": "engine เป็นส่วนที่อ่านโปรเจกต์และตอบ request กดลองใหม่ ถ้ายังไม่ได้ให้ปิดแล้วเปิดแอปอีกครั้ง",
+  "offline": "ทำงานในเครื่องนี้",
+  "serverOn": "Mock server ทำงานอยู่ที่ {{url}}",
+  "serverOff": "Mock server หยุดอยู่",
+  "overrides_other": "บังคับ response อยู่ {{count}} mock",
+  "unsaved_other": "ยังไม่บันทึก {{count}} mock",
+  "toLight": "เปลี่ยนเป็นโหมดสว่าง",
+  "toDark": "เปลี่ยนเป็นโหมดมืด"
+}

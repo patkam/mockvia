@@ -99,6 +99,8 @@ const stateActionSchema = z
     "ต้องมีหนึ่งอย่างจาก add, update, remove, clear",
   );
 
+const noteSchema = z.record(nonEmptyString, nonEmptyString);
+
 export const responseSchema = z.strictObject({
   label: labelSchema.optional().describe("ชื่อที่แสดงในแอป"),
   status: z
@@ -108,6 +110,14 @@ export const responseSchema = z.strictObject({
     .optional()
     .describe("HTTP status ไม่ใส่คือ 200"),
   headers: headersSchema.optional(),
+  off: z
+    .strictObject({ headers: headersSchema.optional() })
+    .optional()
+    .describe("header ที่ปิดไว้ เก็บไว้แต่ไม่ถูกใช้"),
+  notes: z
+    .strictObject({ headers: noteSchema.optional() })
+    .optional()
+    .describe("คำอธิบายของแต่ละ header"),
   body: jsonSchema
     .optional()
     .describe("JSON หรือข้อความ ใส่ template เช่น {{body.name}} ได้"),
@@ -135,15 +145,14 @@ const valueSchema = z.union(
   { error: 'ต้องเป็นค่าเดียว, { regex: "..." } หรือ { exists: true }' },
 );
 
+const fieldPathSchema = z.string().superRefine((path, context) => {
+  const problem = fieldPathProblem(path);
+  if (problem) context.addIssue({ code: "custom", message: problem });
+});
+
 const fieldsSchema = z.strictObject({
   fields: z
-    .record(
-      z.string().superRefine((path, context) => {
-        const problem = fieldPathProblem(path);
-        if (problem) context.addIssue({ code: "custom", message: problem });
-      }),
-      valueSchema,
-    )
+    .record(fieldPathSchema, valueSchema)
     .refine((fields) => Object.keys(fields).length > 0, "ต้องมีอย่างน้อยหนึ่ง field")
     .describe("field ของ JSON ที่ต้องตรงทุกตัว field อื่นไม่นำมาคิด"),
 });
@@ -163,6 +172,18 @@ const stateConditionSchema = z
     "ต้องมีอย่างน้อยหนึ่งอย่างจาก empty, has, missing",
   );
 
+const offConditionsSchema = z.strictObject({
+  query: z.record(nonEmptyString, valueSchema).optional(),
+  headers: z.record(headerNameSchema, valueSchema).optional(),
+  fields: z.record(fieldPathSchema, valueSchema).optional(),
+});
+
+const notesSchema = z.strictObject({
+  query: noteSchema.optional(),
+  headers: noteSchema.optional(),
+  fields: noteSchema.optional(),
+});
+
 export const matcherSchema = z.strictObject({
   id: idSchema,
   query: z
@@ -181,6 +202,8 @@ export const matcherSchema = z.strictObject({
     .optional(),
   state: stateConditionSchema.optional().describe("เงื่อนไขของ store ที่ mock นี้ใช้"),
   response: idSchema.optional().describe("id ของ response ใน mock นี้"),
+  off: offConditionsSchema.optional().describe("เงื่อนไขที่ปิดไว้ เก็บไว้แต่ไม่นำมาคิด"),
+  notes: notesSchema.optional().describe("คำอธิบายของแต่ละเงื่อนไข"),
 });
 
 export const mockFileSchema = z.strictObject({
@@ -219,6 +242,8 @@ export const mockFileKeys = [
   responseSchema,
   labelSchema,
   matcherSchema,
+  offConditionsSchema,
+  notesSchema,
   fieldsSchema,
   regexSchema,
   existsSchema,

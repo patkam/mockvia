@@ -1,0 +1,91 @@
+@import "tailwindcss" source(".");
+@import "@mockvia/fonts/kanit.css";
+@import "@xyflow/react/dist/base.css" layer(base);
+
+@theme {
+  --font-sans:
+    "Kanit", "Leelawadee UI", Thonburi, "Noto Sans Thai", system-ui, sans-serif;
+  --font-mono:
+    "SF Mono", Menlo, Consolas, "Kanit", "Leelawadee UI", Thonburi, monospace;
+  --color-canvas: light-dark(#f5f5fd, #16161e);
+  --color-surface: light-dark(#ffffff, #1f1f27);
+  --color-sidebar: light-dark(#ececf4, #1a1a22);
+  --color-head: light-dark(#f4f4fc, #24242c);
+  --color-faint: light-dark(#fafafe, #22222a);
+  --color-track: light-dark(#e7e7ef, #14141c);
+  --color-hover: light-dark(#f0f0f8, #2a2a33);
+  --color-hover-strong: light-dark(#e2e2e9, #31313a);
+  --color-selected: light-dark(#d9d9e0, #3a3a43);
+  --color-backdrop: light-dark(rgb(20 22 27 / 0.35), rgb(0 0 0 / 0.6));
+  --color-edge: light-dark(#d8d8df, #303039);
+  --color-ink: light-dark(#17171f, #e9e9f5);
+  --color-soft: light-dark(#404049, #c6c7d2);
+  --color-muted: light-dark(#61616b, #a0a0ab);
+  --color-line: light-dark(#dbdbe2, #373740);
+  --color-hairline: light-dark(#ececf4, #2c2c35);
+  --color-control: light-dark(#c7c7ce, #50515a);
+  --color-primary: light-dark(#c2410c, #c2480f);
+  --color-primary-dark: light-dark(#a33507, #a83b09);
+  --color-accent: light-dark(#c2410c, #ffa45c);
+  --color-accent-ink: light-dark(#9c3a06, #ffbd85);
+  --color-accent-soft: light-dark(#ffe9d6, #46290f);
+  --color-passed: light-dark(#1f6a38, #6fcf94);
+  --color-passed-soft: light-dark(#e7f5ec, #18352a);
+  --color-passed-line: light-dark(#b7dfc4, #2c5a42);
+  --color-failed: light-dark(#b3142f, #ff8f9c);
+  --color-failed-soft: light-dark(#ffecef, #451c25);
+  --color-failed-line: light-dark(#f0b4bd, #73303c);
+  --color-warning: light-dark(#6b5210, #e6c76a);
+  --color-warning-line: light-dark(#ecd9a0, #5e4f22);
+  --color-warning-soft: light-dark(#fdf8e8, #332c17);
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    user-select: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  .react-flow__attribution {
+    background: transparent;
+  }
+
+  .react-flow__attribution a {
+    color: var(--color-muted);
+  }
+}

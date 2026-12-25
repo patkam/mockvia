@@ -1,0 +1,48 @@
+{
+  "title": "ทดสอบ",
+  "help": "ใส่ request ที่แอปจะส่ง แล้วดูว่าเส้นไหนถูกเลือก ผลเปลี่ยนตามที่แก้ทันที แม้ยังไม่บันทึก",
+  "pasteCurl": "วาง cURL",
+  "fill": "เติมให้",
+  "fillHelp": "สร้าง request ตัวอย่างที่ตรงกับ matcher ที่เลือกอยู่",
+  "use": "ใช้",
+  "method": "Method ที่ทดสอบ",
+  "url": "URL ที่ทดสอบ",
+  "request": "Request",
+  "body": "Body",
+  "headers": "Headers",
+  "requestBody": "Body ของ request",
+  "format": "จัดรูปแบบ",
+  "notJson": "body นี้ไม่ใช่ JSON ที่ถูกต้อง",
+  "result": "ผล",
+  "fixFirst": "แก้จุดที่ผิดด้านบนก่อน",
+  "cannotTest": "ทดสอบไม่ได้",
+  "parts": {
+    "query": "param",
+    "headers": "header",
+    "body": "body",
+    "state": "state"
+  },
+  "tried": "Matcher ที่ตรวจ",
+  "matched": "ตรง",
+  "missed": "ไม่ตรง",
+  "responseBody": "Body ที่ตอบ",
+  "outcomes": {
+    "matcher": "{{matcher}} ตรง ตอบ {{response}}",
+    "default": "ไม่มี matcher ไหนตรง ใช้ default ตอบ {{response}}",
+    "override": "ถูกบังคับให้ตอบ {{response}}",
+    "no-matcher": "ไม่มี matcher ไหนตรง และไม่มี default",
+    "no-mock": "method หรือ URL ไม่ตรงกับ mock นี้",
+    "other-mock": "mock {{mock}} ตอบแทน เพราะ URL นี้ตรงกับ mock นั้นมากกว่า"
+  },
+  "faults": {
+    "timeout": "ไม่ตอบ",
+    "reset": "ตัดการเชื่อมต่อ",
+    "empty": "ไม่มี body"
+  },
+  "changes": {
+    "add": "จะเพิ่ม {{key}} ลง store {{store}}",
+    "update": "จะแก้ {{key}} ใน store {{store}}",
+    "remove": "จะลบ {{key}} จาก store {{store}}",
+    "clear": "จะลบทุกรายการใน store {{store}}"
+  }
+}

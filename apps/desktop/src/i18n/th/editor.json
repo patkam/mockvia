@@ -1,0 +1,141 @@
+{
+  "matcher": "Matcher",
+  "response": "Response",
+  "conditions": "เงื่อนไข",
+  "nothingSelected": "เลือก matcher หรือ response เพื่อแก้",
+  "tabs": {
+    "params": "Params",
+    "headers": "Headers",
+    "body": "Body",
+    "state": "State",
+    "settings": "ตั้งค่า"
+  },
+  "key": "Key",
+  "note": "คำอธิบาย",
+  "use": "ใช้",
+  "regex": "Regex",
+  "keyOf": "Key แถว {{position}}",
+  "valueOf": "ค่า แถว {{position}}",
+  "noteOf": "คำอธิบาย แถว {{position}}",
+  "rowOn": "ใช้ {{name}}",
+  "regexOf": "ค่าของ {{name}} เป็น regex",
+  "rowMenu": "ตัวเลือกของ {{name}}",
+  "kinds": {
+    "is": "ต้องเท่ากับค่านี้",
+    "regex": "ต้องตรงกับ regex",
+    "exists": "มีค่าอะไรก็ได้",
+    "missing": "ต้องไม่มี"
+  },
+  "ignoreCase": "ไม่สนตัวพิมพ์เล็กใหญ่",
+  "matchCase": "สนตัวพิมพ์เล็กใหญ่",
+  "bulk": "แก้เป็นข้อความ",
+  "table": "แก้เป็นตาราง",
+  "bulkOf": "{{label}} แบบข้อความ",
+  "exactQuery": "ห้ามมี param อื่นนอกจากนี้",
+  "bodyMode": "วิธีเทียบ body",
+  "bodyModes": {
+    "none": "ไม่ดู body",
+    "json": "JSON",
+    "fields": "Fields",
+    "form": "Form",
+    "regex": "Regex"
+  },
+  "bodyNoneHelp": "body เป็นอะไรก็ได้",
+  "jsonHelp": "ใส่เฉพาะ field ที่ต้องตรง field อื่นใน body จริงไม่นำมาคิด ใส่ { \"regex\": \"...\" } เป็นค่าได้",
+  "bodyJson": "Body ที่ต้องตรง",
+  "fieldsHelp": "เช่น user.name หรือ items[*].id",
+  "formHelp": "field ของ x-www-form-urlencoded",
+  "bodyRegex": "Regex ของ body",
+  "bodyRegexHelp": "ต้องตรงทั้ง body ถ้าต้องการตรงบางส่วนให้ใส่ .* เอง",
+  "leftFields": "เงื่อนไขที่แสดงเป็น JSON ไม่ได้ยังถูกใช้อยู่: {{names}} แก้ได้ในแท็บ Fields",
+  "bigNumber": "มีเลขที่ยาวเกินไป ให้ใส่เครื่องหมายคำพูดครอบ",
+  "noStore": "mock นี้ยังไม่ได้ใช้ store สร้าง store ในหน้า State แล้วเลือกที่ด้านบน",
+  "storeIs": "Store {{store}}",
+  "emptiness": {
+    "any": "เป็นอย่างไรก็ได้",
+    "empty": "ต้องว่าง",
+    "filled": "ต้องมีรายการ"
+  },
+  "state": {
+    "has": "มี key นี้",
+    "missing": "ไม่มี key นี้"
+  },
+  "status": "Status",
+  "delay": "หน่วงเวลา (ms)",
+  "displayName": "ชื่อที่แสดง",
+  "bodyType": "ชนิดของ body",
+  "bodyTypes": {
+    "json": "JSON",
+    "text": "ข้อความ",
+    "none": "ไม่มี"
+  },
+  "noBody": "ตอบโดยไม่มี body",
+  "templateHelp": "พิมพ์ {{open}} เพื่อใส่ค่าจาก request เช่น body, params หรือเวลาตอนนี้",
+  "responseBody": "Body ของ response",
+  "fault": "ทำให้พัง",
+  "faults": {
+    "none": "ตอบตามปกติ",
+    "timeout": "ไม่ตอบเลย (timeout)",
+    "reset": "ตัดการเชื่อมต่อ",
+    "empty": "ตอบโดยไม่มีอะไรเลย"
+  },
+  "faultHelp": {
+    "none": "ใช้ status, header และ body ตามที่ตั้ง",
+    "timeout": "ใช้ลองว่าแอปทำอะไรเมื่อ API ไม่ตอบ",
+    "reset": "ใช้ลองว่าแอปทำอะไรเมื่อเน็ตหลุดกลางทาง",
+    "empty": "ส่ง status แต่ไม่มี body"
+  },
+  "action": "ทำกับ store {{store}}",
+  "actions": {
+    "none": "ไม่ทำอะไร",
+    "add": "เพิ่มรายการ",
+    "update": "แก้รายการ",
+    "remove": "ลบรายการ",
+    "clear": "ลบทุกรายการ"
+  },
+  "actionKey": "Key ของรายการ",
+  "actionValue": "ข้อมูล",
+  "actionValueHelp": "เว้นว่างไว้คือใช้ body ของ request",
+  "format": "จัดรูปแบบ",
+  "formatHint": "Ctrl+B หรือ Cmd+B",
+  "minify": "ย่อบรรทัดเดียว",
+  "json": {
+    "empty": "ยังไม่มี JSON",
+    "unexpected": "JSON ผิดที่บรรทัด {{line}} ตำแหน่ง {{column}}: ไม่ควรมี {{text}} ตรงนี้",
+    "unfinished": "JSON ยังไม่จบ ขาดค่าหรือวงเล็บปิดที่บรรทัด {{line}}",
+    "extra": "JSON จบแล้วแต่ยังมี {{text}} ต่อที่บรรทัด {{line}}"
+  },
+  "problems": {
+    "status": "status ต้องเป็นเลข 200 ถึง 599",
+    "delay": "เวลาหน่วงต้องเป็นจำนวนเต็มตั้งแต่ 0",
+    "json": "JSON ใน body ยังไม่ถูก",
+    "actionJson": "JSON ที่จะเขียนลง store ยังไม่ถูก",
+    "matcherJson": "{{matcher}}: JSON ใน body ยังไม่ถูก",
+    "duplicateRow": "{{matcher}}: มี {{name}} มากกว่าหนึ่งแถว",
+    "duplicateId": "มีชื่อ {{id}} ซ้ำกัน",
+    "order": "ลำดับต้องเป็นจำนวนเต็ม"
+  },
+  "statuses": {
+    "200": "สำเร็จ",
+    "201": "สร้างแล้ว",
+    "202": "รับไว้แล้ว กำลังทำต่อ",
+    "204": "สำเร็จ ไม่มี body",
+    "301": "ย้ายไปที่ใหม่ถาวร",
+    "302": "ไปที่อื่นชั่วคราว",
+    "304": "ข้อมูลไม่เปลี่ยน ใช้ของเดิม",
+    "400": "request ผิดรูปแบบ",
+    "401": "ยังไม่ได้ login",
+    "403": "ไม่มีสิทธิ์",
+    "404": "ไม่พบ",
+    "405": "ใช้ method นี้ไม่ได้",
+    "409": "ข้อมูลขัดกัน เช่น ซ้ำ",
+    "410": "ถูกลบไปแล้ว",
+    "415": "ชนิดข้อมูลไม่รองรับ",
+    "422": "ข้อมูลไม่ผ่านการตรวจ",
+    "429": "เรียกถี่เกินไป",
+    "500": "server พัง",
+    "502": "server ปลายทางพัง",
+    "503": "ปิดให้บริการชั่วคราว",
+    "504": "server ปลายทางไม่ตอบ"
+  }
+}

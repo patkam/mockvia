@@ -1,0 +1,20 @@
+{
+  "cancel": "Cancel",
+  "close": "Close",
+  "save": "Save",
+  "delete": "Delete",
+  "duplicate": "Duplicate",
+  "tryAgain": "Try again",
+  "loading": "Loading",
+  "line": "line {{line}}",
+  "name": "Name",
+  "value": "Value",
+  "copy": "Copy",
+  "copied": "Copied",
+  "search": "Search",
+  "more": "More",
+  "create": "Create",
+  "required": "This is required",
+  "badId": "Use a-z, 0-9 and - between words, such as not-found",
+  "taken": "This name is taken"
+}

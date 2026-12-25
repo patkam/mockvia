@@ -27,4 +27,10 @@ export {
 } from "./request-log.js";
 export type { HeaderList, StateChange } from "./response.js";
 export { type MockServer, startServer } from "./server.js";
-export { type ReloadEvent, watchProject } from "./watch.js";
+export { matchUrl, type Params } from "./url-pattern.js";
+export {
+  type ProjectWatcher,
+  type ReloadEvent,
+  watchFolder,
+  watchProject,
+} from "./watch.js";

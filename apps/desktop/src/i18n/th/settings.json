@@ -1,0 +1,16 @@
+{
+  "language": "ภาษา",
+  "theme": "ธีม",
+  "themes": {
+    "system": "ตามเครื่อง",
+    "light": "สว่าง",
+    "dark": "มืด"
+  },
+  "app": "แอป",
+  "project": "โปรเจกต์นี้",
+  "savedAtOnce": "แก้แล้วบันทึกทันที",
+  "cors": "ใส่ header CORS ให้เอง",
+  "corsHelp": "ให้เว็บที่เปิดจาก domain อื่นเรียก mock ได้ และตอบ preflight ให้",
+  "matchHeader": "ใส่ header X-Mockvia-Match",
+  "matchHeaderHelp": "บอกใน response ว่า mock และ matcher ไหนเป็นตัวตอบ"
+}

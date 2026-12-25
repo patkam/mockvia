@@ -1,4 +1,5 @@
-import { createRoot } from "react-dom/client";
-import { App } from "./app.js";
+import { startApp } from "./app/start.js";
+import { tauriPlatform } from "./app/tauri-platform.js";
+import "./styles.css";
 
-createRoot(document.getElementById("root") as HTMLElement).render(<App />);
+void startApp(tauriPlatform(), document.getElementById("root") as HTMLElement);

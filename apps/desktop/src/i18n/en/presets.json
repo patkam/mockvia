@@ -1,0 +1,21 @@
+{
+  "empty": "No presets yet",
+  "emptyHelp": "A preset is a set of answers for one situation, such as everything down or an empty cart. One click changes many mocks together.",
+  "create": "New preset",
+  "edit": "Edit preset",
+  "editShort": "Edit",
+  "fromCurrent": "Save current overrides",
+  "name": "Preset name",
+  "nameHint": "for example everything down",
+  "chooseHelp": "Choose the responses to force. Mocks you leave out answer by matcher.",
+  "responseOf": "Response for {{mock}}",
+  "follow": "By matcher",
+  "active": "In use",
+  "modified": "In use, with changes",
+  "apply": "Apply",
+  "applyName": "Apply {{name}}",
+  "editName": "Edit {{name}}",
+  "deleteName": "Delete {{name}}",
+  "allFollow": "Every mock answers by matcher",
+  "deleteHelp": "Deletes this preset from the project. The mocks stay."
+}

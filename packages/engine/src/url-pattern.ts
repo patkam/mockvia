@@ -1,5 +1,5 @@
 import { compileRegex, type MockFile } from "@mockvia/schema";
-import { decode } from "./request.js";
+import { decode, viewRequest } from "./request.js";
 
 export type Params = Readonly<Record<string, string>>;
 
@@ -58,6 +58,14 @@ export function compileUrl(url: MockFile["url"]): UrlPattern {
     rank: [regex],
     match: (path) => (compiled.test(path) ? {} : undefined),
   };
+}
+
+export function matchUrl(
+  url: MockFile["url"],
+  sample: string,
+): Params | undefined {
+  const { path, segments } = viewRequest({ method: "GET", url: sample }, 0);
+  return compileUrl(url).match(path, segments);
 }
 
 export function compareRank(

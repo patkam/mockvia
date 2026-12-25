@@ -1,0 +1,122 @@
+import type { LogEntry, Reply } from "@mockvia/engine";
+import {
+  idSchema,
+  type MockFile,
+  mockFileSchema,
+  nonEmptyString,
+  projectFileSchema,
+  type StateItem,
+} from "@mockvia/schema";
+import { z } from "zod";
+import type { OpenedProject, SavedMock, TriedUrl } from "./project.js";
+
+const path = nonEmptyString;
+const editedMock = z.custom<MockFile>(
+  (value) => value !== null && typeof value === "object",
+);
+const overrides = z.record(idSchema, idSchema);
+const port = projectFileSchema.shape.port;
+
+export const methodParams = {
+  "engine.info": z.strictObject({}),
+  "project.create": z.strictObject({
+    location: nonEmptyString,
+    name: nonEmptyString.regex(/^[^\\/:*?"<>|]+$/),
+    port,
+  }),
+  "project.read": z.strictObject({ path }),
+  "project.close": z.strictObject({ path }),
+  "project.update": z.strictObject({
+    path,
+    changes: projectFileSchema
+      .pick({ name: true, port: true, cors: true, matchHeader: true })
+      .partial(),
+  }),
+  "server.start": z.strictObject({ path }),
+  "server.stop": z.strictObject({ path }),
+  "mock.save": z.strictObject({
+    path,
+    mock: editedMock,
+    base: editedMock.nullable(),
+  }),
+  "mock.delete": z.strictObject({ path, id: idSchema }),
+  "mock.test": z.strictObject({
+    path,
+    mock: editedMock,
+    previousId: idSchema.nullable(),
+    request: z.strictObject({
+      method: nonEmptyString,
+      url: z.string(),
+      headers: z.record(z.string(), z.string()),
+      body: z.string(),
+    }),
+  }),
+  "url.try": z.strictObject({
+    url: mockFileSchema.shape.url,
+    sample: z.string(),
+  }),
+  "override.set": z.strictObject({
+    path,
+    mock: idSchema,
+    response: idSchema.nullable(),
+  }),
+  "override.reset": z.strictObject({ path }),
+  "preset.save": z.strictObject({
+    path,
+    name: nonEmptyString,
+    previousName: nonEmptyString.nullable(),
+    overrides,
+  }),
+  "preset.delete": z.strictObject({ path, name: nonEmptyString }),
+  "preset.apply": z.strictObject({ path, name: nonEmptyString }),
+  "log.read": z.strictObject({ path }),
+  "log.clear": z.strictObject({ path }),
+  "log.export": z.strictObject({ path, to: nonEmptyString }),
+  "state.read": z.strictObject({ path, name: idSchema }),
+  "state.write": z.strictObject({ path, name: idSchema, items: z.json() }),
+  "state.reset": z.strictObject({ path, name: idSchema.optional() }),
+  "store.create": z.strictObject({ path, name: idSchema }),
+  "store.saveSeed": z.strictObject({ path, name: idSchema, seed: z.json() }),
+  "store.delete": z.strictObject({ path, name: idSchema }),
+} as const;
+
+export type Method = keyof typeof methodParams;
+export type ParamsOf<Name extends Method> = z.infer<
+  (typeof methodParams)[Name]
+>;
+
+export interface MethodResults extends Record<Method, unknown> {
+  "engine.info": { version: string };
+  "project.create": OpenedProject;
+  "project.read": OpenedProject;
+  "project.close": null;
+  "project.update": null;
+  "server.start": null;
+  "server.stop": null;
+  "mock.save": SavedMock;
+  "mock.delete": SavedMock;
+  "mock.test": Reply;
+  "url.try": TriedUrl;
+  "override.set": null;
+  "override.reset": null;
+  "preset.save": null;
+  "preset.delete": null;
+  "preset.apply": null;
+  "log.read": LogEntry[];
+  "log.clear": null;
+  "log.export": null;
+  "state.read": StateItem[];
+  "state.write": null;
+  "state.reset": null;
+  "store.create": null;
+  "store.saveSeed": null;
+  "store.delete": null;
+}
+
+export type MethodHandlers = {
+  [Name in Method]: (params: ParamsOf<Name>) => Promise<MethodResults[Name]>;
+};
+
+export function isMethod(name: string): name is Method {
+  return Object.hasOwn(methodParams, name);
+}
