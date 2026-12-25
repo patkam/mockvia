@@ -3,6 +3,12 @@ name: desktop
 on:
   push:
     branches: [main]
+    paths:
+      - apps/**
+      - packages/**
+      - examples/**
+      - pnpm-lock.yaml
+      - .github/workflows/desktop.yml
   pull_request:
     paths:
       - apps/**
@@ -65,6 +71,7 @@ jobs:
           New-Item -Path $key -Force | Out-Null
           New-ItemProperty -Path $key -Name mockvia-desktop.exe -Value "--remote-debugging-port=9333" -Force
       - name: install, answer a request, close and uninstall
+        timeout-minutes: 10
         shell: bash
         run: node apps/desktop/test/app/try-app.mjs "$installers"/*.${{ matrix.bundle }}
       - uses: actions/upload-artifact@v4

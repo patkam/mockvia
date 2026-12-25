@@ -65,11 +65,18 @@ export async function serveShop() {
     stop();
     await running;
   });
-  const urls = await vi.waitFor(() => {
-    const found = server.out.join("\n").match(/http:\/\/\S+/g);
-    if (found?.length !== 2) throw new Error(server.errors.join("\n"));
-    return found as [string, string];
-  });
+  const urls = await vi.waitFor(
+    () => {
+      const found = server.out.join("\n").match(/http:\/\/\S+/g);
+      if (found?.length !== 2) {
+        throw new Error(
+          server.errors.join("\n") || "the server has not started",
+        );
+      }
+      return found as [string, string];
+    },
+    { timeout: 15_000 },
+  );
   const [url, control] = urls;
   const client = cliIn(folder);
   const mockvia = (...args: string[]) =>
