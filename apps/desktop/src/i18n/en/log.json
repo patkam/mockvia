@@ -22,6 +22,7 @@
     "override": "Override",
     "no-matcher": "No matcher",
     "no-mock": "No mock",
+    "proxy": "Real API",
     "cors-preflight": "CORS preflight"
   },
   "outcomeHelp": {
@@ -30,6 +31,7 @@
     "override": "This mock was overridden, so its conditions were not checked",
     "no-matcher": "No matcher matched and there is no default, so the answer was 404",
     "no-mock": "No mock has this method and URL, so the answer was 404. You can create a mock from this request.",
+    "proxy": "No mock answered, so this went to the real API set on the Record page",
     "cors-preflight": "The browser asks before a cross-domain call. Mockvia answered it."
   },
   "count_other": "{{count}} requests",

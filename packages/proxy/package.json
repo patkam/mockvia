@@ -16,6 +16,11 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@mockvia/schema": "workspace:*",
+    "undici": "^7.30.5"
   }
 }

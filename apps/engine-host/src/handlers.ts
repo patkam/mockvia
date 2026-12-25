@@ -6,10 +6,17 @@ import {
   type MethodHandlers,
   type OpenedProject,
 } from "@mockvia/protocol";
-import type { StateItem } from "@mockvia/schema";
+import {
+  missingVariables,
+  type ProposalChoices,
+  proposeMocks,
+  readEnv,
+} from "@mockvia/proxy";
+import type { MockFile, StateItem } from "@mockvia/schema";
 import {
   projectFileName,
   routesFolderName,
+  saveMock,
   saveProject,
 } from "@mockvia/schema/project-folder";
 import {
@@ -17,9 +24,14 @@ import {
   editMock,
   editPreset,
   editProject,
+  editProxy,
+  editProxyHeader,
   editSeed,
+  noTarget,
   removeMock,
   removePreset,
+  removeProxy,
+  removeProxyHeader,
   removeStore,
 } from "./edits.js";
 import { ProjectSession, type Send } from "./project-session.js";
@@ -62,6 +74,24 @@ export function createHandlers(version: string, send: Send): Host {
   const engineOf = async (path: string) => {
     const session = await sessionOf(path);
     return { session, engine: session.content.engine };
+  };
+
+  const proposalOf = async (
+    path: string,
+    choices: Partial<ProposalChoices>,
+    current?: readonly MockFile[],
+  ) => {
+    const { engine } = await engineOf(path);
+    const { recorder } = engine;
+    const mocks = current ?? engine.mocks;
+    const proposal = proposeMocks(recorder.exchanges, mocks, {
+      merge: [],
+      keepSecrets: [],
+      ...choices,
+    });
+    const drop = (keys: readonly string[]) =>
+      recorder.drop(keys.flatMap((key) => proposal.exchangesOf.get(key) ?? []));
+    return { engine, proposal, drop };
   };
 
   const handlers: MethodHandlers = {
@@ -167,6 +197,69 @@ export function createHandlers(version: string, send: Send): Host {
       const { session, engine } = await engineOf(path);
       engine.resetState(name);
       session.stateChanged();
+      return null;
+    },
+    "proxy.save": async ({ path, changes }) => {
+      await (await sessionOf(path)).change((loaded) =>
+        editProxy(loaded, changes),
+      );
+      return null;
+    },
+    "proxy.remove": async ({ path }) => {
+      await (await sessionOf(path)).change(removeProxy);
+      return null;
+    },
+    "proxy.saveHeader": async ({ path, name, value }) => {
+      await (await sessionOf(path)).change((loaded) =>
+        editProxyHeader(loaded, name, value),
+      );
+      return null;
+    },
+    "proxy.removeHeader": async ({ path, name }) => {
+      await (await sessionOf(path)).change((loaded) =>
+        removeProxyHeader(loaded, name),
+      );
+      return null;
+    },
+    "record.start": async ({ path }) => {
+      const { engine } = await engineOf(path);
+      if (!engine.project.proxy) throw noTarget();
+      engine.recorder.start();
+      return null;
+    },
+    "record.stop": async ({ path }) => {
+      (await engineOf(path)).engine.recorder.stop();
+      return null;
+    },
+    "record.read": async ({ path, ...choices }) => {
+      const { engine, proposal } = await proposalOf(path, choices);
+      const { headers = {} } = engine.project.proxy ?? {};
+      return {
+        mocks: proposal.mocks,
+        suggestions: proposal.suggestions,
+        skipped: engine.recorder.skipped,
+        missingVariables: missingVariables(headers, await readEnv(path)),
+      };
+    },
+    "record.save": async ({ path, keys, ...choices }) => {
+      const session = await sessionOf(path);
+      const saved: string[] = [];
+      await session.change(async (loaded) => {
+        const { proposal, drop } = await proposalOf(
+          path,
+          choices,
+          loaded.mocks,
+        );
+        const wanted = proposal.mocks.filter(({ key }) => keys.includes(key));
+        for (const { mock } of wanted) await saveMock(path, mock);
+        saved.push(...wanted.map(({ mock }) => mock.id));
+        drop(wanted.map(({ key }) => key));
+      });
+      return { saved };
+    },
+    "record.drop": async ({ path, keys, merge }) => {
+      const { drop } = await proposalOf(path, { merge });
+      drop(keys);
       return null;
     },
     "store.create": async ({ path, name }) => {

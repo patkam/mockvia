@@ -170,4 +170,18 @@ export const english: Readonly<Record<string, string>> = {
     "There is already a project at {0}. Use another name, or open that project",
   'ลบ store "{0}" ไม่ได้ เพราะ mock เหล่านี้ใช้อยู่: {1}':
     'The store "{0}" cannot be deleted, because these mocks use it: {1}',
+  "ให้ใส่ URL ของ API จริงก่อน": "Set the URL of the real API first",
+  "เก็บค่าของ {0} ในไฟล์ .env ไม่ได้ เพราะมีเครื่องหมายคำพูดครบทุกแบบ":
+    "The value of {0} cannot be kept in the .env file, because it has every kind of quote",
+  "ใส่ได้แค่ที่อยู่กับ path เช่น https://api.example.com/v1 ส่วนค่าลับให้ใส่ใน headers":
+    "Only the address and path go here, such as https://api.example.com/v1. Put secrets in headers",
+  "ห้ามเขียนค่าลับในไฟล์นี้ ให้ใส่ค่าในไฟล์ .env แล้วอ้างด้วย ${ชื่อ} เช่น Bearer ${API_TOKEN}": `Do not write secrets in this file. Put the value in the .env file and refer to it as \${NAME}, such as Bearer \${API_TOKEN}`,
+  "URL ของ API จริง {0} คือ mock server ตัวนี้เอง ให้ใส่ที่อยู่ของ API จริง":
+    "The real API URL {0} is this mock server itself. Use the address of the real API",
+  "ยังไม่มีค่าของ {0} ที่ต้องส่งไป API จริง ให้ใส่ในไฟล์ .env ของ project":
+    "There is no value for {0}, which the real API needs. Put it in the project's .env file",
+  "ส่งต่อไป {0} ไม่ได้ ({1}) ให้ตรวจ URL และการเชื่อมต่อกับ API จริง":
+    "Could not forward to {0} ({1}). Check the URL and the connection to the real API",
+  "API จริงตัดการเชื่อมต่อก่อนส่ง response ครบ":
+    "The real API closed the connection before the response was complete",
 };

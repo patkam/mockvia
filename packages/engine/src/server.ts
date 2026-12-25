@@ -1,6 +1,6 @@
-import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import fastifyCors, { type FastifyCorsOptions } from "@fastify/cors";
+import { Forwarder } from "@mockvia/proxy";
 import {
   defaultMatchBodyBytes,
   defaultPort,
@@ -13,10 +13,16 @@ import Fastify, {
 } from "fastify";
 import { type MockEngine, matchHeader, type Reply } from "./engine.js";
 import { EngineError } from "./engine-error.js";
-import type { HeaderList } from "./response.js";
+import { answerByForwarding } from "./forward-answer.js";
+import {
+  applyHeaders,
+  headerPairs,
+  matchHeaderName,
+  sentHeaders,
+} from "./http-headers.js";
+import { RequestBody } from "./request-body.js";
 
 const host = "127.0.0.1";
-const matchHeaderName = "X-Mockvia-Match";
 const preflightOutcome = "cors-preflight";
 const corsMethods = [
   "GET",
@@ -32,31 +38,6 @@ export interface MockServer {
   url: string;
   port: number;
   close(): Promise<void>;
-}
-
-interface ReceivedBody {
-  bytes: Uint8Array;
-  size: number;
-}
-
-async function readBody(
-  stream: IncomingMessage,
-  mostBytes: number,
-): Promise<ReceivedBody> {
-  const kept: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of stream as AsyncIterable<Uint8Array>) {
-    const room = mostBytes - size;
-    if (room > 0) kept.push(chunk.subarray(0, room));
-    size += chunk.byteLength;
-  }
-  return { bytes: Buffer.concat(kept), size };
-}
-
-function headerPairs({ rawHeaders }: IncomingMessage): [string, string][] {
-  return rawHeaders.flatMap((name, index) =>
-    index % 2 === 0 ? [[name, rawHeaders[index + 1] as string]] : [],
-  );
 }
 
 function isPreflight({ method, headers }: FastifyRequest): boolean {
@@ -86,34 +67,6 @@ function wait(ms: number, reply: FastifyReply): Promise<boolean> {
   });
 }
 
-function sentHeaders(reply: FastifyReply): HeaderList {
-  return Object.entries(reply.getHeaders()).map(([name, value]) => [
-    name,
-    Array.isArray(value) ? value.map(String) : String(value),
-  ]);
-}
-
-function applyHeaders(
-  engine: MockEngine,
-  request: FastifyRequest,
-  reply: FastifyReply,
-  { headers, match }: Reply,
-): void {
-  for (const [name, value] of headers) reply.header(name, value);
-  const { cors = true, matchHeader: showMatch = true } = engine.project;
-  if (showMatch) reply.header(matchHeaderName, matchHeader(match));
-  const exposed = "access-control-expose-headers";
-  if (
-    cors &&
-    request.headers.origin !== undefined &&
-    !reply.hasHeader(exposed)
-  ) {
-    const names = headers.map(([name]) => name);
-    if (showMatch) names.push(matchHeaderName);
-    if (names.length > 0) reply.header(exposed, [...new Set(names)].join(", "));
-  }
-}
-
 async function send(
   reply: FastifyReply,
   { status, body, delayMs, fault }: Reply,
@@ -139,26 +92,45 @@ async function send(
 
 async function answer(
   engine: MockEngine,
+  forwarder: Forwarder,
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<void> {
   const started = performance.now();
   const { matchBodyBytes = defaultMatchBodyBytes } = engine.project;
   const { raw } = request;
-  const body = await readBody(raw, matchBodyBytes + 1).catch(() => undefined);
-  if (!body) {
+  const gone = () => {
     reply.hijack();
-    return;
-  }
+  };
+  const body = await RequestBody.start(raw, matchBodyBytes + 1).catch(gone);
+  if (!body) return;
   const { method } = request;
   const url = request.originalUrl;
-  const result = engine.handle({
+  const received = {
     method,
     url,
     headers: request.headers,
     body: body.bytes,
-  });
-  applyHeaders(engine, request, reply, result);
+  };
+  const match = engine.toForward(received);
+  const { proxy } = engine.project;
+  if (match && proxy) {
+    await answerByForwarding({
+      engine,
+      forwarder,
+      proxy,
+      match,
+      request,
+      reply,
+      body,
+    });
+    return;
+  }
+  const isWhole = await body.drain().then(() => true, gone);
+  if (!isWhole) return;
+  const result = engine.handle(received);
+  const matched = matchHeader(result.match);
+  applyHeaders(engine, request, reply, { ...result, matched });
   const id = engine.log.add(
     {
       method,
@@ -226,11 +198,13 @@ function logPreflight(
 }
 
 async function buildApp(engine: MockEngine): Promise<FastifyInstance> {
+  const forwarder = new Forwarder();
   const app = Fastify({
     forceCloseConnections: true,
     exposeHeadRoutes: false,
     rewriteUrl: () => "/",
   });
+  app.addHook("onClose", () => forwarder.close());
   await app.register(fastifyCors, {
     delegator: (request, done) => done(null, corsFor(engine, request)),
   });
@@ -244,7 +218,7 @@ async function buildApp(engine: MockEngine): Promise<FastifyInstance> {
     if (answersPreflight(engine, request)) logPreflight(engine, request, reply);
   });
   app.addHook("onRequest", async (request, reply) => {
-    await answer(engine, request, reply);
+    await answer(engine, forwarder, request, reply);
     return reply;
   });
   return app;

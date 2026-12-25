@@ -16,6 +16,7 @@ Create or open a project, press Start, and point the app under test at `http://1
 - force one response with a click, or many at once with a preset
 - see every request that came in, and turn one into a mock or a matcher
 - edit the items that mocks remember between requests
+- send requests that have no mock on to the real API, and record its answers as mocks
 
 The app is in Thai and English. To run it from source you need [Rust and the Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) as well as the tools under Develop:
 
@@ -33,6 +34,19 @@ A project is a folder with `mockvia.yaml` and one file per mock in `routes/`. Se
 `packages/schema` reads, checks and saves these files, and its build writes their JSON Schema to `packages/schema/dist`. Error messages are in Thai and point at the file and line.
 
 The server reloads these files when they change. Responses can use values from the request, such as `{{body.name}}`, `{{params.id}}` and `{{query.page | 1}}`, and can remember items in a store that starts from `state/<name>.json`. [ADR 0003](docs/adr/0003-mock-server.md) (in Thai) has the details.
+
+## Use the real API for the rest
+
+Set the target in `mockvia.yaml` or on the app's Record page. Requests without a mock go there:
+
+```yaml
+proxy:
+  target: https://api.example.com/v1
+  headers: { Authorization: "Bearer ${API_TOKEN}" }
+  record: [/api/*]
+```
+
+Values such as `${API_TOKEN}` come from a `.env` file in the project, or from environment variables that start with `MOCKVIA_`. Keep `.env` out of git; the app adds it to `.gitignore` when it writes one. While you record, answers wait on the Record page until you review and save them, and values under names such as `password` and `token` are replaced with `***`. Use a test API: with `headers` set, any page open on your computer can call the real API through the mock server. [ADR 0005](docs/adr/0005-proxy-and-record.md) (in Thai) has the details.
 
 ## Try the server without the app
 

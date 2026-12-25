@@ -1,4 +1,4 @@
-import { anyItem, type FieldPath, type PathStep } from "@mockvia/schema";
+import { anyItem, type FieldPath, type PathStep } from "./field-path.js";
 
 function next(value: unknown, step: PathStep): unknown[] {
   if (Array.isArray(value)) {

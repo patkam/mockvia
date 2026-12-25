@@ -26,7 +26,10 @@ function ProjectStatus({ path }: { path: string }) {
   const { data } = useProjectQuery("project.read", { path });
   if (data?.state !== "ready") return null;
   const overrides = Object.keys(data.overrides).length;
-  const link = (name: Screen["name"] & ("project" | "mocks"), text: string) => (
+  const link = (
+    name: Screen["name"] & ("project" | "mocks" | "record"),
+    text: string,
+  ) => (
     <button
       type="button"
       onClick={() => go({ name })}
@@ -45,6 +48,7 @@ function ProjectStatus({ path }: { path: string }) {
         <Dot look={data.server ? "ready" : "stopped"} />
         {data.server ? t("serverOn", { url: data.server.url }) : t("serverOff")}
       </button>
+      {data.recording && link("record", t("recording"))}
       {overrides > 0 && link("mocks", t("overrides", { count: overrides }))}
       {unsaved > 0 && link("mocks", t("unsaved", { count: unsaved }))}
     </>

@@ -176,6 +176,7 @@ const errorStatuses: Partial<Record<EngineError["code"], number>> = {
   STATE_ITEM_INVALID: 400,
   STATE_ITEM_EXISTS: 409,
   STATE_FULL: 507,
+  PROXY_FAILED: 502,
 };
 
 export function errorResponse(

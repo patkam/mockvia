@@ -1,4 +1,5 @@
 import {
+  CircleDot,
   Database,
   FolderOpen,
   Layers,
@@ -18,6 +19,7 @@ const links = [
   { name: "project", icon: FolderOpen, screens: ["project"] },
   { name: "mocks", icon: Route, screens: ["mocks", "mock"] },
   { name: "presets", icon: Layers, screens: ["presets"] },
+  { name: "record", icon: CircleDot, screens: ["record"] },
   { name: "log", icon: ScrollText, screens: ["log"] },
   { name: "state", icon: Database, screens: ["state"] },
   { name: "settings", icon: Settings, screens: ["settings"] },

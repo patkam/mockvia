@@ -11,6 +11,7 @@ import { OpenProjectProvider } from "../features/projects/open-project.js";
 import { ProjectPage } from "../features/projects/project-page.js";
 import { ProjectStatePage } from "../features/projects/project-state.js";
 import { WelcomePage } from "../features/projects/welcome-page.js";
+import { RecordPage } from "../features/record/record-page.js";
 import { SettingsPage } from "../features/settings/settings-page.js";
 import { StatePage } from "../features/state/state-page.js";
 import { useAppState } from "./app-state.js";
@@ -30,6 +31,8 @@ function ProjectScreen({ screen }: { screen: Screen }) {
       return <MockPage key={screen.draft} id={screen.draft} />;
     case "presets":
       return <PresetsPage />;
+    case "record":
+      return <RecordPage />;
     case "log":
       return <LogPage />;
     case "state":

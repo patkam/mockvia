@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@mockvia/engine": "workspace:*",
+    "@mockvia/proxy": "workspace:*",
     "@mockvia/schema": "workspace:*",
     "zod": "^4.6.7"
   }

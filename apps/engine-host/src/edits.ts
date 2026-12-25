@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { HostError, type ParamsOf, type SavedMock } from "@mockvia/protocol";
+import { saveVariable, variableFor } from "@mockvia/proxy";
 import {
   defaultStateKey,
   defaultStateLimit,
@@ -20,6 +21,7 @@ import {
   stateFolderName,
 } from "@mockvia/schema/project-folder";
 
+type Proxy = NonNullable<ProjectFile["proxy"]>;
 type Presets = NonNullable<ProjectFile["presets"]>;
 
 function withPresets(project: ProjectFile, presets: Presets): ProjectFile {
@@ -92,6 +94,84 @@ export async function editProject(
   changes: ParamsOf<"project.update">["changes"],
 ): Promise<void> {
   await saveProject(folder, { ...project, ...changes });
+}
+
+export function noTarget(): HostError {
+  return new HostError("refused", "ให้ใส่ URL ของ API จริงก่อน");
+}
+
+function proxyOf({ project }: LoadedProject): Proxy {
+  if (!project.proxy) throw noTarget();
+  return project.proxy;
+}
+
+async function saveProxy(
+  { folder, project }: LoadedProject,
+  { target, headers = {}, record = [] }: Proxy,
+): Promise<void> {
+  await saveProject(folder, {
+    ...project,
+    proxy: {
+      target,
+      ...(Object.keys(headers).length > 0 && { headers }),
+      ...(record.length > 0 && { record }),
+    },
+  });
+}
+
+export async function editProxy(
+  loaded: LoadedProject,
+  { target, record }: ParamsOf<"proxy.save">["changes"],
+): Promise<void> {
+  const current = target === undefined ? proxyOf(loaded) : loaded.project.proxy;
+  await saveProxy(loaded, {
+    ...current,
+    target: target ?? proxyOf(loaded).target,
+    ...(record && { record }),
+  });
+}
+
+export async function removeProxy({
+  folder,
+  project,
+}: LoadedProject): Promise<void> {
+  const { proxy: _proxy, ...rest } = project;
+  await saveProject(folder, rest);
+}
+
+function withoutHeader(
+  { headers = {} }: Proxy,
+  name: string,
+): Record<string, string> {
+  const same = (other: string) => other.toLowerCase() === name.toLowerCase();
+  return Object.fromEntries(
+    Object.entries(headers).filter(([other]) => !same(other)),
+  );
+}
+
+export async function editProxyHeader(
+  loaded: LoadedProject,
+  name: string,
+  value: string,
+): Promise<void> {
+  const proxy = proxyOf(loaded);
+  const variable = variableFor(name);
+  if (!(await saveVariable(loaded.folder, variable, value))) {
+    throw new HostError(
+      "refused",
+      `เก็บค่าของ ${name} ในไฟล์ .env ไม่ได้ เพราะมีเครื่องหมายคำพูดครบทุกแบบ`,
+    );
+  }
+  const headers = { ...withoutHeader(proxy, name), [name]: `\${${variable}}` };
+  await saveProxy(loaded, { ...proxy, headers });
+}
+
+export async function removeProxyHeader(
+  loaded: LoadedProject,
+  name: string,
+): Promise<void> {
+  const proxy = proxyOf(loaded);
+  await saveProxy(loaded, { ...proxy, headers: withoutHeader(proxy, name) });
 }
 
 export async function editPreset(

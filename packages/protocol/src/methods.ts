@@ -1,14 +1,23 @@
 import type { LogEntry, Reply } from "@mockvia/engine";
 import {
+  headerNameSchema,
+  headerText,
   idSchema,
   type MockFile,
   mockFileSchema,
   nonEmptyString,
   projectFileSchema,
+  proxySchema,
   type StateItem,
 } from "@mockvia/schema";
 import { z } from "zod";
-import type { OpenedProject, SavedMock, TriedUrl } from "./project.js";
+import type {
+  OpenedProject,
+  Recorded,
+  SavedMock,
+  SavedRecords,
+  TriedUrl,
+} from "./project.js";
 
 const path = nonEmptyString;
 const editedMock = z.custom<MockFile>(
@@ -16,6 +25,11 @@ const editedMock = z.custom<MockFile>(
 );
 const overrides = z.record(idSchema, idSchema);
 const port = projectFileSchema.shape.port;
+const recordChoices = {
+  path,
+  merge: z.array(z.string()),
+  keepSecrets: z.array(z.string()),
+};
 
 export const methodParams = {
   "engine.info": z.strictObject({}),
@@ -75,6 +89,29 @@ export const methodParams = {
   "state.read": z.strictObject({ path, name: idSchema }),
   "state.write": z.strictObject({ path, name: idSchema, items: z.json() }),
   "state.reset": z.strictObject({ path, name: idSchema.optional() }),
+  "proxy.save": z.strictObject({
+    path,
+    changes: proxySchema.pick({ target: true, record: true }).partial(),
+  }),
+  "proxy.remove": z.strictObject({ path }),
+  "proxy.saveHeader": z.strictObject({
+    path,
+    name: headerNameSchema,
+    value: nonEmptyString.regex(headerText),
+  }),
+  "proxy.removeHeader": z.strictObject({ path, name: headerNameSchema }),
+  "record.start": z.strictObject({ path }),
+  "record.stop": z.strictObject({ path }),
+  "record.read": z.strictObject(recordChoices),
+  "record.save": z.strictObject({
+    ...recordChoices,
+    keys: z.array(z.string()).min(1),
+  }),
+  "record.drop": z.strictObject({
+    path,
+    merge: recordChoices.merge,
+    keys: z.array(z.string()).min(1),
+  }),
   "store.create": z.strictObject({ path, name: idSchema }),
   "store.saveSeed": z.strictObject({ path, name: idSchema, seed: z.json() }),
   "store.delete": z.strictObject({ path, name: idSchema }),
@@ -108,6 +145,15 @@ export interface MethodResults extends Record<Method, unknown> {
   "state.read": StateItem[];
   "state.write": null;
   "state.reset": null;
+  "proxy.save": null;
+  "proxy.remove": null;
+  "proxy.saveHeader": null;
+  "proxy.removeHeader": null;
+  "record.start": null;
+  "record.stop": null;
+  "record.read": Recorded;
+  "record.save": SavedRecords;
+  "record.drop": null;
   "store.create": null;
   "store.saveSeed": null;
   "store.delete": null;

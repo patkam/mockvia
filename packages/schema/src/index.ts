@@ -4,11 +4,19 @@ export * from "./field-path.js";
 export * from "./json-schema.js";
 export { isUsed, shadowedMatchers } from "./matcher-order.js";
 export * from "./mock-file.js";
+export { freeId, slug } from "./names.js";
 export { type ParsedMock, parseMock, parseProject } from "./parse.js";
 export * from "./partial-json.js";
 export * from "./project-file.js";
 export { compileRegex, type FullMatch, regexProblem } from "./regex.js";
 export { scalarText } from "./scalar-text.js";
+export {
+  fillVariables,
+  hiddenValue,
+  isSecretName,
+  secretHeaders,
+  variablesIn,
+} from "./secrets.js";
 export * from "./state-items.js";
 export { didYouMean } from "./suggest.js";
 export {
@@ -19,3 +27,4 @@ export {
   templateProblem,
 } from "./template.js";
 export { urlPathProblem } from "./url-path.js";
+export { valuesAt } from "./values-at.js";

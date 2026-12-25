@@ -336,6 +336,9 @@ importers:
       '@mockvia/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@mockvia/proxy':
+        specifier: workspace:*
+        version: link:../../packages/proxy
       '@mockvia/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -362,6 +365,9 @@ importers:
       '@fastify/cors':
         specifier: ^11.4.3
         version: 11.4.3
+      '@mockvia/proxy':
+        specifier: workspace:*
+        version: link:../proxy
       '@mockvia/schema':
         specifier: workspace:*
         version: link:../schema
@@ -387,6 +393,9 @@ importers:
       '@mockvia/engine':
         specifier: workspace:*
         version: link:../engine
+      '@mockvia/proxy':
+        specifier: workspace:*
+        version: link:../proxy
       '@mockvia/schema':
         specifier: workspace:*
         version: link:../schema
@@ -394,7 +403,14 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/proxy: {}
+  packages/proxy:
+    dependencies:
+      '@mockvia/schema':
+        specifier: workspace:*
+        version: link:../schema
+      undici:
+        specifier: ^7.30.5
+        version: 7.30.5
 
   packages/schema:
     dependencies:
@@ -2123,6 +2139,10 @@ packages:
   undici-types@6.21.0:
     resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
 
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
+    engines: {node: '>=20.18.1'}
+
   undici@8.14.1:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
@@ -3706,6 +3726,8 @@ snapshots:
   ufo@1.6.4: {}
 
   undici-types@6.21.0: {}
+
+  undici@7.30.5: {}
 
   undici@8.14.1: {}
 

@@ -9,6 +9,12 @@ import { usePlatform } from "./platform.js";
 
 const mostEntries = 1000;
 
+const changedBy = {
+  projectChanged: "project.read",
+  stateChanged: "state.read",
+  recordChanged: "record.read",
+} as const;
+
 export const logKey = (path: string) => [path, "log.read", { path }];
 
 export function withLogEvent(
@@ -53,8 +59,10 @@ export function ProjectWatch() {
           );
           return;
         }
-        const method = type === "stateChanged" ? "state.read" : "project.read";
-        void refresh(JSON.stringify([path, method]));
+        void refresh(JSON.stringify([path, changedBy[type]]));
+        if (type === "projectChanged") {
+          void refresh(JSON.stringify([path, "record.read"]));
+        }
         if (type === "stateChanged") {
           void refresh(JSON.stringify([path, "mock.test"]));
         }

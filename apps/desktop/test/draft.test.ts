@@ -1,10 +1,9 @@
 import type { LogEntry } from "@mockvia/engine";
-import { type MockFile, mockFileSchema } from "@mockvia/schema";
+import { freeId, type MockFile, mockFileSchema } from "@mockvia/schema";
 import { expect, test } from "vitest";
 import {
   autoId,
   copyOf,
-  freeId,
   matcherOf,
   mockOf,
   moved,

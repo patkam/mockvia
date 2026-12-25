@@ -29,7 +29,7 @@ interface SavedInputProps
   extends Omit<ComponentProps<"input">, "value" | "onChange"> {
   value: string;
   check?(value: string): string | undefined;
-  onSave(value: string): Promise<unknown> | unknown;
+  onSave(value: string): Promise<boolean>;
 }
 
 export function SavedInput({
@@ -39,17 +39,23 @@ export function SavedInput({
   ...props
 }: SavedInputProps) {
   const [draft, setDraft] = useState<string>();
-  const text = draft ?? value;
+  const [saved, setSaved] = useState<{ text: string; over: string }>();
+  if (saved && saved.over !== value) setSaved(undefined);
+  const current = saved?.over === value ? saved.text : value;
+  const text = draft ?? current;
   const problem = draft === undefined ? undefined : check?.(text.trim());
   const saving = useRef<string>(undefined);
   const save = async () => {
     const next = text.trim();
     if (draft === undefined || problem !== undefined) return;
     if (saving.current === next) return;
-    saving.current = next;
-    if (next !== value) await onSave(next);
-    saving.current = undefined;
-    setDraft(undefined);
+    if (next !== (saving.current ?? current)) {
+      saving.current = next;
+      const isSaved = await onSave(next);
+      if (saving.current === next) saving.current = undefined;
+      if (isSaved) setSaved({ text: next, over: value });
+    }
+    setDraft((typed) => (typed?.trim() === next ? undefined : typed));
   };
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
