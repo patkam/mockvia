@@ -1,0 +1,269 @@
+import { z } from "zod";
+import * as answers from "./answers.js";
+import * as requests from "./requests.js";
+
+type Json = Record<string, unknown>;
+
+const components = {
+  Health: answers.health,
+  Routes: answers.routes,
+  Overrides: answers.overridesNow,
+  Log: answers.log,
+  Match: answers.match,
+  Coverage: answers.coverage,
+  State: answers.state,
+  Drift: answers.drift,
+  Failure: answers.failure,
+} as const;
+
+interface Endpoint {
+  id: string;
+  summary: string;
+  answer: keyof typeof components | "none" | "document";
+  body?: z.ZodType;
+  isBodyOptional?: true;
+  params?: string[];
+  query?: z.ZodObject;
+  failures?: number[];
+}
+
+const endpoints: Record<string, Record<string, Endpoint>> = {
+  "/health": {
+    get: {
+      id: "health",
+      summary: "สถานะ ชื่อ project และ port",
+      answer: "Health",
+    },
+  },
+  "/routes": {
+    get: {
+      id: "routes",
+      summary: "ทุก mock พร้อม response, matcher, default, override และ preset",
+      answer: "Routes",
+    },
+  },
+  "/routes/{routeId}/override": {
+    put: {
+      id: "setOverride",
+      summary: "บังคับให้ mock ตอบ response นี้ทุก request",
+      answer: "Overrides",
+      params: ["routeId"],
+      body: requests.overrideBody,
+      failures: [404],
+    },
+    delete: {
+      id: "clearOverride",
+      summary: "ยกเลิก override ของ mock นี้",
+      answer: "Overrides",
+      params: ["routeId"],
+      failures: [404],
+    },
+  },
+  "/preset": {
+    put: {
+      id: "applyPreset",
+      summary: "ใช้ preset ส่วน mock ที่ไม่อยู่ใน preset กลับไปใช้ matcher",
+      answer: "Overrides",
+      body: requests.presetBody,
+      failures: [404],
+    },
+  },
+  "/reset": {
+    post: {
+      id: "reset",
+      summary: "ยกเลิก override ทุก mock",
+      answer: "Overrides",
+    },
+  },
+  "/log": {
+    get: {
+      id: "log",
+      summary: "request ล่าสุด เก่ามาก่อน",
+      answer: "Log",
+      query: requests.logQuery,
+    },
+    delete: { id: "clearLog", summary: "ล้าง request log", answer: "none" },
+  },
+  "/match": {
+    post: {
+      id: "match",
+      summary: "บอกว่า request ตัวอย่างจะได้ response ไหน โดยไม่ส่งจริง",
+      answer: "Match",
+      body: requests.matchBody,
+    },
+  },
+  "/coverage": {
+    get: {
+      id: "coverage",
+      summary: "ทุกเส้นของทุก mock พร้อมจำนวนครั้งที่ถูกใช้",
+      answer: "Coverage",
+    },
+  },
+  "/coverage/start": {
+    post: { id: "startCoverage", summary: "เริ่มนับใหม่", answer: "Coverage" },
+  },
+  "/state/reset": {
+    post: {
+      id: "resetState",
+      summary: "คืนค่าตั้งต้นของทุก store หรือ store เดียว",
+      answer: "none",
+      body: requests.stateResetBody,
+      isBodyOptional: true,
+      failures: [404],
+    },
+  },
+  "/state/{name}": {
+    get: {
+      id: "readState",
+      summary: "รายการใน store ตอนนี้",
+      answer: "State",
+      params: ["name"],
+      failures: [404],
+    },
+    put: {
+      id: "writeState",
+      summary: "แทนรายการทั้งหมดใน store ไฟล์ค่าตั้งต้นไม่เปลี่ยน",
+      answer: "State",
+      params: ["name"],
+      body: requests.stateBody,
+      failures: [404],
+    },
+  },
+  "/drift": {
+    get: {
+      id: "drift",
+      summary: "ผลตรวจ mock เก่าครั้งล่าสุด",
+      answer: "Drift",
+    },
+    post: {
+      id: "checkDrift",
+      summary: "ตรวจตอนนี้ว่า mock ยังตรงกับ OpenAPI หรือ API จริงไหม",
+      answer: "Drift",
+      body: requests.driftBody,
+      isBodyOptional: true,
+      failures: [404, 422],
+    },
+  },
+  "/openapi.json": {
+    get: {
+      id: "openapi",
+      summary: "เอกสาร OpenAPI นี้",
+      answer: "document",
+    },
+  },
+};
+
+const failureTexts: Readonly<Record<number, string>> = {
+  400: "ข้อมูลที่ส่งมาไม่ถูกต้อง",
+  403: "เรียกจากหน้าเว็บหรือจากเครื่องอื่น",
+  404: "ไม่มี mock, response, preset หรือ store นี้",
+  422: "project ยังตั้งค่าไม่พร้อม เช่น ไม่มีไฟล์ OpenAPI",
+};
+
+function schemaOf(schema: z.ZodType, io: "input" | "output"): Json {
+  const { $schema: _dialect, ...body } = z.toJSONSchema(schema, { io });
+  return body;
+}
+
+function componentOf(
+  name: string,
+  schema: z.ZodType,
+  io: "input" | "output",
+): [string, Json] {
+  const text = JSON.stringify(schemaOf(schema, io));
+  const own = `"#/components/schemas/${name}/$defs/`;
+  return [name, JSON.parse(text.replaceAll('"#/$defs/', own))];
+}
+
+const bodyName = (id: string) => `${id}Body`;
+
+const refTo = (name: string) => ({
+  "application/json": { schema: { $ref: `#/components/schemas/${name}` } },
+});
+
+function answerOf({ answer }: Endpoint): Json {
+  if (answer === "none") return { 204: { description: "สำเร็จ" } };
+  const content =
+    answer === "document"
+      ? { "application/json": { schema: { type: "object" } } }
+      : refTo(answer);
+  return { 200: { description: "สำเร็จ", content } };
+}
+
+function parametersOf({ params = [], query }: Endpoint): Json[] {
+  const fields = Object.entries(query?.shape ?? {}) as [string, z.ZodType][];
+  return [
+    ...params.map((name) => ({
+      name,
+      in: "path",
+      required: true,
+      schema: { type: "string" },
+    })),
+    ...fields.map(([name, field]) => {
+      const { description, ...schema } = schemaOf(field, "output");
+      return { name, in: "query", description, schema };
+    }),
+  ];
+}
+
+function operationOf(endpoint: Endpoint): Json {
+  const { id, summary, body, isBodyOptional, query, failures = [] } = endpoint;
+  const codes = [...(body || query ? [400] : []), 403, ...failures];
+  const parameters = parametersOf(endpoint);
+  return {
+    operationId: id,
+    summary,
+    ...(parameters.length > 0 && { parameters }),
+    ...(body && {
+      requestBody: {
+        required: !isBodyOptional,
+        content: refTo(bodyName(id)),
+      },
+    }),
+    responses: {
+      ...answerOf(endpoint),
+      ...Object.fromEntries(
+        codes.map((code) => [
+          code,
+          { description: failureTexts[code], content: refTo("Failure") },
+        ]),
+      ),
+    },
+  };
+}
+
+export function openApiOf(version: string): Json {
+  const bodies = Object.values(endpoints)
+    .flatMap((methods) => Object.values(methods))
+    .flatMap(({ id, body }) =>
+      body ? [componentOf(bodyName(id), body, "input")] : [],
+    );
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Mockvia control API",
+      version,
+      description: "ดูและสั่ง mock server ที่กำลังทำงาน เรียกได้จากเครื่องนี้เท่านั้น",
+    },
+    servers: [{ url: "/__mockvia" }],
+    paths: Object.fromEntries(
+      Object.entries(endpoints).map(([path, methods]) => [
+        path,
+        Object.fromEntries(
+          Object.entries(methods).map(([method, endpoint]) => [
+            method,
+            operationOf(endpoint),
+          ]),
+        ),
+      ]),
+    ),
+    components: {
+      schemas: Object.fromEntries([
+        ...Object.entries(components).map(([name, schema]) =>
+          componentOf(name, schema, "output"),
+        ),
+        ...bodies,
+      ]),
+    },
+  };
+}

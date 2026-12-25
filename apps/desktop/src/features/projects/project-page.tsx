@@ -1,10 +1,10 @@
-import { defaultPort } from "@mockvia/schema";
+import { defaultControlPort, defaultPort } from "@mockvia/schema";
 import { Play, RotateCw, Square } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
 import { useCall } from "../../app/engine.js";
-import { ProblemList, useAttempt } from "../../app/failures.js";
+import { EngineText, ProblemList, useAttempt } from "../../app/failures.js";
 import { useNavigation } from "../../app/navigation.js";
 import { usePlatform } from "../../app/platform.js";
 import { useProject } from "../../app/project.js";
@@ -20,11 +20,16 @@ import { useChecks } from "./checks.js";
 
 function ServerCard() {
   const { t } = useTranslation("projects");
-  const { path, project, server } = useProject();
+  const { path, project, server, control } = useProject();
   const call = useCall();
   const attempt = useAttempt();
   const [working, setWorking] = useState(false);
   const port = project.port ?? defaultPort;
+  const controlPort = project.controlPort ?? defaultControlPort;
+  const [outdated] = [
+    { port, current: server?.port },
+    { port: controlPort, current: control && "url" in control && control.port },
+  ].filter(({ port: wanted, current }) => current && current !== wanted);
   const run = async (...methods: ("server.start" | "server.stop")[]) => {
     setWorking(true);
     await attempt(async () => {
@@ -32,6 +37,17 @@ function ServerCard() {
     });
     setWorking(false);
   };
+  const restart = (
+    <Button
+      size="small"
+      className="self-start"
+      disabled={working}
+      onClick={() => run("server.stop", "server.start")}
+    >
+      <RotateCw size={13} aria-hidden />
+      {t("restart")}
+    </Button>
+  );
   return (
     <Card className="flex flex-col gap-2.5 p-3.5">
       <div className="flex items-center gap-2">
@@ -65,24 +81,26 @@ function ServerCard() {
             <CopyButton text={server.url} label={t("copyUrl")} />
           </div>
           <p className="text-muted text-xs">{t("serverHelp")}</p>
+          {control && "url" in control && (
+            <p className="text-muted text-xs">
+              {t("controlOn", { url: control.url })}
+            </p>
+          )}
         </>
       ) : (
         <p className="text-soft">{t("serverStoppedHelp", { port })}</p>
       )}
-      {server && server.port !== port && (
-        <Notice
-          tone="warning"
-          title={t("needsRestart", { port, current: server.port })}
-        >
-          <Button
-            size="small"
-            className="self-start"
-            disabled={working}
-            onClick={() => run("server.stop", "server.start")}
-          >
-            <RotateCw size={13} aria-hidden />
-            {t("restart")}
-          </Button>
+      {control && "problem" in control && (
+        <Notice tone="warning" title={t("controlOff")}>
+          <p>
+            <EngineText text={control.problem} />
+          </p>
+          {!outdated && restart}
+        </Notice>
+      )}
+      {outdated && (
+        <Notice tone="warning" title={t("needsRestart", outdated)}>
+          {restart}
         </Notice>
       )}
     </Card>
@@ -97,8 +115,9 @@ function DetailsCard() {
   const attempt = useAttempt();
   const checks = useChecks();
   const { go } = useNavigation();
-  const change = (changes: { name: string } | { port: number }) =>
-    attempt(() => call("project.update", { path, changes }));
+  const change = (
+    changes: { name: string } | { port: number } | { controlPort: number },
+  ) => attempt(() => call("project.update", { path, changes }));
   return (
     <Card className="flex flex-col gap-3 p-3.5">
       <div className="flex items-baseline gap-2">
@@ -122,6 +141,16 @@ function DetailsCard() {
           value={String(project.port ?? defaultPort)}
           check={checks.port}
           onSave={(port) => change({ port: Number(port) })}
+        />
+      </Field>
+      <Field label={t("controlPort")} help={t("controlPortHelp")}>
+        <SavedInput
+          aria-label={t("controlPort")}
+          inputMode="numeric"
+          className="max-w-[110px] font-mono"
+          value={String(project.controlPort ?? defaultControlPort)}
+          check={checks.port}
+          onSave={(port) => change({ controlPort: Number(port) })}
         />
       </Field>
       <Field label={t("folder")}>

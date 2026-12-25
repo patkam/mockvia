@@ -1,4 +1,7 @@
+import { type ControlChange, startControlApi } from "@mockvia/control-api";
 import {
+  EngineError,
+  type LocalServer,
   MockEngine,
   type MockServer,
   type ProjectWatcher,
@@ -7,6 +10,7 @@ import {
   watchFolder,
 } from "@mockvia/engine";
 import {
+  type ControlState,
   type EngineEvent,
   HostError,
   type OpenedProject,
@@ -25,6 +29,8 @@ import {
 
 export type Send = (event: EngineEvent) => void;
 
+type Control = LocalServer | { problem: string };
+
 interface Content {
   loaded: LoadedProject;
   engine: MockEngine;
@@ -33,19 +39,26 @@ interface Content {
 export class ProjectSession {
   readonly path: string;
   readonly #send: Send;
+  readonly #version: string;
   #content: Content | undefined;
   #problems: readonly Diagnostic[] = [];
   #server: MockServer | undefined;
+  #control: Control | undefined;
   #watcher: ProjectWatcher | undefined;
   #lastChange: Promise<unknown> = Promise.resolve();
 
-  private constructor(path: string, send: Send) {
+  private constructor(path: string, version: string, send: Send) {
     this.path = path;
+    this.#version = version;
     this.#send = send;
   }
 
-  static async open(path: string, send: Send): Promise<ProjectSession> {
-    const session = new ProjectSession(path, send);
+  static async open(
+    path: string,
+    version: string,
+    send: Send,
+  ): Promise<ProjectSession> {
+    const session = new ProjectSession(path, version, send);
     await session.#reload();
     session.#watcher = await watchFolder(
       path,
@@ -89,6 +102,7 @@ export class ProjectSession {
       server: this.#server
         ? { url: this.#server.url, port: this.#server.port }
         : null,
+      control: controlState(this.#control),
       recording: engine.recorder.recording,
       warnings: loaded.warnings,
       problems,
@@ -101,6 +115,10 @@ export class ProjectSession {
 
   stateChanged(): void {
     this.#send({ type: "stateChanged", path: this.path });
+  }
+
+  coverageChanged(): void {
+    this.#send({ type: "coverageChanged", path: this.path });
   }
 
   async change<Result>(
@@ -120,15 +138,16 @@ export class ProjectSession {
     const { engine } = this.content;
     const server = await startServer(engine);
     this.#server = server;
+    const control = await this.#openControl(engine, server);
+    if (this.#server === server) this.#control = control;
+    else await closeControl(control);
     engine.resetState();
     this.changed();
     this.stateChanged();
   }
 
   async stop(): Promise<void> {
-    const server = this.#server;
-    this.#server = undefined;
-    await server?.close();
+    await this.#closeServers();
     this.changed();
   }
 
@@ -154,7 +173,40 @@ export class ProjectSession {
 
   async close(): Promise<void> {
     await this.#watcher?.close();
-    await this.#server?.close();
+    await this.#closeServers();
+  }
+
+  async #closeServers(): Promise<void> {
+    const server = this.#server;
+    const control = this.#control;
+    this.#server = undefined;
+    this.#control = undefined;
+    await closeControl(control);
+    await server?.close();
+  }
+
+  async #openControl(
+    engine: MockEngine,
+    mockServer: MockServer,
+  ): Promise<Control> {
+    try {
+      return await startControlApi({
+        engine,
+        mockServer,
+        version: this.#version,
+        problems: () => this.#problems,
+        onChange: (change) => this.#tell(change),
+      });
+    } catch (error) {
+      if (!(error instanceof EngineError)) throw error;
+      return { problem: error.message };
+    }
+  }
+
+  #tell(change: ControlChange): void {
+    if (change === "state") this.stateChanged();
+    else if (change === "coverage") this.coverageChanged();
+    else this.changed();
   }
 
   #inTurn<Result>(run: () => Promise<Result>): Promise<Result> {
@@ -196,6 +248,17 @@ export class ProjectSession {
     });
     this.#content = { loaded, engine };
   }
+}
+
+async function closeControl(control: Control | undefined): Promise<void> {
+  if (control && "close" in control) await control.close();
+}
+
+function controlState(control: Control | undefined): ControlState | null {
+  if (!control) return null;
+  return "problem" in control
+    ? control
+    : { url: control.url, port: control.port };
 }
 
 function withMock(

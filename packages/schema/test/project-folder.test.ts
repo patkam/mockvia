@@ -36,6 +36,11 @@ const route = (name: string) => join(folder, "routes", name);
 const read = (file: string) => readFile(file, "utf8");
 const useExample = () => cp(example, folder, { recursive: true });
 
+async function usersSearch() {
+  const { mocks } = await loadProject(folder);
+  return mocks.find(({ id }) => id === "users-search") as MockFile;
+}
+
 async function write(files: Record<string, string>) {
   await mkdir(join(folder, "routes"), { recursive: true });
   for (const [name, text] of Object.entries(files)) {
@@ -77,7 +82,7 @@ test("changing one value changes only that value", async () => {
   await useExample();
   const file = route("users-search.yaml");
   const before = await read(file);
-  const [mock] = (await loadProject(folder)).mocks as [MockFile];
+  const mock = await usersSearch();
   (mock.responses.b as { status: number }).status = 503;
   mock.default = "a";
   await saveMock(folder, mock);
@@ -288,14 +293,19 @@ test("presets point at mocks and responses that exist", async () => {
 
 test("a mock saved under a new id moves its file and keeps the comments", async () => {
   await useExample();
-  const [mock] = (await loadProject(folder)).mocks as [MockFile];
+  const others = (await readdir(join(folder, "routes"))).filter(
+    (file) => file !== "users-search.yaml",
+  );
+  const mock = await usersSearch();
   await saveMock(folder, { ...mock, id: "find-users" }, mock.id);
-  expect(await readdir(join(folder, "routes"))).toEqual(["find-users.yaml"]);
+  expect((await readdir(join(folder, "routes"))).sort()).toEqual(
+    ["find-users.yaml", ...others].sort(),
+  );
   expect(await read(route("find-users.yaml"))).toContain(
     "# ตรวจจากบนลงล่าง ตัวแรกที่ตรงชนะ",
   );
   await deleteMock(folder, "find-users");
-  expect(await readdir(join(folder, "routes"))).toEqual([]);
+  expect(await readdir(join(folder, "routes"))).toEqual(others);
 });
 
 test("saves the seed of a store only when it can be loaded again", async () => {

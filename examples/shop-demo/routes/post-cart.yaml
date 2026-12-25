@@ -1,0 +1,12 @@
+schemaVersion: 1
+id: post-cart
+method: POST
+url: /cart
+state: cart
+default: added-201
+responses:
+  added-201:
+    label: { th: เพิ่มลงตะกร้าแล้ว, en: Added to the cart }
+    status: 201
+    state: { add: "{{body}}" }   # GET /cart เห็นของที่เพิ่ม
+    body: { count: "{{state.cart.count}}" }

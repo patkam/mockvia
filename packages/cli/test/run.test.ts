@@ -53,6 +53,7 @@ async function project(config = "openapi: api.json", url = "/user") {
       folder,
       print: (line) => out.push(line),
       printError: (line) => errors.push(line),
+      untilStopped: async () => {},
     });
     return { code, out: out.join("\n"), errors: errors.join("\n") };
   };
@@ -117,7 +118,7 @@ describe("mockvia drift", () => {
     await cp(fileURLToPath(example), copy, { recursive: true });
     const { code, out } = await mockvia("drift", copy);
     expect(code).toBe(0);
-    expect(out).toContain("ตรง 5, ไม่ตรง 0, ตรวจไม่ได้ 0");
+    expect(out).toContain("ตรง 15, ไม่ตรง 0, ตรวจไม่ได้ 0");
   });
 
   it("fails when nothing could be checked", async () => {

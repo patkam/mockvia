@@ -11,6 +11,7 @@ import {
   type FlowProps,
   isDefaultChosen,
   isResponseUsed,
+  timesUsed,
   tryStateOf,
   warningOf,
 } from "./flow-parts.js";
@@ -22,6 +23,7 @@ export function MatcherList({
   draft,
   reply,
   selection,
+  coverage,
   onSelect,
   onWire,
   onMove,
@@ -29,6 +31,18 @@ export function MatcherList({
   const { t } = useTranslation("flow");
   const nameOf = useResponseName();
   const { matchers, responses, fallback } = draft;
+  const idOf = (key: number | undefined) =>
+    responses.find((response) => response.key === key)?.id;
+  const uses = (matcher: string | null, response: number | undefined) => {
+    const count = timesUsed(coverage, matcher, idOf(response));
+    return (
+      count !== undefined && (
+        <span className="text-[11px] text-muted">
+          {count === 0 ? t("neverUsed") : t("timesUsed", { count })}
+        </span>
+      )
+    );
+  };
   const choose = (
     matcher: number | "default",
     label: string,
@@ -124,6 +138,7 @@ export function MatcherList({
                     t("respondTo", { name: matcher.id }),
                     matcher.response,
                   )}
+                  {uses(matcher.id, matcher.response)}
                 </Cell>
               </tr>
             );
@@ -137,6 +152,7 @@ export function MatcherList({
                 t("respondTo", { name: t("default") }),
                 fallback,
               )}
+              {uses(null, fallback)}
             </Cell>
           </tr>
         </tbody>

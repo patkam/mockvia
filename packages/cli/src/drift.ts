@@ -1,16 +1,14 @@
 import { resolve } from "node:path";
-import { parseArgs } from "node:util";
 import {
   type Against,
   type Change,
   checkProject,
   type ResponseDrift,
 } from "@mockvia/drift";
-import { MockviaError } from "@mockvia/schema";
 import { loadProject } from "@mockvia/schema/project-folder";
-import { exitCodes, type Terminal } from "./run.js";
+import { type Command, exitCodes, readArgs } from "./command.js";
 
-export const driftHelp = `ใช้งาน: mockvia drift [โฟลเดอร์ project] [ตัวเลือก]
+const help = `ใช้งาน: mockvia drift [โฟลเดอร์ project] [ตัวเลือก]
 
 ตรวจว่า mock ยังตรงกับ OpenAPI หรือ API จริงหรือไม่ ถ้าไม่บอกโฟลเดอร์จะใช้โฟลเดอร์ปัจจุบัน
 
@@ -55,25 +53,11 @@ function summary(drifts: readonly ResponseDrift[]): string {
   return `ตรง ${count("same")}, ไม่ตรง ${count("changed")}, ตรวจไม่ได้ ${count("unchecked")}`;
 }
 
-function readArgs(args: readonly string[]) {
-  try {
-    return parseArgs({
-      args: [...args],
-      allowPositionals: true,
-      options: { openapi: { type: "string" }, live: { type: "boolean" } },
-    });
-  } catch {
-    throw new MockviaError([
-      { file: "", message: `ตัวเลือกไม่ถูกต้อง\n\n${driftHelp}` },
-    ]);
-  }
-}
-
-export async function drift(
-  args: readonly string[],
-  { folder, print }: Terminal,
-): Promise<number> {
-  const { positionals, values } = readArgs(args);
+const run: Command["run"] = async (args, { folder, print }) => {
+  const { positionals, values } = readArgs(args, help, {
+    most: 1,
+    options: { openapi: { type: "string" }, live: { type: "boolean" } },
+  });
   const loaded = await loadProject(resolve(folder, positionals[0] ?? "."));
   const openapi =
     values.openapi === undefined || isUrl(values.openapi)
@@ -94,9 +78,15 @@ export async function drift(
     all.push(...drifts);
   }
   if (all.some(({ check }) => check.result === "changed")) {
-    return exitCodes.stale;
+    return exitCodes.negative;
   }
   return all.some(({ check }) => check.result === "same")
     ? exitCodes.fine
     : exitCodes.failed;
-}
+};
+
+export const drift: Command = {
+  summary: "ตรวจว่า mock ยังตรงกับ OpenAPI หรือ API จริงหรือไม่",
+  help,
+  run,
+};

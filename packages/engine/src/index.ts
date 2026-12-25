@@ -1,3 +1,9 @@
+export type {
+  CoverageReport,
+  MockCoverage,
+  OverrideUse,
+  WireUse,
+} from "./coverage.js";
 export {
   type ActivePreset,
   type MatchResult,
@@ -9,6 +15,7 @@ export {
 } from "./engine.js";
 export { EngineError, type EngineErrorCode } from "./engine-error.js";
 export type { HarLog } from "./har.js";
+export { type LocalServer, listenLocally } from "./listen.js";
 export type { MatchPart, Mismatch } from "./matcher.js";
 export {
   type ProjectServer,

@@ -7,6 +7,7 @@ export * from "./mock-file.js";
 export { freeId, slug } from "./names.js";
 export { type ParsedMock, parseMock, parseProject } from "./parse.js";
 export * from "./partial-json.js";
+export * from "./presets.js";
 export * from "./project-file.js";
 export { compileRegex, type FullMatch, regexProblem } from "./regex.js";
 export { scalarText } from "./scalar-text.js";

@@ -3,6 +3,60 @@ info:
   title: Shop demo
   version: 1.0.0
 paths:
+  /login:
+    post:
+      summary: เข้าสู่ระบบ
+      responses:
+        "200":
+          description: เข้าสู่ระบบได้
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401":
+          description: รหัสผ่านผิด
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /cart:
+    get:
+      summary: ของในตะกร้า
+      responses:
+        "200":
+          description: ตะกร้า
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cart" }
+        "500":
+          description: ระบบล่ม
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    post:
+      summary: เพิ่มของลงตะกร้า
+      responses:
+        "201":
+          description: เพิ่มแล้ว
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count: { type: integer, example: 1 }
+  /orders:
+    post:
+      summary: สั่งซื้อ
+      responses:
+        "200":
+          description: สั่งซื้อแล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "500":
+          description: ระบบล่ม
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /users/search:
     post:
       summary: ค้นหาผู้ใช้
@@ -22,6 +76,31 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
 components:
   schemas:
+    Session:
+      type: object
+      required: [token, message]
+      properties:
+        token: { type: string, example: demo-token }
+        message: { type: string, example: สวัสดี user }
+    Cart:
+      type: object
+      required: [items, count]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, example: coffee }
+              name: { type: string, example: กาแฟ }
+        count: { type: integer, example: 1 }
+    Order:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId: { type: integer, example: 1001 }
+        status: { type: string, example: confirmed }
     User:
       type: object
       required: [id]

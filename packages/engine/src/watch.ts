@@ -1,5 +1,9 @@
 import { join, relative, sep } from "node:path";
-import { type Diagnostic, MockviaError } from "@mockvia/schema";
+import {
+  type Diagnostic,
+  MockviaError,
+  type ProjectFile,
+} from "@mockvia/schema";
 import {
   type LoadedProject,
   loadProject,
@@ -30,11 +34,10 @@ function toDiagnostics(error: unknown, folder: string): Diagnostic[] {
   ];
 }
 
-function portChanged(folder: string): Diagnostic {
-  return {
-    file: join(folder, projectFileName),
-    message: "port เปลี่ยนแล้ว ให้หยุดและเริ่ม mock server ใหม่เพื่อใช้ port นี้",
-  };
+function changedPorts(before: ProjectFile, after: ProjectFile): string[] {
+  return (["port", "controlPort"] as const).filter(
+    (name) => before[name] !== after[name],
+  );
 }
 
 export async function watchFolder(
@@ -93,12 +96,15 @@ export function watchProject(
   return watchFolder(
     folder,
     (loaded) => {
-      const { port } = engine.project;
+      const changed = changedPorts(engine.project, loaded.project);
       engine.load(loaded);
-      const warnings =
-        loaded.project.port === port
-          ? loaded.warnings
-          : [...loaded.warnings, portChanged(folder)];
+      const warnings = [
+        ...loaded.warnings,
+        ...changed.map((name) => ({
+          file: join(folder, projectFileName),
+          message: `${name} เปลี่ยนแล้ว ให้หยุดและเริ่ม mock server ใหม่เพื่อใช้ port นี้`,
+        })),
+      ];
       onReload({ type: "reloaded", warnings });
     },
     (errors) => onReload({ type: "failed", errors }),

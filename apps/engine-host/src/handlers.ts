@@ -7,7 +7,7 @@ import {
   readReport,
 } from "@mockvia/drift";
 import { matchUrl } from "@mockvia/engine";
-import { locationOf, readImport } from "@mockvia/importers";
+import { locationOf, readImport, saveImported } from "@mockvia/importers";
 import {
   HostError,
   type MethodHandlers,
@@ -40,7 +40,6 @@ import {
   removeProxy,
   removeProxyHeader,
   removeStore,
-  saveImported,
 } from "./edits.js";
 import { ProjectSession, type Send } from "./project-session.js";
 import type { Host } from "./server.js";
@@ -58,7 +57,7 @@ export function createHandlers(version: string, send: Send): Host {
   const sessionOf = (path: string): Promise<ProjectSession> => {
     const current = sessions.get(path);
     if (current) return current;
-    const opening = ProjectSession.open(path, send);
+    const opening = ProjectSession.open(path, version, send);
     sessions.set(path, opening);
     opening.catch(() => sessions.delete(path));
     return opening;
@@ -191,6 +190,13 @@ export function createHandlers(version: string, send: Send): Host {
     "log.export": async ({ path, to }) => {
       const har = (await engineOf(path)).engine.log.toHar();
       await writeFile(to, `${JSON.stringify(har, undefined, 2)}\n`);
+      return null;
+    },
+    "coverage.read": async ({ path }) => (await engineOf(path)).engine.coverage,
+    "coverage.start": async ({ path }) => {
+      const { session, engine } = await engineOf(path);
+      engine.startCoverage();
+      session.coverageChanged();
       return null;
     },
     "state.read": async ({ path, name }) =>

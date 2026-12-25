@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: post-login
+method: POST
+url: /login
+default: unauthorized-401
+responses:
+  ok-200:
+    label: { th: เข้าสู่ระบบได้, en: Signed in }
+    status: 200
+    body: { token: demo-token, message: "สวัสดี {{body.username}}" }
+  unauthorized-401:
+    label: { th: รหัสผ่านผิด, en: Wrong password }
+    status: 401
+    body: { message: ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง }
+matchers:
+  - id: right-password
+    body: { fields: { username: user, password: "1234" } }
+    response: ok-200
+  - id: wrong-password
+    body: { fields: { username: user, password: "12345" } }
+    response: unauthorized-401

@@ -14,6 +14,7 @@ export {
   type ImportPreview,
   readImport,
 } from "./read-import.js";
+export { type SavedImport, saveImported } from "./save-import.js";
 export {
   type Kind,
   kindOf,

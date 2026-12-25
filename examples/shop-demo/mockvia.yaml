@@ -4,5 +4,8 @@ port: 4000
 controlPort: 4100
 openapi: openapi.yaml           # ใช้ตรวจว่า mock ยังตรงอยู่ไหม
 presets:
+  ระบบล่ม:
+    post-orders: error-500 # mock id: response id
+    get-cart: error-500
   ค้นหาไม่เจอ:
-    users-search: not-found # mock id: response id
+    users-search: not-found

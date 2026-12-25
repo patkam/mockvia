@@ -1,48 +1,82 @@
+import { ControlError } from "@mockvia/control-client";
 import { MockviaError } from "@mockvia/schema";
-import { drift, driftHelp } from "./drift.js";
+import { type Command, exitCodes, type Terminal } from "./command.js";
+import { override, presetApply, reset, stateReset } from "./control.js";
+import { drift } from "./drift.js";
+import { importMocks } from "./import.js";
+import { match } from "./match.js";
+import { placeOf } from "./problems.js";
+import { serve } from "./serve.js";
 
-export interface Terminal {
-  folder: string;
-  print(line: string): void;
-  printError(line: string): void;
-}
+const commands: Readonly<Record<string, Command>> = {
+  serve,
+  override,
+  "preset apply": presetApply,
+  reset,
+  match,
+  "state reset": stateReset,
+  import: importMocks,
+  drift,
+};
 
-export const exitCodes = { fine: 0, stale: 1, failed: 2 } as const;
+const widest = Math.max(...Object.keys(commands).map(({ length }) => length));
 
 const help = `ใช้งาน: mockvia <คำสั่ง>
 
 คำสั่งที่มี:
-  drift   ตรวจว่า mock ยังตรงกับ OpenAPI หรือ API จริงหรือไม่
+${Object.entries(commands)
+  .map(([name, { summary }]) => `  ${name.padEnd(widest)}   ${summary}`)
+  .join("\n")}
 
-ดูวิธีใช้ของแต่ละคำสั่ง: mockvia drift --help`;
+ดูวิธีใช้ของแต่ละคำสั่ง: mockvia <คำสั่ง> --help`;
 
-const wantsHelp = (args: readonly string[]) =>
-  args.some((arg) => arg === "--help" || arg === "-h");
+const isHelp = (arg: string | undefined) => arg === "--help" || arg === "-h";
+
+function findCommand(args: readonly string[]) {
+  for (const words of [2, 1]) {
+    const name = args.slice(0, words).join(" ");
+    const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
+    if (command) return { command, rest: args.slice(words) };
+  }
+  return undefined;
+}
+
+function tell(error: unknown, { printError }: Terminal): void {
+  const { message } = error as Error;
+  const problems =
+    error instanceof MockviaError
+      ? error.diagnostics
+      : error instanceof ControlError
+        ? error.problems
+        : [];
+  if (problems.length === 0) printError(message);
+  for (const problem of problems) printError(placeOf(problem));
+}
 
 export async function run(
-  [command, ...args]: readonly string[],
+  args: readonly string[],
   terminal: Terminal,
 ): Promise<number> {
-  try {
-    if (command === "drift") {
-      if (!wantsHelp(args)) return await drift(args, terminal);
-      terminal.print(driftHelp);
-      return exitCodes.fine;
-    }
-    if (command === undefined || wantsHelp([command])) {
-      terminal.print(help);
-      return exitCodes.fine;
-    }
-    terminal.printError(`ไม่มีคำสั่ง "${command}"\n\n${help}`);
-  } catch (error) {
-    if (error instanceof MockviaError) {
-      for (const { file, line, message } of error.diagnostics) {
-        const place = [file, line].filter(Boolean).join(":");
-        terminal.printError(place === "" ? message : `${place} ${message}`);
-      }
-    } else {
-      terminal.printError((error as Error).message);
-    }
+  const [first] = args;
+  if (first === undefined || isHelp(first)) {
+    terminal.print(help);
+    return exitCodes.fine;
   }
-  return exitCodes.failed;
+  const found = findCommand(args);
+  if (!found) {
+    const name = args.filter((arg) => !arg.startsWith("-")).join(" ");
+    terminal.printError(`ไม่มีคำสั่ง "${name}"\n\n${help}`);
+    return exitCodes.failed;
+  }
+  const { command, rest } = found;
+  if (rest.some(isHelp)) {
+    terminal.print(command.help);
+    return exitCodes.fine;
+  }
+  try {
+    return await command.run(rest, terminal);
+  } catch (error) {
+    tell(error, terminal);
+    return exitCodes.failed;
+  }
 }

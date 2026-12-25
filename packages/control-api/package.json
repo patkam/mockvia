@@ -1,0 +1,33 @@
+{
+  "name": "@mockvia/control-api",
+  "private": true,
+  "version": "0.0.0",
+  "description": "HTTP API that controls a running mock server",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@mockvia/control-client": "workspace:*",
+    "@mockvia/drift": "workspace:*",
+    "@mockvia/engine": "workspace:*",
+    "@mockvia/schema": "workspace:*",
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@mockvia/importers": "workspace:*"
+  }
+}
