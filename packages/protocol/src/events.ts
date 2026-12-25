@@ -1,0 +1,6 @@
+import type { LogEvent } from "@mockvia/engine";
+
+export type EngineEvent =
+  | { type: "projectChanged"; path: string }
+  | { type: "stateChanged"; path: string }
+  | { type: "log"; path: string; event: LogEvent };

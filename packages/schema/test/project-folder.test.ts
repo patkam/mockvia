@@ -12,7 +12,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { type MockFile, MockviaError } from "../src/index.js";
-import { loadProject, saveMock, saveProject } from "../src/project-folder.js";
+import {
+  deleteMock,
+  deleteSeed,
+  loadProject,
+  saveMock,
+  saveProject,
+  saveSeed,
+} from "../src/project-folder.js";
 
 const example = fileURLToPath(
   new URL("../../../examples/shop-demo", import.meta.url),
@@ -277,4 +284,53 @@ test("presets point at mocks and responses that exist", async () => {
         'preset "ระบบล่ม": ไม่มี response "down" ใน mock "get-cart" ที่มีคือ ok ให้เพิ่ม response นี้หรือแก้ชื่อให้ตรง',
     },
   ]);
+});
+
+test("a mock saved under a new id moves its file and keeps the comments", async () => {
+  await useExample();
+  const [mock] = (await loadProject(folder)).mocks as [MockFile];
+  await saveMock(folder, { ...mock, id: "find-users" }, mock.id);
+  expect(await readdir(join(folder, "routes"))).toEqual(["find-users.yaml"]);
+  expect(await read(route("find-users.yaml"))).toContain(
+    "# ตรวจจากบนลงล่าง ตัวแรกที่ตรงชนะ",
+  );
+  await deleteMock(folder, "find-users");
+  expect(await readdir(join(folder, "routes"))).toEqual([]);
+});
+
+test("saves the seed of a store only when it can be loaded again", async () => {
+  await write({ "mockvia.yaml": "name: a" });
+  const store = { name: "cart", key: "id", limit: 1 };
+  await saveSeed(folder, { ...store, seed: [{ id: 1 }] });
+  expect((await loadProject(folder)).stores).toEqual([
+    { ...store, limit: 1000, seed: [{ id: 1 }] },
+  ]);
+  const seed = [{ id: 1 }, { id: 2 }];
+  expect(await errorsOf(saveSeed(folder, { ...store, seed }))).toHaveLength(1);
+  await deleteSeed(folder, "cart");
+  await deleteSeed(folder, "cart");
+  expect((await loadProject(folder)).stores).toEqual([]);
+});
+
+test("keeps conditions that are switched off, and notes", async () => {
+  await write({ "mockvia.yaml": "name: a" });
+  const mock: MockFile = {
+    ...mockOf("a"),
+    responses: {
+      ok: { off: { headers: { "X-A": "1" } }, notes: { headers: { b: "n" } } },
+    },
+    matchers: [
+      {
+        id: "m",
+        query: { a: "1" },
+        off: { query: { b: "2" }, fields: { "c.d": { exists: true } } },
+        notes: { query: { a: "ชื่อ" } },
+        response: "ok",
+      },
+    ],
+  };
+  await saveMock(folder, mock);
+  const loaded = await loadProject(folder);
+  expect(loaded.mocks[0]).toMatchObject(mock);
+  expect(loaded.warnings).toEqual([]);
 });

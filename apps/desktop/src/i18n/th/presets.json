@@ -1,0 +1,21 @@
+{
+  "empty": "ยังไม่มี preset",
+  "emptyHelp": "preset คือชุดคำตอบสำหรับสถานการณ์หนึ่ง เช่น ทุกอย่างล่ม หรือตะกร้าว่าง กดครั้งเดียวแล้ว mock หลายตัวเปลี่ยนพร้อมกัน",
+  "create": "สร้าง preset",
+  "edit": "แก้ preset",
+  "editShort": "แก้",
+  "fromCurrent": "เก็บที่บังคับอยู่เป็น preset",
+  "name": "ชื่อ preset",
+  "nameHint": "เช่น ระบบล่ม",
+  "chooseHelp": "เลือก response ที่จะบังคับ mock ที่ไม่เลือกจะตอบตาม matcher",
+  "responseOf": "Response ของ {{mock}}",
+  "follow": "ตาม matcher",
+  "active": "ใช้อยู่",
+  "modified": "ใช้อยู่ แต่แก้เพิ่มแล้ว",
+  "apply": "ใช้",
+  "applyName": "ใช้ {{name}}",
+  "editName": "แก้ {{name}}",
+  "deleteName": "ลบ {{name}}",
+  "allFollow": "ทุก mock ตอบตาม matcher",
+  "deleteHelp": "ลบ preset นี้ออกจากโปรเจกต์ mock ไม่ถูกลบ"
+}

@@ -11,9 +11,10 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "biome check .",
+    "lint": "biome check . && node scripts/check-i18n.mjs",
     "format": "biome check --write .",
-    "prepare": "git config core.hooksPath .githooks || exit 0"
+    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "tauri": "pnpm --filter @mockvia/desktop tauri"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

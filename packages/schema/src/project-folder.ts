@@ -286,17 +286,19 @@ async function save(
   file: string,
   value: ProjectFile | MockFile,
   check: (file: string, text: string) => unknown,
+  from = file,
 ): Promise<void> {
-  const current = await readIfExists(file);
-  if (current !== undefined) new YamlSource(file, current);
+  const current = await readIfExists(from);
+  if (current !== undefined) new YamlSource(from, current);
   const text =
     current === undefined
       ? writeYaml({ schemaVersion, ...value })
       : updateYaml(current, value);
   check(file, text);
-  if (text === current) return;
+  if (text === current && from === file) return;
   await mkdir(dirname(file), { recursive: true });
   await replaceFile(file, text);
+  if (from !== file) await rm(from, { force: true });
 }
 
 export function saveProject(
@@ -306,7 +308,42 @@ export function saveProject(
   return save(join(folder, projectFileName), project, parseProject);
 }
 
-export function saveMock(folder: string, mock: MockFile): Promise<void> {
-  const file = join(folder, routesFolderName, `${basename(mock.id)}.yaml`);
-  return save(file, mock, parseMock);
+function mockPath(folder: string, id: string): string {
+  return join(folder, routesFolderName, `${basename(id)}.yaml`);
+}
+
+export function saveMock(
+  folder: string,
+  mock: MockFile,
+  previousId = mock.id,
+): Promise<void> {
+  return save(
+    mockPath(folder, mock.id),
+    mock,
+    parseMock,
+    mockPath(folder, previousId),
+  );
+}
+
+export async function deleteMock(folder: string, id: string): Promise<void> {
+  await rm(mockPath(folder, id));
+}
+
+function seedPath(folder: string, store: string): string {
+  return join(folder, stateFolderName, `${basename(store)}.json`);
+}
+
+export async function saveSeed(
+  folder: string,
+  { name, seed, key, limit }: StateStoreFile,
+): Promise<void> {
+  const file = seedPath(folder, name);
+  const text = `${JSON.stringify(seed, undefined, 2)}\n`;
+  parseSeed(file, text, { key, limit });
+  await mkdir(dirname(file), { recursive: true });
+  await replaceFile(file, text);
+}
+
+export async function deleteSeed(folder: string, store: string): Promise<void> {
+  await rm(seedPath(folder, store), { force: true });
 }

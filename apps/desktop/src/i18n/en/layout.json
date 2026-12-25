@@ -1,0 +1,28 @@
+{
+  "windowTitle": "Mockvia — {{project}}",
+  "mainMenu": "Main menu",
+  "general": "General",
+  "project": "Project",
+  "mocks": "Mocks",
+  "presets": "Presets",
+  "log": "Request log",
+  "state": "State",
+  "settings": "Settings",
+  "engine": {
+    "connecting": "Starting the engine",
+    "ready": "Engine ready",
+    "failed": "Engine not running"
+  },
+  "engineVersion": "engine {{version}}",
+  "engineFailed": "The engine could not start",
+  "engineFailedHelp": "The engine reads projects and answers requests. Try again, and if it still fails, close and reopen the app.",
+  "offline": "Runs on this computer",
+  "serverOn": "Mock server running at {{url}}",
+  "serverOff": "Mock server stopped",
+  "overrides_other": "{{count}} mocks overridden",
+  "overrides_one": "{{count}} mock overridden",
+  "unsaved_other": "{{count}} unsaved mocks",
+  "unsaved_one": "{{count}} unsaved mock",
+  "toLight": "Switch to light mode",
+  "toDark": "Switch to dark mode"
+}

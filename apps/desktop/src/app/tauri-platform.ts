@@ -1,0 +1,28 @@
+import type { EngineConnection } from "@mockvia/protocol";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { LazyStore } from "@tauri-apps/plugin-store";
+import type { Platform } from "./platform.js";
+
+const stateKey = "state";
+
+export function tauriPlatform(): Platform {
+  const store = new LazyStore("mockvia.json");
+  return {
+    connectEngine: () => invoke<EngineConnection>("engine_connection"),
+    loadState: () => store.get(stateKey),
+    saveState: async (state) => {
+      await store.set(stateKey, state);
+      await store.save();
+    },
+    pickFolder: async (title) =>
+      (await open({ directory: true, title })) ?? undefined,
+    pickSaveFile: async (name) =>
+      (await save({ defaultPath: name })) ?? undefined,
+    showInFolder: (path) => invoke("show_project", { path }),
+    setTitle: (title) => getCurrentWindow().setTitle(title),
+    setTheme: (theme) =>
+      getCurrentWindow().setTheme(theme === "system" ? null : theme),
+  };
+}

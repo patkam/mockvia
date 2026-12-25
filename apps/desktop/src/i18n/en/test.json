@@ -1,0 +1,48 @@
+{
+  "title": "Test",
+  "help": "Enter the request your app would send and see which wire is chosen. The result follows your edits, even before saving.",
+  "pasteCurl": "Paste cURL",
+  "fill": "Fill in",
+  "fillHelp": "Makes a sample request for the selected matcher",
+  "use": "Use",
+  "method": "Test method",
+  "url": "Test URL",
+  "request": "Request",
+  "body": "Body",
+  "headers": "Headers",
+  "requestBody": "Request body",
+  "format": "Format",
+  "notJson": "This body is not valid JSON",
+  "result": "Result",
+  "fixFirst": "Fix the problems above first",
+  "cannotTest": "Cannot test",
+  "parts": {
+    "query": "param",
+    "headers": "header",
+    "body": "body",
+    "state": "state"
+  },
+  "tried": "Matchers checked",
+  "matched": "Matched",
+  "missed": "Not matched",
+  "responseBody": "Response body",
+  "outcomes": {
+    "matcher": "{{matcher}} matched, answers {{response}}",
+    "default": "No matcher matched, the default answers {{response}}",
+    "override": "Overridden to answer {{response}}",
+    "no-matcher": "No matcher matched and there is no default",
+    "no-mock": "The method or URL does not match this mock",
+    "other-mock": "Mock {{mock}} answers instead because it fits this URL better"
+  },
+  "faults": {
+    "timeout": "No answer",
+    "reset": "Connection dropped",
+    "empty": "Empty reply"
+  },
+  "changes": {
+    "add": "Would add {{key}} to store {{store}}",
+    "update": "Would update {{key}} in store {{store}}",
+    "remove": "Would remove {{key}} from store {{store}}",
+    "clear": "Would remove every item from store {{store}}"
+  }
+}

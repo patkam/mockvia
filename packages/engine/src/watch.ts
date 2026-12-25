@@ -1,6 +1,7 @@
 import { join, relative, sep } from "node:path";
 import { type Diagnostic, MockviaError } from "@mockvia/schema";
 import {
+  type LoadedProject,
   loadProject,
   projectFileName,
   routesFolderName,
@@ -34,10 +35,10 @@ function portChanged(folder: string): Diagnostic {
   };
 }
 
-export async function watchProject(
+export async function watchFolder(
   folder: string,
-  engine: MockEngine,
-  onReload: (event: ReloadEvent) => void = () => {},
+  onLoad: (loaded: LoadedProject) => void,
+  onFail: (errors: Diagnostic[]) => void,
 ): Promise<ProjectWatcher> {
   let timer: NodeJS.Timeout | undefined;
   let running = Promise.resolve();
@@ -47,18 +48,9 @@ export async function watchProject(
     if (closed) return;
     try {
       const loaded = await loadProject(folder);
-      if (closed) return;
-      const { port } = engine.project;
-      engine.load(loaded);
-      const warnings =
-        loaded.project.port === port
-          ? loaded.warnings
-          : [...loaded.warnings, portChanged(folder)];
-      onReload({ type: "reloaded", warnings });
+      if (!closed) onLoad(loaded);
     } catch (error) {
-      if (!closed) {
-        onReload({ type: "failed", errors: toDiagnostics(error, folder) });
-      }
+      if (!closed) onFail(toDiagnostics(error, folder));
     }
   };
   const schedule = () => {
@@ -77,9 +69,7 @@ export async function watchProject(
     },
   });
   watcher.on("all", schedule);
-  watcher.on("error", (error) => {
-    onReload({ type: "failed", errors: toDiagnostics(error, folder) });
-  });
+  watcher.on("error", (error) => onFail(toDiagnostics(error, folder)));
   await new Promise<void>((resolve) => watcher.once("ready", resolve));
 
   return {
@@ -90,4 +80,24 @@ export async function watchProject(
       await running;
     },
   };
+}
+
+export function watchProject(
+  folder: string,
+  engine: MockEngine,
+  onReload: (event: ReloadEvent) => void = () => {},
+): Promise<ProjectWatcher> {
+  return watchFolder(
+    folder,
+    (loaded) => {
+      const { port } = engine.project;
+      engine.load(loaded);
+      const warnings =
+        loaded.project.port === port
+          ? loaded.warnings
+          : [...loaded.warnings, portChanged(folder)];
+      onReload({ type: "reloaded", warnings });
+    },
+    (errors) => onReload({ type: "failed", errors }),
+  );
 }

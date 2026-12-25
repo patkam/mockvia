@@ -1,0 +1,61 @@
+{
+  "empty": "ยังไม่มี request",
+  "emptyHelp": "เปิดแอปหรือเว็บที่ทดสอบให้เรียก {{url}} แล้ว request จะขึ้นที่นี่ทันที",
+  "emptyStopped": "Mock server หยุดอยู่ เริ่มได้ในหน้าโปรเจกต์",
+  "export": "ส่งออก HAR",
+  "clear": "ล้าง log",
+  "searchHint": "ค้นหา path, method หรือ mock",
+  "status": "Status",
+  "outcome": "ผลการเลือก",
+  "statusFilters": {
+    "all": "ทุก status",
+    "2": "2xx สำเร็จ",
+    "3": "3xx",
+    "4": "4xx",
+    "5": "5xx",
+    "none": "ไม่ได้ตอบ"
+  },
+  "allOutcomes": "ทุกผล",
+  "outcomes": {
+    "matcher": "Matcher ตรง",
+    "default": "Default",
+    "override": "บังคับ",
+    "no-matcher": "ไม่มี matcher ตรง",
+    "no-mock": "ไม่มี mock",
+    "cors-preflight": "CORS preflight"
+  },
+  "outcomeHelp": {
+    "matcher": "matcher ที่ตรงตัวแรกเป็นคนตอบ",
+    "default": "ไม่มี matcher ไหนตรง จึงใช้ default",
+    "override": "mock นี้ถูกบังคับ response อยู่ จึงไม่ได้ดูเงื่อนไข",
+    "no-matcher": "ไม่มี matcher ไหนตรง และไม่มี default จึงตอบ 404",
+    "no-mock": "ไม่มี mock ที่ method และ URL ตรง จึงตอบ 404 สร้าง mock จาก request นี้ได้",
+    "cors-preflight": "เบราว์เซอร์ถามก่อนเรียกข้าม domain แอปตอบให้เอง"
+  },
+  "count_other": "{{count}} request",
+  "time": "เวลา",
+  "method": "Method",
+  "url": "URL",
+  "answeredBy": "ตอบโดย",
+  "notFound": "ไม่มี request ที่ตรงกับตัวกรอง",
+  "showMore": "ดูเพิ่ม (เหลือ {{count}})",
+  "chooseOne": "เลือก request เพื่อดูรายละเอียด",
+  "details": "รายละเอียด",
+  "tabs": {
+    "match": "การเลือก",
+    "request": "Request",
+    "response": "Response"
+  },
+  "copyCurl": "คัดลอก cURL",
+  "createMock": "สร้าง mock จาก request นี้",
+  "addMatcher": "เพิ่มเป็น matcher",
+  "openMock": "เปิด mock",
+  "params": "Params",
+  "headers": "Headers",
+  "requestBody": "Body ของ request",
+  "responseBody": "Body ของ response",
+  "noBody": "ไม่มี body",
+  "truncated": "แสดงแค่ส่วนต้น ขนาดจริง {{size}} byte",
+  "noStatus": "ไม่ได้ตอบ",
+  "duration": "{{ms}} ms"
+}

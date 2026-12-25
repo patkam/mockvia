@@ -1,0 +1,533 @@
+import {
+  type ConditionValue,
+  type Fault,
+  fieldsFromJson,
+  jsonFromFields,
+  type Matcher,
+  type Method,
+  type MockFile,
+  type MockResponse,
+  type StateAction,
+  type StateCondition,
+} from "@mockvia/schema";
+import { readJson, writeJson } from "./json-text.js";
+import {
+  conditionsOf,
+  type HeaderValues,
+  headerRowsOf,
+  headersOf,
+  isNamed,
+  newKey,
+  newRow,
+  notesOf,
+  type Row,
+  regexOf,
+  rowsOf,
+} from "./rows.js";
+
+export type ActionKind = "none" | "add" | "update" | "remove" | "clear";
+export type BodyMode = "none" | "json" | "fields" | "form" | "regex";
+export type BodyType = "none" | "json" | "text";
+export type Emptiness = "any" | "empty" | "filled";
+
+export interface ResponseDraft {
+  key: number;
+  id: string;
+  label: NonNullable<MockResponse["label"]>;
+  status: string;
+  headers: Row[];
+  bodyType: BodyType;
+  body: string;
+  delayMs: string;
+  fault: Fault | "none";
+  action: ActionKind;
+  actionKey: string;
+  actionValue: string;
+}
+
+export interface MatcherDraft {
+  key: number;
+  id: string;
+  query: Row[];
+  exactQuery: boolean;
+  headers: Row[];
+  bodyMode: BodyMode;
+  fields: Row[];
+  json: string;
+  regex: { value: string; ignoreCase: boolean };
+  state: { empty: Emptiness; has: string; missing: string };
+  response: number | undefined;
+}
+
+export interface MockDraft {
+  base: MockFile | undefined;
+  id: string;
+  autoId: boolean;
+  method: Method;
+  isRegex: boolean;
+  url: string;
+  ignoreCase: boolean;
+  order: string;
+  store: string;
+  fallback: number | undefined;
+  responses: ResponseDraft[];
+  matchers: MatcherDraft[];
+}
+
+const wholeSlot = /^\{\{[^{}]*\}\}$/;
+const jsonType = /^application\/(?:[\w.+-]+\+)?json\b/i;
+const formType = /application\/x-www-form-urlencoded|multipart\/form-data/i;
+
+const isHeader = (row: Row, name: string) =>
+  row.on && row.name.trim().toLowerCase() === name;
+
+const formHeader = () =>
+  newRow({
+    name: "Content-Type",
+    value: "application/x-www-form-urlencoded.*",
+    kind: "regex",
+    ignoreCase: true,
+  });
+
+export const isJsonHeader = (row: Row) =>
+  isHeader(row, "content-type") && jsonType.test(row.value);
+
+const omitUndefined = <Value extends object>(value: Value) =>
+  Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined),
+  ) as {
+    [Key in keyof Value]: Exclude<Value[Key], undefined>;
+  };
+
+function filled<Value extends object>(value: Value): Value | undefined {
+  return Object.keys(value).length > 0 ? value : undefined;
+}
+
+function filledParts<Value extends object>(value: Value) {
+  return filled(omitUndefined(value));
+}
+
+const slotText = (value: string) =>
+  wholeSlot.test(value) ? value : JSON.stringify(value);
+
+function bodyDraft(
+  body: MockResponse["body"],
+  headers: readonly Row[],
+): Pick<ResponseDraft, "bodyType" | "body"> {
+  if (body === undefined) return { bodyType: "none", body: "" };
+  if (typeof body !== "string") {
+    return { bodyType: "json", body: writeJson(body) };
+  }
+  if (wholeSlot.test(body)) return { bodyType: "json", body };
+  const read = readJson(body);
+  const asJson =
+    headers.some(isJsonHeader) &&
+    read.ok &&
+    (read.lossy || typeof read.value === "string");
+  return { bodyType: asJson ? "json" : "text", body };
+}
+
+function actionDraft(
+  action: StateAction = {},
+): Pick<ResponseDraft, "action" | "actionKey" | "actionValue"> {
+  const { add, update, remove } = action;
+  const jsonOf = (value: unknown) =>
+    typeof value === "string" ? slotText(value) : writeJson(value);
+  if (add !== undefined) {
+    return { action: "add", actionKey: "", actionValue: jsonOf(add) };
+  }
+  if (update) {
+    const { key, value } = update;
+    const actionValue = value === undefined ? "" : jsonOf(value);
+    return { action: "update", actionKey: key, actionValue };
+  }
+  if (remove !== undefined) {
+    return { action: "remove", actionKey: remove, actionValue: "" };
+  }
+  return {
+    action: action.clear ? "clear" : "none",
+    actionKey: "",
+    actionValue: "",
+  };
+}
+
+export function responseDraft(id: string, file: MockResponse): ResponseDraft {
+  const headers = headerRowsOf(
+    file.headers,
+    file.off?.headers,
+    file.notes?.headers,
+  );
+  return {
+    key: newKey(),
+    id,
+    label: file.label ?? {},
+    status: file.status === undefined ? "" : String(file.status),
+    headers,
+    ...bodyDraft(file.body, headers),
+    delayMs: file.delayMs === undefined ? "" : String(file.delayMs),
+    fault: file.fault ?? "none",
+    ...actionDraft(file.state),
+  };
+}
+
+export function jsonOfFields(fields: readonly Row[]) {
+  const { json, left } = jsonFromFields(conditionsOf(fields));
+  return { text: writeJson(json), left };
+}
+
+export function matcherDraft(
+  file: Matcher,
+  responses: readonly ResponseDraft[] = [],
+): MatcherDraft {
+  const { body, off = {}, notes = {}, state = {} } = file;
+  const on = body && "fields" in body ? body.fields : undefined;
+  const regex = body && "regex" in body ? body : undefined;
+  const headers = rowsOf(file.headers, off.headers, notes.headers);
+  const fields = rowsOf(on, off.fields, notes.fields);
+  const { text, left } = jsonOfFields(fields);
+  const isForm = headers.some(
+    (row) => isHeader(row, "content-type") && formType.test(row.value),
+  );
+  const fieldsMode = isForm ? "form" : left.length > 0 ? "fields" : "json";
+  return {
+    key: newKey(),
+    id: file.id,
+    query: rowsOf(file.query, off.query, notes.query),
+    exactQuery: file.exactQuery ?? false,
+    headers,
+    bodyMode: regex ? "regex" : fields.length > 0 ? fieldsMode : "none",
+    fields,
+    json: text,
+    regex: {
+      value: regex?.regex ?? "",
+      ignoreCase: regex?.ignoreCase ?? false,
+    },
+    state: {
+      empty:
+        state.empty === undefined ? "any" : state.empty ? "empty" : "filled",
+      has: state.has ?? "",
+      missing: state.missing ?? "",
+    },
+    response: responses.find(({ id }) => id === file.response)?.key,
+  };
+}
+
+export function mockDraft(file: MockFile): MockDraft {
+  const { url } = file;
+  const responses = Object.entries(file.responses).map(([id, response]) =>
+    responseDraft(id, response),
+  );
+  const isRegex = typeof url !== "string";
+  return {
+    base: file,
+    id: file.id,
+    autoId: false,
+    method: file.method,
+    isRegex,
+    url: isRegex ? url.regex : url,
+    ignoreCase: isRegex && url.ignoreCase === true,
+    order: file.order === undefined ? "" : String(file.order),
+    store: file.state ?? "",
+    fallback: responses.find(({ id }) => id === file.default)?.key,
+    responses,
+    matchers: (file.matchers ?? []).map((matcher) =>
+      matcherDraft(matcher, responses),
+    ),
+  };
+}
+
+function numberOf(text: string): number | undefined {
+  return text.trim() === "" ? undefined : Number(text);
+}
+
+function bodyFile({
+  bodyType,
+  body,
+  headers,
+}: ResponseDraft): Pick<MockResponse, "body" | "headers"> {
+  const written = headersOf(headers);
+  const kept = () => omitUndefined({ headers: filled(written) });
+  if (bodyType === "none") return kept();
+  if (bodyType === "text") return { ...kept(), body };
+  const read = readJson(body);
+  if (!read.ok) return { ...kept(), body };
+  const isText = typeof read.value === "string";
+  if (!read.lossy && (!isText || wholeSlot.test(read.value as string))) {
+    return { ...kept(), body: read.value as MockResponse["body"] };
+  }
+  const typed: HeaderValues = headers.some(isJsonHeader)
+    ? written
+    : { ...written, "Content-Type": "application/json" };
+  return { headers: typed, body };
+}
+
+function valueFile(text: string) {
+  const read = readJson(text);
+  return (read.ok ? read.value : text) as NonNullable<StateAction["add"]>;
+}
+
+function actionFile(draft: ResponseDraft): StateAction | undefined {
+  const { action, actionKey, actionValue } = draft;
+  switch (action) {
+    case "none":
+      return undefined;
+    case "clear":
+      return { clear: true };
+    case "remove":
+      return { remove: actionKey };
+    case "add":
+      return { add: valueFile(actionValue) };
+    case "update":
+      return {
+        update:
+          actionValue.trim() === ""
+            ? { key: actionKey }
+            : { key: actionKey, value: valueFile(actionValue) },
+      };
+  }
+}
+
+export function responseFile(draft: ResponseDraft): MockResponse {
+  const { label, status, headers, delayMs, fault } = draft;
+  return omitUndefined({
+    label: filled(label),
+    status: numberOf(status),
+    ...bodyFile(draft),
+    off: filledParts({ headers: filled(headersOf(headers, false)) }),
+    notes: filledParts({ headers: filled(notesOf(headers)) }),
+    state: actionFile(draft),
+    delayMs: numberOf(delayMs),
+    fault: fault === "none" ? undefined : fault,
+  });
+}
+
+function matcherBody({
+  bodyMode,
+  fields,
+  regex,
+}: MatcherDraft): Matcher["body"] {
+  if (bodyMode === "none") return undefined;
+  if (bodyMode === "regex") return regexOf(regex);
+  const on = filled(conditionsOf(fields));
+  return on && { fields: on };
+}
+
+function stateFile({ state }: MatcherDraft): StateCondition | undefined {
+  return filledParts({
+    empty: state.empty === "any" ? undefined : state.empty === "empty",
+    has: state.has.trim() || undefined,
+    missing: state.missing.trim() || undefined,
+  });
+}
+
+export function matcherFile(
+  draft: MatcherDraft,
+  responses: readonly ResponseDraft[],
+): Matcher {
+  const { id, query, exactQuery, headers, fields } = draft;
+  const keepsFields = !["none", "regex"].includes(draft.bodyMode);
+  const conditions = (rows: readonly Row[], on = true) =>
+    filled(conditionsOf(rows, on));
+  return omitUndefined({
+    id,
+    query: conditions(query),
+    exactQuery: exactQuery || undefined,
+    headers: conditions(headers),
+    body: matcherBody(draft),
+    state: stateFile(draft),
+    response: responses.find(({ key }) => key === draft.response)?.id,
+    off: filledParts({
+      query: conditions(query, false),
+      headers: conditions(headers, false),
+      fields: keepsFields ? conditions(fields, false) : undefined,
+    }),
+    notes: filledParts({
+      query: filled(notesOf(query)),
+      headers: filled(notesOf(headers)),
+      fields: keepsFields ? filled(notesOf(fields)) : undefined,
+    }),
+  });
+}
+
+export function mockFile(draft: MockDraft): MockFile {
+  const { base, responses, fallback } = draft;
+  return omitUndefined({
+    schemaVersion: base?.schemaVersion,
+    id: draft.id,
+    method: draft.method,
+    url: draft.isRegex
+      ? regexOf({ value: draft.url, ignoreCase: draft.ignoreCase })
+      : draft.url.trim(),
+    order: numberOf(draft.order),
+    state: draft.store || undefined,
+    default: responses.find(({ key }) => key === fallback)?.id,
+    responses: Object.fromEntries(
+      responses.map((response) => [response.id, responseFile(response)]),
+    ),
+    matchers:
+      draft.matchers.length > 0 || base?.matchers
+        ? draft.matchers.map((matcher) => matcherFile(matcher, responses))
+        : undefined,
+  });
+}
+
+export function isUnsaved(draft: MockDraft): boolean {
+  if (!draft.base) return true;
+  return (
+    JSON.stringify(mockFile(draft)) !==
+    JSON.stringify(mockFile(mockDraft(draft.base)))
+  );
+}
+
+export function mergeFields(
+  rows: readonly Row[],
+  conditions: Record<string, ConditionValue>,
+): Row[] {
+  const { left } = jsonOfFields(rows);
+  const written = rowsOf(conditions).map((row) => {
+    const before = rows.find((other) => other.on && other.name === row.name);
+    return before ? { ...row, key: before.key, note: before.note } : row;
+  });
+  const kept = rows.filter(
+    (row) =>
+      isNamed(row) &&
+      !Object.hasOwn(conditions, row.name) &&
+      (!row.on || left.includes(row.name)),
+  );
+  return [...written, ...kept];
+}
+
+export type JsonConditions =
+  | { ok: true; fields: Record<string, ConditionValue> }
+  | { ok: false; lossy?: true; problems: string[] };
+
+export function conditionsInJson(text: string): JsonConditions {
+  if (text.trim() === "") return { ok: true, fields: {} };
+  const read = readJson(text);
+  if (!read.ok) return { ok: false, problems: [] };
+  if (read.lossy) return { ok: false, lossy: true, problems: [] };
+  const { fields, problems } = fieldsFromJson(read.value);
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, fields };
+}
+
+export function withJson(draft: MatcherDraft, json: string): MatcherDraft {
+  const read = conditionsInJson(json);
+  return read.ok
+    ? { ...draft, json, fields: mergeFields(draft.fields, read.fields) }
+    : { ...draft, json };
+}
+
+export function withBodyMode(
+  draft: MatcherDraft,
+  bodyMode: BodyMode,
+): MatcherDraft {
+  if (bodyMode === "json") {
+    return { ...draft, bodyMode, json: jsonOfFields(draft.fields).text };
+  }
+  const isTyped = draft.headers.some((row) => isHeader(row, "content-type"));
+  return bodyMode === "form" && !isTyped
+    ? { ...draft, bodyMode, headers: [...draft.headers, formHeader()] }
+    : { ...draft, bodyMode };
+}
+
+export type DraftProblem =
+  | {
+      code: "status" | "delay" | "json" | "actionJson";
+      response: string;
+    }
+  | { code: "matcherJson"; matcher: string }
+  | { code: "duplicateRow"; matcher: string; name: string }
+  | { code: "duplicateId"; id: string }
+  | { code: "order" };
+
+function repeated(names: readonly string[]): string[] {
+  return [
+    ...new Set(names.filter((name, index) => names.indexOf(name) !== index)),
+  ];
+}
+
+const isWhole = (text: string, least: number, most: number) =>
+  text.trim() === "" ||
+  (/^-?\d+$/.test(text.trim()) &&
+    Number(text) >= least &&
+    Number(text) <= most);
+
+export const isStatus = (text: string) => isWhole(text, 200, 599);
+export const isDelay = (text: string) => isWhole(text, 0, 2 ** 31 - 1);
+export const isOrder = (text: string) =>
+  isWhole(text, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+
+function responseProblems(draft: ResponseDraft): DraftProblem[] {
+  const { id: response, action, actionValue } = draft;
+  const problems: DraftProblem[] = [];
+  if (!isStatus(draft.status)) problems.push({ code: "status", response });
+  if (!isDelay(draft.delayMs)) problems.push({ code: "delay", response });
+  if (draft.bodyType === "json" && !readJson(draft.body).ok) {
+    problems.push({ code: "json", response });
+  }
+  const needsValue =
+    action === "add" || (action === "update" && actionValue.trim() !== "");
+  if (needsValue && !readJson(actionValue).ok) {
+    problems.push({ code: "actionJson", response });
+  }
+  return problems;
+}
+
+function matcherProblems(draft: MatcherDraft): DraftProblem[] {
+  const { id: matcher, bodyMode, json } = draft;
+  const names = (rows: readonly Row[], lower = false) =>
+    repeated(
+      rows
+        .filter(isNamed)
+        .map(({ name }) => (lower ? name.trim().toLowerCase() : name.trim())),
+    );
+  const problems = [
+    ...names(draft.query),
+    ...names(draft.headers, true),
+    ...(["none", "regex"].includes(bodyMode) ? [] : names(draft.fields)),
+  ].map((name): DraftProblem => ({ code: "duplicateRow", matcher, name }));
+  return bodyMode === "json" && !conditionsInJson(json).ok
+    ? [...problems, { code: "matcherJson", matcher }]
+    : problems;
+}
+
+export function draftProblems(draft: MockDraft): DraftProblem[] {
+  const { responses, matchers } = draft;
+  const ids = [
+    ...repeated(responses.map(({ id }) => id)),
+    ...repeated(matchers.map(({ id }) => id)),
+  ];
+  return [
+    ...(isOrder(draft.order) ? [] : [{ code: "order" } as const]),
+    ...ids.map((id): DraftProblem => ({ code: "duplicateId", id })),
+    ...matchers.flatMap(matcherProblems),
+    ...responses.flatMap(responseProblems),
+  ];
+}
+
+export function summaryOf(draft: MatcherDraft): string[] {
+  const rows = (items: readonly Row[], prefix: string) =>
+    items
+      .filter((row) => row.on && isNamed(row))
+      .map((row) => {
+        const symbol =
+          row.kind === "regex" ? "~" : row.kind === "is" ? "=" : "";
+        const mark = row.kind === "missing" ? "!" : "";
+        return `${mark}${prefix}${row.name}${symbol}${symbol && row.value}`;
+      });
+  const { bodyMode, regex, state } = draft;
+  const body =
+    bodyMode === "regex"
+      ? [`body~${regex.value}`]
+      : bodyMode === "none"
+        ? []
+        : rows(draft.fields, "body.");
+  return [
+    ...rows(draft.query, "?"),
+    ...rows(draft.headers, ""),
+    ...body,
+    ...(state.empty === "any" ? [] : [`state.${state.empty}`]),
+    ...(state.has.trim() ? [`state[${state.has}]`] : []),
+    ...(state.missing.trim() ? [`!state[${state.missing}]`] : []),
+  ];
+}

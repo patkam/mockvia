@@ -1,0 +1,62 @@
+{
+  "empty": "No requests yet",
+  "emptyHelp": "Point the app under test at {{url}} and its requests appear here right away",
+  "emptyStopped": "The mock server is stopped. Start it on the Project page.",
+  "export": "Export HAR",
+  "clear": "Clear log",
+  "searchHint": "Search by path, method or mock",
+  "status": "Status",
+  "outcome": "Outcome",
+  "statusFilters": {
+    "all": "Every status",
+    "2": "2xx success",
+    "3": "3xx",
+    "4": "4xx",
+    "5": "5xx",
+    "none": "No answer"
+  },
+  "allOutcomes": "Every outcome",
+  "outcomes": {
+    "matcher": "Matcher matched",
+    "default": "Default",
+    "override": "Override",
+    "no-matcher": "No matcher",
+    "no-mock": "No mock",
+    "cors-preflight": "CORS preflight"
+  },
+  "outcomeHelp": {
+    "matcher": "The first matcher that matched answered",
+    "default": "No matcher matched, so the default answered",
+    "override": "This mock was overridden, so its conditions were not checked",
+    "no-matcher": "No matcher matched and there is no default, so the answer was 404",
+    "no-mock": "No mock has this method and URL, so the answer was 404. You can create a mock from this request.",
+    "cors-preflight": "The browser asks before a cross-domain call. Mockvia answered it."
+  },
+  "count_other": "{{count}} requests",
+  "count_one": "{{count}} request",
+  "time": "Time",
+  "method": "Method",
+  "url": "URL",
+  "answeredBy": "Answered by",
+  "notFound": "No requests match the filters",
+  "showMore": "Show more ({{count}} left)",
+  "chooseOne": "Select a request to see its details",
+  "details": "Details",
+  "tabs": {
+    "match": "Match",
+    "request": "Request",
+    "response": "Response"
+  },
+  "copyCurl": "Copy cURL",
+  "createMock": "Create a mock from this",
+  "addMatcher": "Add as a matcher",
+  "openMock": "Open mock",
+  "params": "Params",
+  "headers": "Headers",
+  "requestBody": "Request body",
+  "responseBody": "Response body",
+  "noBody": "No body",
+  "truncated": "Showing the start only. The full size is {{size}} bytes.",
+  "noStatus": "No answer",
+  "duration": "{{ms}} ms"
+}

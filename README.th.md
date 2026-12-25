@@ -2,9 +2,29 @@
 
 [English](README.md) · **ไทย**
 
-Mockvia จะให้ QA ตั้ง mock API ได้เองโดยไม่เขียนโค้ด: ระบุ URL, เพิ่มเงื่อนไขของ query หรือ body, เพิ่ม response แล้วโยงแต่ละเงื่อนไขไปหา response ที่จะตอบ เป็นแอปตระกูลเดียวกับ [Probevia](https://github.com/patkam/probevia)
+Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่เขียนโค้ด: ระบุ URL, เพิ่มเงื่อนไขของ query หรือ body, เพิ่ม response แล้วโยงแต่ละเงื่อนไขไปหา response ที่จะตอบ เป็นแอปตระกูลเดียวกับ [Probevia](https://github.com/patkam/probevia)
 
-ยังอยู่ช่วงเริ่มต้น: ตอนนี้ใช้ได้เฉพาะไฟล์ของ project และ mock server ยังไม่มีแอปและยังไม่มี CLI
+ยังอยู่ช่วงเริ่มต้น: แอปเดสก์ท็อปและ mock server ใช้ได้เมื่อ build จาก source ยังไม่มีตัวติดตั้งและยังไม่มี CLI
+
+## แอป
+
+สร้างหรือเปิด project กดเริ่ม แล้วตั้งแอปที่ทดสอบให้เรียก `http://127.0.0.1:4000` ในแอปทำสิ่งเหล่านี้ได้:
+
+- เขียน matcher เป็น query params, headers และ body แบบ JSON หรือวางคำสั่ง cURL
+- โยงแต่ละ matcher ไปหา response และลากเพื่อเปลี่ยนว่าตัวไหนถูกตรวจก่อน
+- ใส่ request แล้วดูว่าได้ response ไหน และ matcher อื่นไม่ตรงเพราะอะไร ก่อนบันทึก
+- บังคับ response เดียวด้วยคลิกเดียว หรือหลายตัวพร้อมกันด้วย preset
+- ดูทุก request ที่เข้ามา และเปลี่ยนเป็น mock หรือ matcher ได้
+- แก้รายการที่ mock จำไว้ระหว่าง request
+
+แอปมีภาษาไทยและอังกฤษ ถ้าจะรันจาก source ต้องมี [Rust และสิ่งที่ Tauri ต้องใช้](https://v2.tauri.app/start/prerequisites/) เพิ่มจากเครื่องมือในหัวข้อพัฒนา:
+
+```sh
+pnpm install
+pnpm tauri dev
+```
+
+รายละเอียดอยู่ใน [ADR 0004](docs/adr/0004-desktop-app.md)
 
 ## ไฟล์ของ project
 
@@ -14,7 +34,7 @@ project คือโฟลเดอร์ที่มี `mockvia.yaml` แล�
 
 server โหลดไฟล์เหล่านี้ใหม่เองเมื่อไฟล์เปลี่ยน response ใส่ค่าจาก request ได้ เช่น `{{body.name}}`, `{{params.id}}` และ `{{query.page | 1}}` และจำรายการไว้ใน store ที่เริ่มจาก `state/<name>.json` ได้ รายละเอียดอยู่ใน [ADR 0003](docs/adr/0003-mock-server.md)
 
-## ลอง server
+## ลอง server โดยไม่ใช้แอป
 
 หลัง `pnpm install` และ `pnpm build` ใน shell แบบ POSIX:
 

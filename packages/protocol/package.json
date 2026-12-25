@@ -1,0 +1,27 @@
+{
+  "name": "@mockvia/protocol",
+  "private": true,
+  "version": "0.0.0",
+  "description": "JSON-RPC types shared by the app and engine-host",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@mockvia/engine": "workspace:*",
+    "@mockvia/schema": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

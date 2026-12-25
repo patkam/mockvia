@@ -1,0 +1,93 @@
+import { type Language, languages } from "@mockvia/messages";
+import i18next from "i18next";
+import { initReactI18next } from "react-i18next";
+import enCommon from "./en/common.json";
+import enEditor from "./en/editor.json";
+import enErrors from "./en/errors.json";
+import enFlow from "./en/flow.json";
+import enLayout from "./en/layout.json";
+import enLog from "./en/log.json";
+import enMocks from "./en/mocks.json";
+import enPresets from "./en/presets.json";
+import enProjects from "./en/projects.json";
+import enSettings from "./en/settings.json";
+import enState from "./en/state.json";
+import enTest from "./en/test.json";
+import thCommon from "./th/common.json";
+import thEditor from "./th/editor.json";
+import thErrors from "./th/errors.json";
+import thFlow from "./th/flow.json";
+import thLayout from "./th/layout.json";
+import thLog from "./th/log.json";
+import thMocks from "./th/mocks.json";
+import thPresets from "./th/presets.json";
+import thProjects from "./th/projects.json";
+import thSettings from "./th/settings.json";
+import thState from "./th/state.json";
+import thTest from "./th/test.json";
+
+const th = {
+  common: thCommon,
+  editor: thEditor,
+  errors: thErrors,
+  flow: thFlow,
+  layout: thLayout,
+  log: thLog,
+  mocks: thMocks,
+  presets: thPresets,
+  projects: thProjects,
+  settings: thSettings,
+  state: thState,
+  test: thTest,
+};
+
+const en = {
+  common: enCommon,
+  editor: enEditor,
+  errors: enErrors,
+  flow: enFlow,
+  layout: enLayout,
+  log: enLog,
+  mocks: enMocks,
+  presets: enPresets,
+  projects: enProjects,
+  settings: enSettings,
+  state: enState,
+  test: enTest,
+};
+
+declare module "i18next" {
+  interface CustomTypeOptions {
+    defaultNS: "common";
+    resources: typeof th;
+  }
+}
+
+export const languageNames: Readonly<Record<Language, string>> = {
+  th: "ไทย",
+  en: "English",
+};
+
+export function languageOf(tags: readonly string[]): Language {
+  const known = tags
+    .map((tag) => tag.toLowerCase().split("-")[0])
+    .find((tag) => languages.some((language) => language === tag));
+  return (known as Language | undefined) ?? "en";
+}
+
+export async function startI18n(language: Language): Promise<void> {
+  i18next.on("languageChanged", (current) => {
+    document.documentElement.lang = current;
+  });
+  await i18next.use(initReactI18next).init({
+    lng: language,
+    fallbackLng: false,
+    supportedLngs: languages,
+    ns: Object.keys(th),
+    defaultNS: "common",
+    resources: { th, en },
+    interpolation: { escapeValue: false },
+  });
+}
+
+export { i18next };
