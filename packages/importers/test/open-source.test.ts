@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { MockviaError } from "@mockvia/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -102,7 +102,7 @@ describe("a source", () => {
 
   it("has a place and a name", () => {
     expect(locationOf("/p", "https://a.b/c.json")).toBe("https://a.b/c.json");
-    expect(locationOf("/p", "/c.json")).toBe(join("/", "c.json"));
+    expect(locationOf("/p", "/c.json")).toBe(resolve("/c.json"));
     expect(nameOfSource("https://a.b/c.json")).toBe("https://a.b/c.json");
     expect(nameOfSource(join("a", "c.json"))).toBe("c.json");
   });

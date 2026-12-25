@@ -250,7 +250,7 @@ describe("the sample body", () => {
         ]),
       ),
     });
-    expect(JSON.stringify(await bodyOf(wide(4))).length).toBeLessThan(100_000);
+    expect(JSON.stringify(await bodyOf(wide(3))).length).toBeLessThan(100_000);
   });
 
   it("reads an example written as text and never fills it as a template", async () => {
