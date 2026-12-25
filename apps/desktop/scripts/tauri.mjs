@@ -20,7 +20,7 @@ if (["dev", "build"].includes(args[0])) {
   );
   run(
     join(dirname(turbo), "bin/turbo"),
-    ["run", "build", "--filter=@mockvia/engine-host"],
+    ["run", "build", "--filter=@mockvia/desktop^..."],
     root,
   );
   run(join(import.meta.dirname, "prepare-engine.mjs"), [], root);
