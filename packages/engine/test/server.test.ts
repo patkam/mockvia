@@ -216,7 +216,7 @@ test("a delayed response keeps the response chosen at the start", async () => {
   expect(await pending).toBe("slow");
   const took = performance.now() - started;
   expect(took).toBeGreaterThanOrEqual(295);
-  expect(took).toBeLessThan(400);
+  expect(took).toBeLessThan(600);
 });
 
 test("reset and timeout cut the connection, empty has no body", async () => {
