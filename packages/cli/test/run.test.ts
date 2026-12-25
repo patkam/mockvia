@@ -1,9 +1,10 @@
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { run } from "../src/run.js";
 
@@ -107,6 +108,16 @@ describe("mockvia drift", () => {
     expect(code).toBe(1);
     expect(out).toContain("body ทั้งก้อน เป็น object แต่ควรเป็น string");
     expect(out).not.toContain("OpenAPI");
+  });
+
+  it("finds the example project up to date", async () => {
+    const { folder, mockvia } = await project();
+    const example = new URL("../../../examples/shop-demo", import.meta.url);
+    const copy = join(folder, "example");
+    await cp(fileURLToPath(example), copy, { recursive: true });
+    const { code, out } = await mockvia("drift", copy);
+    expect(code).toBe(0);
+    expect(out).toContain("ตรง 5, ไม่ตรง 0, ตรวจไม่ได้ 0");
   });
 
   it("fails when nothing could be checked", async () => {

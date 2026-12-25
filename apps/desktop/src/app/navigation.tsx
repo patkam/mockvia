@@ -4,6 +4,8 @@ export type Screen =
   | { name: "project" }
   | { name: "mocks" }
   | { name: "mock"; draft: string }
+  | { name: "import" }
+  | { name: "drift"; mock?: string }
   | { name: "presets" }
   | { name: "record" }
   | { name: "log" }

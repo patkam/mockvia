@@ -7,6 +7,7 @@ export interface Platform {
   loadState(): Promise<unknown>;
   saveState(state: unknown): Promise<void>;
   pickFolder(title: string): Promise<string | undefined>;
+  pickFile(title: string): Promise<string | undefined>;
   pickSaveFile(name: string): Promise<string | undefined>;
   showInFolder(path: string): Promise<void>;
   setTitle(title: string): Promise<void>;

@@ -1,0 +1,41 @@
+{
+  "info": {
+    "name": "Orders",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "https://api.example.com" }],
+  "item": [
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Get an order",
+          "request": { "method": "GET", "url": "{{baseUrl}}/orders/:id" },
+          "response": [
+            {
+              "name": "พบคำสั่งซื้อ",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\"id\":101,\"total\":250,\"status\":\"paid\"}"
+            },
+            {
+              "name": "ไม่พบคำสั่งซื้อ",
+              "code": 404,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\"message\":\"order not found\"}"
+            }
+          ]
+        },
+        {
+          "name": "Cancel an order",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/orders/:id" },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

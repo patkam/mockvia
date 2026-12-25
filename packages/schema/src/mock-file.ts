@@ -184,7 +184,7 @@ const notesSchema = z.strictObject({
   fields: noteSchema.optional(),
 });
 
-const sampleRequestSchema = z.strictObject({
+export const sampleRequestSchema = z.strictObject({
   url: z
     .string()
     .regex(/^\/[^\s#]*$/, "ต้องเป็น path เช่น /orders/101?page=1")

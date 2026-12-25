@@ -2,6 +2,7 @@ schemaVersion: 1
 name: shop-demo
 port: 4000
 controlPort: 4100
+openapi: openapi.yaml           # ใช้ตรวจว่า mock ยังตรงอยู่ไหม
 presets:
   ค้นหาไม่เจอ:
     users-search: not-found # mock id: response id

@@ -1,6 +1,7 @@
 import {
   CircleDot,
   Database,
+  FileDiff,
   FolderOpen,
   Layers,
   Route,
@@ -17,7 +18,8 @@ import { ThemeToggle } from "./theme-toggle.js";
 
 const links = [
   { name: "project", icon: FolderOpen, screens: ["project"] },
-  { name: "mocks", icon: Route, screens: ["mocks", "mock"] },
+  { name: "mocks", icon: Route, screens: ["mocks", "mock", "import"] },
+  { name: "drift", icon: FileDiff, screens: ["drift"] },
   { name: "presets", icon: Layers, screens: ["presets"] },
   { name: "record", icon: CircleDot, screens: ["record"] },
   { name: "log", icon: ScrollText, screens: ["log"] },

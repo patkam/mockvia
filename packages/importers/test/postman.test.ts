@@ -1,4 +1,6 @@
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { readImport } from "../src/index.js";
 import { importOf } from "./files.js";
 
 const schema =
@@ -160,4 +162,24 @@ describe("a Postman collection", () => {
     });
     expect(read.mocks[0]?.mock.matchers).toHaveLength(2);
   });
+});
+
+it("imports the example collection", async () => {
+  const example = fileURLToPath(
+    new URL(
+      "../../../examples/orders.postman_collection.json",
+      import.meta.url,
+    ),
+  );
+  const { mocks, problems } = await readImport(example, { mocks: [] });
+  expect(problems).toEqual([]);
+  expect(
+    mocks.map(({ mock, notes }) => [
+      Object.values(mock.responses).map(({ status }) => status),
+      notes.length,
+    ]),
+  ).toEqual([
+    [[200, 404], 0],
+    [[200], 1],
+  ]);
 });

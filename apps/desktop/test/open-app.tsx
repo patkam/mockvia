@@ -107,6 +107,7 @@ export async function openApp(options: OpenOptions = {}) {
     theme: "",
     shown: [] as string[],
     folder: undefined as string | undefined,
+    file: undefined as string | undefined,
     saveTo: undefined as string | undefined,
     fileNames: [] as string[],
   };
@@ -129,6 +130,7 @@ export async function openApp(options: OpenOptions = {}) {
           calls.saved = next;
         },
         pickFolder: async () => calls.folder,
+        pickFile: async () => calls.file,
         pickSaveFile: async (name) => {
           calls.fileNames.push(name);
           return calls.saveTo;

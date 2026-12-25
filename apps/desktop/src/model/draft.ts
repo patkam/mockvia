@@ -56,6 +56,7 @@ export interface MatcherDraft {
   json: string;
   regex: { value: string; ignoreCase: boolean };
   state: { empty: Emptiness; has: string; missing: string };
+  check: Matcher["check"];
   response: number | undefined;
 }
 
@@ -69,6 +70,7 @@ export interface MockDraft {
   ignoreCase: boolean;
   order: string;
   store: string;
+  check: MockFile["check"];
   fallback: number | undefined;
   responses: ResponseDraft[];
   matchers: MatcherDraft[];
@@ -208,6 +210,7 @@ export function matcherDraft(
       has: state.has ?? "",
       missing: state.missing ?? "",
     },
+    check: file.check,
     response: responses.find(({ id }) => id === file.response)?.key,
   };
 }
@@ -228,6 +231,7 @@ export function mockDraft(file: MockFile): MockDraft {
     ignoreCase: isRegex && url.ignoreCase === true,
     order: file.order === undefined ? "" : String(file.order),
     store: file.state ?? "",
+    check: file.check,
     fallback: responses.find(({ id }) => id === file.default)?.key,
     responses,
     matchers: (file.matchers ?? []).map((matcher) =>
@@ -346,6 +350,7 @@ export function matcherFile(
       headers: filled(notesOf(headers)),
       fields: keepsFields ? filled(notesOf(fields)) : undefined,
     }),
+    check: draft.check,
   });
 }
 
@@ -368,6 +373,7 @@ export function mockFile(draft: MockDraft): MockFile {
       draft.matchers.length > 0 || base?.matchers
         ? draft.matchers.map((matcher) => matcherFile(matcher, responses))
         : undefined,
+    check: draft.check,
   });
 }
 

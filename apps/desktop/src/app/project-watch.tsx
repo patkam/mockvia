@@ -62,6 +62,7 @@ export function ProjectWatch() {
         void refresh(JSON.stringify([path, changedBy[type]]));
         if (type === "projectChanged") {
           void refresh(JSON.stringify([path, "record.read"]));
+          void refresh(JSON.stringify([path, "drift.read"]));
         }
         if (type === "stateChanged") {
           void refresh(JSON.stringify([path, "mock.test"]));

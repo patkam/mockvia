@@ -1,0 +1,68 @@
+{
+  "sides": {
+    "openapi": "OpenAPI",
+    "live": "Real API"
+  },
+  "check": {
+    "openapi": "Compare with OpenAPI",
+    "live": "Compare with the real API"
+  },
+  "checking": "Checking",
+  "noOpenapi": "No OpenAPI file is set",
+  "noTarget": "The URL of the real API is not set",
+  "setUp": "Set up",
+  "liveHelp": "Only GET is sent to the real API. Allow other methods for each mock",
+  "lastCheck": "Last checked {{time}}",
+  "neverChecked": "Never checked",
+  "onlyMock": "Only {{mock}}",
+  "showAll": "Show every mock",
+  "show": "Show",
+  "filters": {
+    "changed": "Different",
+    "unchecked": "Not checked",
+    "all": "All"
+  },
+  "results": {
+    "same": "Same",
+    "changed": "Different",
+    "unchecked": "Not checked"
+  },
+  "empty": "Nothing was checked yet",
+  "emptyHelp": "Compare the mocks with OpenAPI or the real API to see which fields were added, removed or changed type",
+  "nothingChanged": "No mock is different",
+  "nothingUnchecked": "Every mock could be checked",
+  "field": "Field",
+  "inMock": "In the mock",
+  "missing": "Missing",
+  "wholeBody": "The whole body",
+  "optional": "Optional",
+  "optionalOnly": "Only optional fields differ, so this counts as the same",
+  "fill": "Add the missing fields",
+  "replace": {
+    "openapi": "Use the OpenAPI example",
+    "live": "Use the real response"
+  },
+  "fixTitle": {
+    "fill": "Add the missing fields to {{response}}",
+    "replace": "Replace all of {{response}}"
+  },
+  "before": "Now",
+  "after": "After saving",
+  "noBody": "No body",
+  "statusChange": "The status changes from {{from}} to {{to}}",
+  "hidden": "Secrets were found and replaced with ***: {{places}}",
+  "exposed": "Secrets will be saved in the file: {{places}}. Check before saving",
+  "hide": "Replace secrets with ***",
+  "loadingFix": "Preparing the new response",
+  "sample": "Sample request",
+  "sampleTitle": "Sample request of {{mock}}",
+  "sampleHelp": "Only used to compare with the real API. It does not change how the mock answers. It is kept in the project files, so do not put secrets here",
+  "sampleUrl": "URL",
+  "sampleBody": "Body (JSON)",
+  "mainRequest": "The whole mock",
+  "forMatcher": "Matcher {{id}}",
+  "send": "Allow sending {{method}} to the real API",
+  "sendHelp": "This could create, change or delete real data. Allow it only for a test system",
+  "badJson": "Must be a JSON object or array",
+  "openMock": "Open the mock"
+}

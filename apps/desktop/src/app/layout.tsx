@@ -2,6 +2,8 @@ import { Component, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button.js";
 import { EmptyCard } from "../components/ui/card.js";
+import { DriftPage } from "../features/drift/drift-page.js";
+import { ImportPage } from "../features/import/import-page.js";
 import { LogPage } from "../features/log/log-page.js";
 import { MockPage } from "../features/mocks/mock-page.js";
 import { MocksPage } from "../features/mocks/mocks-page.js";
@@ -29,6 +31,10 @@ function ProjectScreen({ screen }: { screen: Screen }) {
       return <MocksPage />;
     case "mock":
       return <MockPage key={screen.draft} id={screen.draft} />;
+    case "import":
+      return <ImportPage />;
+    case "drift":
+      return <DriftPage key={screen.mock} mock={screen.mock} />;
     case "presets":
       return <PresetsPage />;
     case "record":

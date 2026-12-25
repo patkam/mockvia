@@ -4,6 +4,7 @@
   "general": "ทั่วไป",
   "project": "โปรเจกต์",
   "mocks": "Mock ทั้งหมด",
+  "drift": "ตรวจ mock เก่า",
   "presets": "Preset",
   "record": "อัดจาก API จริง",
   "log": "Request log",
