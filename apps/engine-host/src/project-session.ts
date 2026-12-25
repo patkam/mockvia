@@ -70,6 +70,7 @@ export class ProjectSession {
         session.#problems = problems;
         session.changed();
       },
+      (reload) => session.#inTurn(reload),
     );
     return session;
   }
@@ -123,16 +124,13 @@ export class ProjectSession {
   async change<Result>(
     edit: (loaded: LoadedProject) => Promise<Result>,
   ): Promise<Result> {
-    const run = async () => {
+    return this.#inTurn(async () => {
       const loaded = await loadProject(this.path);
       const result = await edit(loaded);
       this.#take(await loadProject(this.path));
       this.changed();
       return result;
-    };
-    const running = this.#lastChange.then(run);
-    this.#lastChange = running.catch(() => undefined);
-    return running;
+    });
   }
 
   async start(): Promise<void> {
@@ -209,6 +207,12 @@ export class ProjectSession {
     if (change === "state") this.stateChanged();
     else if (change === "coverage") this.coverageChanged();
     else this.changed();
+  }
+
+  #inTurn<Result>(run: () => Promise<Result>): Promise<Result> {
+    const running = this.#lastChange.then(run);
+    this.#lastChange = running.catch(() => undefined);
+    return running;
   }
 
   async #reload(): Promise<void> {

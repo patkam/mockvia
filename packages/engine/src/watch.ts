@@ -22,6 +22,8 @@ export interface ProjectWatcher {
   close(): Promise<void>;
 }
 
+export type InTurn = (reload: () => Promise<void>) => Promise<void>;
+
 const settleMs = 100;
 const watched = new Set([projectFileName, routesFolderName, stateFolderName]);
 
@@ -42,6 +44,7 @@ export async function watchFolder(
   folder: string,
   onLoad: (loaded: LoadedProject) => void,
   onFail: (errors: Diagnostic[]) => void,
+  inTurn: InTurn = (reload) => reload(),
 ): Promise<ProjectWatcher> {
   let timer: NodeJS.Timeout | undefined;
   let running = Promise.resolve();
@@ -59,7 +62,7 @@ export async function watchFolder(
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      running = running.then(reload);
+      running = running.then(() => inTurn(reload));
     }, settleMs);
   };
 
