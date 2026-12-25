@@ -11,7 +11,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "biome check . && node scripts/check-i18n.mjs && node scripts/check-versions.mjs",
+    "lint": "biome check . && node scripts/check-i18n.mjs && node scripts/check-versions.mjs && node scripts/check-docs.mjs",
     "format": "biome check --write .",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "tauri": "pnpm --filter @mockvia/desktop tauri"

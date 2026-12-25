@@ -1,0 +1,116 @@
+# ไฟล์ของ project
+
+[English](../en/reference-files.md) · **ไทย**
+
+project คือโฟลเดอร์ที่เก็บใน git ได้ แอปกับ `mockvia serve` อ่านไฟล์ชุดเดียวกัน และโหลดใหม่เองเมื่อไฟล์เปลี่ยน ถ้าไฟล์ที่แก้มีจุดผิด จะยังใช้ mock ชุดเดิมต่อ และ error จะบอกชื่อไฟล์กับบรรทัด
+
+```text
+shop-demo/
+  mockvia.yaml          ตัว project
+  routes/<id>.yaml      หนึ่งไฟล์ต่อ mock
+  state/<name>.json     ค่าตั้งต้นของ store
+  .env                  ค่าลับ ไม่เข้า git
+  .mockvia/             ผลตรวจล่าสุด ไม่เข้า git
+```
+
+## mockvia.yaml
+
+```yaml
+schemaVersion: 1
+name: shop-demo
+port: 4000
+controlPort: 4100
+openapi: openapi.yaml
+presets:
+  ระบบล่ม:
+    post-orders: error-500
+```
+
+| Key              | ความหมาย                                                           | ค่าเริ่มต้น   |
+| ---------------- | ------------------------------------------------------------------ | --------- |
+| `schemaVersion`  | เวอร์ชันของรูปแบบไฟล์                                                  | `1`       |
+| `name`           | ชื่อ project ต้องมี                                                    |           |
+| `port`           | port ของ mock server                                               | `4000`    |
+| `controlPort`    | port ของ control API                                               | `4100`    |
+| `cors`           | ตอบ preflight และใส่ header CORS ให้                                 | `true`    |
+| `matchHeader`    | ใส่ `X-Mockvia-Match` ใน response                                   | `true`    |
+| `timeoutMs`      | fault `timeout` ค้างได้นานสุด                                         | `120000`  |
+| `matchBodyBytes` | body ใหญ่สุดที่ matcher อ่าน                                            | `1048576` |
+| `openapi`        | ไฟล์หรือ URL ที่ใช้เทียบกับ mock                                          |           |
+| `presets`        | ชื่อ preset ตามด้วย mock id กับ response id                            |           |
+| `state`          | ค่าของแต่ละ store: `key` (ค่าเริ่มต้น `id`) และ `limit` (ค่าเริ่มต้น `1000`) |           |
+| `proxy`          | API จริง: `target`, `headers` และ `record`                          |           |
+
+## routes/&lt;id&gt;.yaml
+
+```yaml
+id: users-search
+method: POST
+url: /users/search
+default: not-found
+responses:
+  a:
+    label: { th: ผู้ใช้ xxx, en: User xxx }
+    status: 200
+    headers: { X-Page: "1" }
+    body: { id: 1, name: "{{query.name}}" }
+  slow:
+    status: 200
+    delayMs: 5000
+    body: { id: 1 }
+  not-found:
+    status: 404
+    body: { message: not found }
+matchers:
+  - id: name-and-age
+    query: { name: xxx, age: "18" }
+    response: a
+  - id: starts-with-y
+    body: { fields: { name: { regex: "^y.*" } } }
+    response: slow
+```
+
+| Key         | ความหมาย                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `id`        | ตรงกับชื่อไฟล์ ใช้ `a-z`, `0-9` และ `-`                                                             |
+| `method`    | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` หรือ `ANY`                           |
+| `url`       | path หรือ `{ regex: "...", ignoreCase: true }`                                                  |
+| `order`     | ใช้ตัดสินระหว่าง URL แบบ regex น้อยมาก่อน ค่าเริ่มต้น 0                                                  |
+| `state`     | store ที่ mock นี้ใช้                                                                               |
+| `default`   | id ของ response เมื่อไม่มี matcher ไหนตรง                                                          |
+| `responses` | id ของ response ตามด้วยตัว response                                                              |
+| `matchers`  | รายการที่ตรวจจากบนลงล่าง                                                                          |
+| `check`     | request ตัวอย่างสำหรับเทียบกับ API จริง: `url`, `body` และ `send: true` เพื่ออนุญาต method นอกจาก `GET` |
+
+### Response
+
+| Key       | ความหมาย                                                                  |
+| --------- | ------------------------------------------------------------------------- |
+| `label`   | ชื่อที่แสดงในแอป แยก `th` กับ `en`                                             |
+| `status`  | HTTP status ค่าเริ่มต้น 200                                                   |
+| `headers` | ข้อความ หรือรายการข้อความ ของแต่ละ header                                     |
+| `body`    | JSON หรือข้อความ ใส่ [template](responses.md#ใช้ค่าจาก-request) ได้             |
+| `delayMs` | รอก่อนตอบ                                                                  |
+| `fault`   | `timeout`, `reset` หรือ `empty`                                            |
+| `state`   | หนึ่งอย่างจาก `add`, `update` (`key` กับ `value`), `remove` หรือ `clear: true` |
+
+### Matcher
+
+| Key          | ความหมาย                                                      |
+| ------------ | ------------------------------------------------------------- |
+| `id`         | ชื่อของ matcher                                                 |
+| `query`      | param ที่ต้องตรง                                                 |
+| `exactQuery` | `true` คือห้ามมี param อื่น                                        |
+| `headers`    | header ที่ต้องตรง                                                |
+| `body`       | `{ fields: { ... } }` หรือ `{ regex: "..." }` สำหรับ body ทั้งก้อน |
+| `state`      | `empty`, `has` หรือ `missing`                                  |
+| `response`   | id ของ response ใน mock นี้                                     |
+| `check`      | request ตัวอย่างของ matcher นี้                                   |
+
+เงื่อนไขหนึ่งข้อเป็นค่าตรงๆ, `{ regex: "..." }`, `{ exists: true }` คือมีค่าอะไรก็ได้ หรือ `{ exists: false }` คือต้องไม่มี
+
+แอปยังเขียน `off` สำหรับแถวที่ปิดไว้ และ `notes` สำหรับคำอธิบาย ทั้งสองอย่างไม่มีผลกับการเลือก response
+
+## ให้ editor ช่วย
+
+JSON Schema ของทั้งสองไฟล์ถูกเขียนไว้ใน `packages/schema/dist` ตอน build repo editor ที่รองรับ schema ของ YAML ใช้ไฟล์นี้ช่วยเติมและตรวจ key ได้

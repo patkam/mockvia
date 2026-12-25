@@ -8,7 +8,7 @@ import { match } from "./match.js";
 import { placeOf } from "./problems.js";
 import { serve } from "./serve.js";
 
-const commands: Readonly<Record<string, Command>> = {
+export const commands: Readonly<Record<string, Command>> = {
   serve,
   override,
   "preset apply": presetApply,
