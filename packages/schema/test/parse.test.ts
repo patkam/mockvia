@@ -103,12 +103,18 @@ test.each([
 test.each([
   ["(a", "regex ผิด: missing closing ) ตรง (a"],
   ["a\\", "regex ผิด: trailing backslash at end of expression"],
-  ["(?=a)b", "ใช้ lookahead และ lookbehind ไม่ได้ เพราะ Mockvia ใช้ regex แบบ RE2"],
+  [
+    "(?=a)b",
+    "ใช้ lookahead และ lookbehind ไม่ได้ เพราะ Mockvia ใช้ regex แบบ RE2 ลองแยกเป็นสอง matcher หรือสอง mock แทน",
+  ],
   [
     "(?<!a)b",
-    "ใช้ lookahead และ lookbehind ไม่ได้ เพราะ Mockvia ใช้ regex แบบ RE2",
+    "ใช้ lookahead และ lookbehind ไม่ได้ เพราะ Mockvia ใช้ regex แบบ RE2 ลองแยกเป็นสอง matcher หรือสอง mock แทน",
   ],
-  ["(a)\\1", "ใช้ backreference \\1 ไม่ได้ เพราะ Mockvia ใช้ regex แบบ RE2"],
+  [
+    "(a)\\1",
+    "ใช้ backreference \\1 ไม่ได้ เพราะ Mockvia ใช้ regex แบบ RE2 ลองแยกเป็นสอง matcher หรือสอง mock แทน",
+  ],
 ])("explains the regex %s wherever it is", (regex, message) => {
   const written = `{ regex: ${JSON.stringify(regex)} }`;
   for (const text of [
