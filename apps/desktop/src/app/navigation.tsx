@@ -5,6 +5,7 @@ export type Screen =
   | { name: "mocks" }
   | { name: "mock"; draft: string }
   | { name: "presets" }
+  | { name: "record" }
   | { name: "log" }
   | { name: "state" }
   | { name: "settings" };

@@ -22,6 +22,7 @@
     "override": "บังคับ",
     "no-matcher": "ไม่มี matcher ตรง",
     "no-mock": "ไม่มี mock",
+    "proxy": "ส่งต่อ API จริง",
     "cors-preflight": "CORS preflight"
   },
   "outcomeHelp": {
@@ -30,6 +31,7 @@
     "override": "mock นี้ถูกบังคับ response อยู่ จึงไม่ได้ดูเงื่อนไข",
     "no-matcher": "ไม่มี matcher ไหนตรง และไม่มี default จึงตอบ 404",
     "no-mock": "ไม่มี mock ที่ method และ URL ตรง จึงตอบ 404 สร้าง mock จาก request นี้ได้",
+    "proxy": "ไม่มี mock ตอบ จึงส่งต่อไป API จริงที่ตั้งไว้ในหน้าอัดจาก API จริง",
     "cors-preflight": "เบราว์เซอร์ถามก่อนเรียกข้าม domain แอปตอบให้เอง"
   },
   "count_other": "{{count}} request",

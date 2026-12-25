@@ -1,0 +1,389 @@
+import { STATUS_CODES } from "node:http";
+import { isDeepStrictEqual } from "node:util";
+import {
+  type ConditionValue,
+  fieldPathProblem,
+  fieldsFromJson,
+  freeId,
+  isSecretName,
+  type Matcher,
+  type MockFile,
+  type MockResponse,
+  parseFieldPath,
+  slug,
+  valuesAt,
+} from "@mockvia/schema";
+import { recordedResponse, type Secret } from "./recorded-response.js";
+import type { Exchange } from "./recorder.js";
+
+export interface RecordedMock {
+  key: string;
+  mock: MockFile;
+  added: string[];
+  paths: string[];
+  isMerged: boolean;
+  isNew: boolean;
+  secrets: Secret[];
+}
+
+export interface MergeSuggestion {
+  key: string;
+  url: string;
+  paths: string[];
+}
+
+export interface Proposal {
+  mocks: RecordedMock[];
+  suggestions: MergeSuggestion[];
+}
+
+export interface ProposalChoices {
+  merge: readonly string[];
+  keepSecrets: readonly string[];
+}
+
+interface Group {
+  key: string;
+  url: string;
+  isMerged: boolean;
+  existing?: MockFile;
+  exchanges: Exchange[];
+}
+
+interface Conditions {
+  query: Record<string, ConditionValue>;
+  fields: Record<string, ConditionValue>;
+  body: unknown;
+}
+
+interface Variant {
+  conditions: Conditions;
+  exchanges: Exchange[];
+}
+
+const idLike =
+  /^(\d+|[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}|(?=.*\d)[\da-z_-]{16,}|[a-z]+[-_]\d+)$/i;
+const isOk = ({ status }: Exchange) => status >= 200 && status < 300;
+
+const keyOf = ({ method }: Exchange, url: string) => `${method} ${url}`;
+
+function templateOf(path: string): string {
+  return path
+    .split("/")
+    .map((segment) => (idLike.test(segment) ? ":id" : segment))
+    .join("/");
+}
+
+function mergedUrl(paths: readonly string[]): string {
+  const rows = paths.map((path) => path.split("/"));
+  const [first = []] = rows;
+  const isDifferent = first.map((segment, index) =>
+    rows.some((row) => row[index] !== segment),
+  );
+  const last = isDifferent.lastIndexOf(true);
+  let count = 1;
+  return first
+    .map((segment, index) => {
+      if (!isDifferent[index]) return plainSegment(segment);
+      if (index === last) return ":id";
+      count += 1;
+      return `:id${count}`;
+    })
+    .join("/");
+}
+
+function plainSegment(segment: string): string {
+  return segment.replace(/^:/, "%3A").replaceAll("*", "%2A");
+}
+
+const plainUrl = (path: string) => path.split("/").map(plainSegment).join("/");
+
+function groupBy<Item>(
+  items: readonly Item[],
+  nameOf: (item: Item) => string,
+): Map<string, Item[]> {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const name = nameOf(item);
+    const group = groups.get(name);
+    if (group) group.push(item);
+    else groups.set(name, [item]);
+  }
+  return groups;
+}
+
+const pathsOf = (exchanges: readonly Exchange[]) => [
+  ...new Set(exchanges.map(({ path }) => path)),
+];
+
+function groupExchanges(
+  exchanges: readonly Exchange[],
+  mocks: readonly MockFile[],
+  merge: readonly string[],
+): { groups: Group[]; suggestions: MergeSuggestion[] } {
+  const existingOf = ({ mock }: Exchange) =>
+    mocks.find(({ id }) => id === mock);
+  const byTemplate = groupBy(
+    exchanges.filter((exchange) => !existingOf(exchange)),
+    (exchange) => keyOf(exchange, templateOf(exchange.path)),
+  );
+  const mergeable = new Map(
+    [...byTemplate]
+      .map(([key, items]) => [key, pathsOf(items)] as const)
+      .filter(([, paths]) => paths.length > 1),
+  );
+  const suggestions = [...mergeable]
+    .filter(([key]) => !merge.includes(key))
+    .map(([key, paths]) => ({ key, url: mergedUrl(paths), paths }));
+  const groups = new Map<string, Group>();
+  for (const exchange of exchanges) {
+    const existing = existingOf(exchange);
+    const template = keyOf(exchange, templateOf(exchange.path));
+    const merged = merge.includes(template)
+      ? mergeable.get(template)
+      : undefined;
+    const group: Group = existing
+      ? {
+          key: `mock ${existing.id}`,
+          url: typeof existing.url === "string" ? existing.url : "",
+          isMerged: false,
+          existing,
+          exchanges: [],
+        }
+      : merged
+        ? {
+            key: template,
+            url: mergedUrl(merged),
+            isMerged: true,
+            exchanges: [],
+          }
+        : {
+            key: `path ${keyOf(exchange, exchange.path)}`,
+            url: plainUrl(exchange.path),
+            isMerged: false,
+            exchanges: [],
+          };
+    const known = groups.get(group.key) ?? group;
+    known.exchanges.push(exchange);
+    groups.set(group.key, known);
+  }
+  return { groups: [...groups.values()], suggestions };
+}
+
+function firstValues(text: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [name, value] of new URLSearchParams(text)) {
+    if (name !== "" && !Object.hasOwn(values, name)) values[name] = value;
+  }
+  return values;
+}
+
+function readRequestBody({ requestType, requestBody }: Exchange): unknown {
+  if (/x-www-form-urlencoded/i.test(requestType)) {
+    return firstValues(requestBody);
+  }
+  try {
+    return JSON.parse(requestBody);
+  } catch {
+    return undefined;
+  }
+}
+
+function withoutSecrets(
+  values: Record<string, ConditionValue>,
+  hide: boolean,
+): Record<string, ConditionValue> {
+  return Object.fromEntries(
+    Object.entries(values).filter(
+      ([name]) => !hide || !name.split(/[.[\]]+/).some(isSecretName),
+    ),
+  );
+}
+
+function conditionsOf(exchange: Exchange, hide: boolean): Conditions {
+  const body = readRequestBody(exchange);
+  const fields =
+    body !== null && typeof body === "object"
+      ? fieldsFromJson(body).fields
+      : {};
+  const usable = Object.fromEntries(
+    Object.entries(fields).filter(([name]) => !fieldPathProblem(name)),
+  );
+  return {
+    query: withoutSecrets(firstValues(exchange.search), hide),
+    fields: withoutSecrets(usable, hide),
+    body,
+  };
+}
+
+function variantsOf(exchanges: readonly Exchange[], hide: boolean): Variant[] {
+  const variants = new Map<string, Variant>();
+  for (const exchange of exchanges) {
+    const conditions = conditionsOf(exchange, hide);
+    const { query, fields } = conditions;
+    const key = JSON.stringify(
+      [query, fields].map((values) => Object.entries(values).sort()),
+    );
+    const variant = variants.get(key) ?? { conditions, exchanges: [] };
+    variant.exchanges.push(exchange);
+    variants.set(key, variant);
+  }
+  return [...variants.values()];
+}
+
+function namesOf(
+  all: readonly Record<string, ConditionValue>[],
+  onlyDifferent: boolean,
+): string[] {
+  const names = [...new Set(all.flatMap((values) => Object.keys(values)))];
+  return onlyDifferent
+    ? names.filter((name) =>
+        all.some((values) => !isDeepStrictEqual(values[name], all[0]?.[name])),
+      )
+    : names;
+}
+
+function pick(
+  names: readonly string[],
+  values: Record<string, ConditionValue>,
+  isAbsent: (name: string) => boolean,
+): Record<string, ConditionValue> {
+  return Object.fromEntries(
+    names.flatMap((name): [string, ConditionValue][] => {
+      const value = values[name];
+      if (value !== undefined) return [[name, value]];
+      return isAbsent(name) ? [[name, { exists: false }]] : [];
+    }),
+  );
+}
+
+function matcherConditions(
+  variants: readonly Variant[],
+  onlyDifferent: boolean,
+): Pick<Matcher, "query" | "body">[] {
+  const all = variants.map(({ conditions }) => conditions);
+  const queryNames = namesOf(
+    all.map(({ query }) => query),
+    onlyDifferent,
+  );
+  const fieldNames = namesOf(
+    all.map(({ fields }) => fields),
+    onlyDifferent,
+  );
+  return all.map(({ query, fields, body }) => {
+    const wantedQuery = pick(queryNames, query, () => true);
+    const wantedFields = pick(
+      fieldNames,
+      fields,
+      (name) => valuesAt(body, parseFieldPath(name)).length === 0,
+    );
+    return {
+      ...(Object.keys(wantedQuery).length > 0 && { query: wantedQuery }),
+      ...(Object.keys(wantedFields).length > 0 && {
+        body: { fields: wantedFields },
+      }),
+    };
+  });
+}
+
+function responseId(status: number, taken: readonly string[]): string {
+  return freeId(slug(STATUS_CODES[status] ?? `status-${status}`), taken);
+}
+
+function buildMock(
+  group: Group,
+  takenIds: readonly string[],
+  hide: boolean,
+): RecordedMock {
+  const { key, url, isMerged, existing, exchanges } = group;
+  const [{ method } = { method: "GET" as const }] = exchanges;
+  const responses: Record<string, MockResponse> = { ...existing?.responses };
+  const added: string[] = [];
+  const secrets = new Map<string, Secret>();
+
+  const addResponse = (exchange: Exchange): string => {
+    const recorded = recordedResponse(exchange, { url, hide });
+    for (const secret of recorded.secrets) secrets.set(secret.place, secret);
+    const known = Object.keys(responses).find((id) =>
+      isDeepStrictEqual(responses[id], recorded.response),
+    );
+    if (known !== undefined) return known;
+    const id = responseId(exchange.status, Object.keys(responses));
+    responses[id] = recorded.response;
+    added.push(id);
+    return id;
+  };
+
+  const variants = variantsOf(exchanges, hide);
+  const wired = variants.map((variant) => {
+    const byStatus = new Map(
+      variant.exchanges.map((exchange) => [exchange.status, exchange]),
+    );
+    const latest = [...byStatus.values()];
+    const best =
+      variant.exchanges.findLast(isOk) ??
+      (variant.exchanges.at(-1) as Exchange);
+    const response = addResponse(best);
+    for (const exchange of latest) if (exchange !== best) addResponse(exchange);
+    return { response, isOk: isOk(best) };
+  });
+
+  const matchers: Matcher[] = [...(existing?.matchers ?? [])];
+  const isSame = wired.every(({ response }) => response === wired[0]?.response);
+  let fallback = existing?.default;
+  if (!existing) {
+    fallback = (wired.find((item) => item.isOk) ?? wired[0])?.response;
+  }
+  if (existing || !isSame) {
+    const conditions = matcherConditions(variants, !existing);
+    for (const [index, wanted] of conditions.entries()) {
+      const response = wired[index]?.response as string;
+      if (Object.keys(wanted).length === 0) {
+        fallback ??= response;
+        continue;
+      }
+      const ids = matchers.map(({ id }) => id);
+      const id = freeId(`matcher-${ids.length + 1}`, ids);
+      matchers.push({ id, ...wanted, response });
+    }
+  }
+
+  const mock: MockFile = {
+    ...(existing ?? {
+      id: freeId(slug(`${method}-${url}`) || "mock", takenIds),
+      method,
+      url,
+    }),
+    ...(fallback !== undefined && { default: fallback }),
+    responses,
+    ...(matchers.length > 0 && { matchers }),
+  };
+  return {
+    key,
+    mock,
+    added,
+    paths: pathsOf(exchanges),
+    isMerged,
+    isNew: !existing,
+    secrets: [...secrets.values()],
+  };
+}
+
+export function proposeMocks(
+  exchanges: readonly Exchange[],
+  mocks: readonly MockFile[],
+  { merge, keepSecrets }: ProposalChoices,
+): Proposal & { exchangesOf: ReadonlyMap<string, Exchange[]> } {
+  const { groups, suggestions } = groupExchanges(exchanges, mocks, merge);
+  const takenIds = mocks.map(({ id }) => id);
+  const recorded = groups.map((group) => {
+    const built = buildMock(group, takenIds, !keepSecrets.includes(group.key));
+    takenIds.push(built.mock.id);
+    return built;
+  });
+  return {
+    mocks: recorded,
+    suggestions,
+    exchangesOf: new Map(groups.map(({ key, exchanges: used }) => [key, used])),
+  };
+}

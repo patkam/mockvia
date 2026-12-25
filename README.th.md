@@ -16,6 +16,7 @@ Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่�
 - บังคับ response เดียวด้วยคลิกเดียว หรือหลายตัวพร้อมกันด้วย preset
 - ดูทุก request ที่เข้ามา และเปลี่ยนเป็น mock หรือ matcher ได้
 - แก้รายการที่ mock จำไว้ระหว่าง request
+- ส่งต่อ request ที่ไม่มี mock ไป API จริง และอัดคำตอบเป็น mock
 
 แอปมีภาษาไทยและอังกฤษ ถ้าจะรันจาก source ต้องมี [Rust และสิ่งที่ Tauri ต้องใช้](https://v2.tauri.app/start/prerequisites/) เพิ่มจากเครื่องมือในหัวข้อพัฒนา:
 
@@ -33,6 +34,19 @@ project คือโฟลเดอร์ที่มี `mockvia.yaml` แล�
 `packages/schema` อ่าน ตรวจ และบันทึกไฟล์เหล่านี้ และตอน build เขียน JSON Schema ไว้ใน `packages/schema/dist` ข้อความ error เป็นภาษาไทยและชี้ไฟล์กับบรรทัด
 
 server โหลดไฟล์เหล่านี้ใหม่เองเมื่อไฟล์เปลี่ยน response ใส่ค่าจาก request ได้ เช่น `{{body.name}}`, `{{params.id}}` และ `{{query.page | 1}}` และจำรายการไว้ใน store ที่เริ่มจาก `state/<name>.json` ได้ รายละเอียดอยู่ใน [ADR 0003](docs/adr/0003-mock-server.md)
+
+## ใช้ API จริงกับส่วนที่เหลือ
+
+ตั้ง target ใน `mockvia.yaml` หรือในหน้าอัดจาก API จริงของแอป request ที่ไม่มี mock จะไปที่นั่น:
+
+```yaml
+proxy:
+  target: https://api.example.com/v1
+  headers: { Authorization: "Bearer ${API_TOKEN}" }
+  record: [/api/*]
+```
+
+ค่าอย่าง `${API_TOKEN}` มาจากไฟล์ `.env` ใน project หรือ environment variable ที่ขึ้นต้นด้วย `MOCKVIA_` อย่าเอา `.env` เข้า git แอปเพิ่มชื่อไฟล์ใน `.gitignore` ให้เมื่อเป็นคนเขียนไฟล์นี้ ระหว่างอัด คำตอบจะรอในหน้าอัดจาก API จริงจนกว่าจะตรวจและบันทึก และค่าของชื่ออย่าง `password` และ `token` ถูกแทนด้วย `***` ให้ใช้กับ API ทดสอบ เพราะเมื่อใส่ `headers` แล้ว หน้าเว็บใดก็ตามที่เปิดบนเครื่องเรียก API จริงผ่าน mock server ได้ รายละเอียดอยู่ใน [ADR 0005](docs/adr/0005-proxy-and-record.md)
 
 ## ลอง server โดยไม่ใช้แอป
 

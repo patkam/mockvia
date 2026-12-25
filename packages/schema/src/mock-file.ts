@@ -25,7 +25,7 @@ export const faults = ["timeout", "reset", "empty"] as const;
 const longestDelayMs = 2 ** 31 - 1;
 const reservedByWindows = /^(con|prn|aux|nul|(com|lpt)[1-9])$/;
 const headerName = /^[!#$%&'*+.^_`|~\w-]+$/;
-const headerText = /^[\t\x20-\x7e\x80-\xff]*$/;
+export const headerText = /^[\t\x20-\x7e\x80-\xff]*$/;
 const sampleTemplate = "{{params.id}}";
 
 const mockIdSchema = idSchema.refine(
@@ -58,7 +58,7 @@ const headerValueSchema = z
   .regex(headerText, "ค่าของ header ใช้ภาษาไทยหรือขึ้นบรรทัดใหม่ไม่ได้")
   .superRefine(checkTemplates);
 
-const headerNameSchema = z
+export const headerNameSchema = z
   .string()
   .regex(headerName, "ชื่อ header ใช้ไม่ได้ เช่น X-Request-Id");
 

@@ -3,11 +3,11 @@ import {
   scalarText,
   type TemplateExpression,
   type TemplateSlot,
+  valuesAt,
 } from "@mockvia/schema";
 import type { RequestView } from "./request.js";
 import type { StateStore } from "./state-store.js";
 import type { Params } from "./url-pattern.js";
-import { valuesAt } from "./values-at.js";
 
 export interface RenderContext {
   request: RequestView;

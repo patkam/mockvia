@@ -17,7 +17,6 @@ export {
 } from "./project-server.js";
 export type { MockRequest } from "./request.js";
 export {
-  hiddenValue,
   type LogEntry,
   type LogEvent,
   type LoggedBody,

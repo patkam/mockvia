@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { idSchema, nonEmptyString, schemaVersionSchema } from "./common.js";
+import { headerNameSchema, headerText } from "./mock-file.js";
+import { isSecretName, variablesIn } from "./secrets.js";
 import { defaultStateKey, defaultStateLimit } from "./state-items.js";
+import { urlPathProblem } from "./url-path.js";
 
 export const defaultPort = 4000;
 export const defaultControlPort = 4100;
@@ -13,13 +16,49 @@ const largestMatchBodyBytes = 100 * 1024 * 1024;
 
 const portSchema = z.int().min(1).max(65535);
 
-const proxySchema = z.strictObject({
+const recordPathSchema = z.string().superRefine((path, context) => {
+  const problem = urlPathProblem(path);
+  if (problem) context.addIssue({ code: "custom", message: problem });
+});
+
+const proxyHeadersSchema = z
+  .record(
+    headerNameSchema,
+    z.string().regex(headerText, "ค่าของ header ใช้ภาษาไทยหรือขึ้นบรรทัดใหม่ไม่ได้"),
+  )
+  .superRefine((headers, context) => {
+    for (const [name, value] of Object.entries(headers)) {
+      if (!isSecretName(name) && name.toLowerCase() !== "cookie") continue;
+      if (variablesIn(value).length > 0) continue;
+      context.addIssue({
+        code: "custom",
+        path: [name],
+        message: `ห้ามเขียนค่าลับในไฟล์นี้ ให้ใส่ค่าในไฟล์ .env แล้วอ้างด้วย \${ชื่อ} เช่น Bearer \${API_TOKEN}`,
+      });
+    }
+  });
+
+export const proxySchema = z.strictObject({
   target: z
     .url({
       protocol: /^https?$/,
       error: "ต้องเป็น URL ที่ขึ้นต้นด้วย http:// หรือ https://",
     })
-    .describe("API จริง ใช้ตอนอัดและส่งต่อ request ที่ไม่มี mock"),
+    .refine((target) => {
+      if (!URL.canParse(target)) return true;
+      const { username, password, search, hash } = new URL(target);
+      return `${username}${password}${search}${hash}` === "";
+    }, "ใส่ได้แค่ที่อยู่กับ path เช่น https://api.example.com/v1 ส่วนค่าลับให้ใส่ใน headers")
+    .describe("API จริงที่รับ request ที่ไม่มี mock"),
+  headers: proxyHeadersSchema
+    .optional()
+    .describe(
+      `header ที่ใส่เพิ่มตอนส่งไป API จริง ค่าลับอ้างด้วย \${ชื่อ} จากไฟล์ .env หรือ environment variable ที่ขึ้นต้นด้วย MOCKVIA_`,
+    ),
+  record: z
+    .array(recordPathSchema)
+    .optional()
+    .describe("อัดเฉพาะ path เหล่านี้ เช่น /api/* ไม่ใส่คืออัดทุก path"),
 });
 
 const storeSchema = z.strictObject({

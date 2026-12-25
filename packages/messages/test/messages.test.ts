@@ -42,7 +42,12 @@ function thaiTexts(name: string): string[] {
   return found;
 }
 
-const sources = ["packages/schema", "packages/engine", "apps/engine-host"];
+const sources = [
+  "packages/schema",
+  "packages/proxy",
+  "packages/engine",
+  "apps/engine-host",
+];
 const sent = sources.flatMap(thaiTexts);
 
 describe("the English catalogue", () => {

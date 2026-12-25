@@ -7,6 +7,7 @@ export type EngineErrorCode =
   | "STATE_ITEM_INVALID"
   | "STATE_ITEM_EXISTS"
   | "STATE_FULL"
+  | "PROXY_FAILED"
   | "PORT_IN_USE"
   | "PORT_NOT_ALLOWED";
 

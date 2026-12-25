@@ -40,6 +40,7 @@ const outcomeFilters = [
   "override",
   "no-matcher",
   "no-mock",
+  "proxy",
   "cors-preflight",
 ] as const;
 
@@ -52,6 +53,7 @@ const outcomeTones: Readonly<Record<LogEntry["outcome"], Tone>> = {
   override: "accent",
   "no-matcher": "warning",
   "no-mock": "failed",
+  proxy: "accent",
   "cors-preflight": "neutral",
 };
 

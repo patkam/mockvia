@@ -2,11 +2,14 @@ import type { LogEntry } from "@mockvia/engine";
 import {
   type ConditionValue,
   fieldsFromJson,
+  freeId,
+  hiddenValue,
   type Method,
   type MockFile,
   type MockResponse,
   methods,
   scalarText,
+  slug,
 } from "@mockvia/schema";
 import type { CurlRequest } from "./curl.js";
 import {
@@ -46,20 +49,6 @@ export const responseTemplates: Readonly<Record<TemplateName, MockResponse>> = {
   "server-error": { status: 500, body: { message: "server error" } },
   slow: { status: 200, body: {}, delayMs: 5000 },
 };
-
-export function slug(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-export function freeId(wanted: string, taken: readonly string[]): string {
-  if (!taken.includes(wanted)) return wanted;
-  let count = 2;
-  while (taken.includes(`${wanted}-${count}`)) count += 1;
-  return `${wanted}-${count}`;
-}
 
 export function autoId(
   { method, url }: Pick<MockDraft, "method" | "url">,
@@ -145,8 +134,6 @@ export function moved<Item>(
   const target = Math.max(0, Math.min(rest.length, to));
   return [...rest.slice(0, target), items[from] as Item, ...rest.slice(target)];
 }
-
-const hiddenValue: typeof import("@mockvia/engine").hiddenValue = "***";
 
 const knownMethod = (name: string): Method =>
   methods.find((method) => method === name.toUpperCase()) ?? "ANY";

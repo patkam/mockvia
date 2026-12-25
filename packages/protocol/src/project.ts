@@ -1,4 +1,5 @@
 import type { ActivePreset } from "@mockvia/engine";
+import type { Proposal, Skipped } from "@mockvia/proxy";
 import type {
   Diagnostic,
   MockFile,
@@ -26,6 +27,7 @@ export interface ReadyProject {
   overrides: Record<string, string>;
   preset: ActivePreset | null;
   server: ServerState | null;
+  recording: boolean;
   warnings: Diagnostic[];
   problems: Diagnostic[];
 }
@@ -40,6 +42,15 @@ export type OpenedProject = ReadyProject | BrokenProject;
 
 export interface SavedMock {
   changedPresets: string[];
+}
+
+export interface Recorded extends Proposal {
+  skipped: Skipped[];
+  missingVariables: string[];
+}
+
+export interface SavedRecords {
+  saved: string[];
 }
 
 export interface TriedUrl {

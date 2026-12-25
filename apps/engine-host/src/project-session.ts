@@ -88,6 +88,7 @@ export class ProjectSession {
       server: this.#server
         ? { url: this.#server.url, port: this.#server.port }
         : null,
+      recording: engine.recorder.recording,
       warnings: loaded.warnings,
       problems,
     };
@@ -181,6 +182,13 @@ export class ProjectSession {
       if (event.type === "added" && event.entry.stateChange) {
         this.stateChanged();
       }
+    });
+    let wasRecording = false;
+    engine.recorder.subscribe(() => {
+      this.#send({ type: "recordChanged", path: this.path });
+      const { recording } = engine.recorder;
+      if (recording !== wasRecording) this.changed();
+      wasRecording = recording;
     });
     this.#content = { loaded, engine };
   }

@@ -1,11 +1,10 @@
+import { hiddenValue, secretHeaders } from "@mockvia/schema";
 import type { Outcome, Reply, TriedMatcher } from "./engine.js";
 import { type HarLog, toHar } from "./har.js";
-import { secretHeaders } from "./matcher.js";
 import type { HeaderList, StateChange } from "./response.js";
 
 export const mostLogEntries = 1000;
 export const longestLoggedBody = 64 * 1024;
-export const hiddenValue = "***";
 
 export interface LoggedHeader {
   name: string;
@@ -27,7 +26,7 @@ export interface LogEntry {
   query: LoggedHeader[];
   headers: LoggedHeader[];
   body: LoggedBody;
-  outcome: Outcome | "cors-preflight";
+  outcome: Outcome | "proxy" | "cors-preflight";
   mock?: string;
   matcher?: string;
   response?: string;
@@ -55,7 +54,17 @@ export interface ReceivedRequest {
 export type LoggedReply = Pick<
   Reply,
   "status" | "body" | "fault" | "warnings" | "stateChange"
-> & { headers: HeaderList; match?: Reply["match"] };
+> & { headers: HeaderList; match?: Reply["match"]; forwarded?: boolean };
+
+export interface ReceivedBody {
+  bytes: Uint8Array;
+  size: number;
+}
+
+export interface ForwardedBodies {
+  request: ReceivedBody;
+  response: ReceivedBody;
+}
 
 function hideSecrets(headers: readonly [string, string][]): LoggedHeader[] {
   return headers.map(([name, value]) => ({
@@ -99,7 +108,7 @@ export class RequestLog {
       })),
       headers: hideSecrets(request.headers),
       body: logBody(request.body, request.bodySize),
-      outcome: match?.outcome ?? "cors-preflight",
+      outcome: reply.forwarded ? "proxy" : (match?.outcome ?? "cors-preflight"),
       mock: match?.mock,
       matcher: match?.matcher,
       response: match?.response,
@@ -124,12 +133,28 @@ export class RequestLog {
 
   finish(
     id: number,
-    result: Required<Pick<LogEntry, "durationMs" | "closedByClient">>,
+    {
+      forwarded,
+      ...result
+    }: Required<Pick<LogEntry, "durationMs" | "closedByClient">> & {
+      forwarded?: ForwardedBodies;
+      warnings?: string[];
+    },
   ): void {
     const index = this.#entries.findLastIndex((entry) => entry.id === id);
     const current = this.#entries[index];
     if (!current) return;
-    const entry = { ...current, ...result };
+    const entry = {
+      ...current,
+      ...result,
+      ...(forwarded && {
+        body: logBody(forwarded.request.bytes, forwarded.request.size),
+        responseBody: logBody(
+          forwarded.response.bytes,
+          forwarded.response.size,
+        ),
+      }),
+    };
     this.#entries[index] = entry;
     this.#emit({ type: "updated", entry });
   }

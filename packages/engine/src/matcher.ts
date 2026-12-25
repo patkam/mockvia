@@ -6,10 +6,11 @@ import {
   type Matcher,
   parseFieldPath,
   scalarText,
+  secretHeaders,
+  valuesAt,
 } from "@mockvia/schema";
 import { compileText, type RenderContext } from "./render.js";
 import type { RequestView } from "./request.js";
-import { valuesAt } from "./values-at.js";
 
 export type MatchPart = "query" | "headers" | "body" | "state";
 
@@ -27,13 +28,6 @@ export interface CompiledMatcher {
 
 type Check = (context: RenderContext) => Mismatch | undefined;
 type ValueCheck = (values: readonly unknown[]) => string | undefined;
-
-export const secretHeaders: ReadonlySet<string> = new Set([
-  "authorization",
-  "proxy-authorization",
-  "cookie",
-  "set-cookie",
-]);
 
 const longestShown = 80;
 

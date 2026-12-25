@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Recorder } from "@mockvia/proxy";
 import {
   defaultMatchBodyBytes,
   didYouMean,
@@ -110,6 +111,9 @@ function notFound(
 
 export class MockEngine {
   readonly log = new RequestLog();
+  readonly recorder = new Recorder();
+  #folder = "";
+  #recordPaths: UrlPattern[] = [];
   #project!: ProjectFile;
   #mocks: CompiledMock[] = [];
   #byId = new Map<string, CompiledMock>();
@@ -123,6 +127,10 @@ export class MockEngine {
 
   get project(): ProjectFile {
     return this.#project;
+  }
+
+  get folder(): string {
+    return this.#folder;
   }
 
   get mocks(): MockFile[] {
@@ -146,9 +154,12 @@ export class MockEngine {
     };
   }
 
-  load({ project, mocks, stores }: LoadedProject): void {
+  load({ folder, project, mocks, stores }: LoadedProject): void {
     const compiled = mocks.map(compileMock);
+    this.#folder = folder;
     this.#project = project;
+    this.#recordPaths = (project.proxy?.record ?? []).map(compileUrl);
+    if (!project.proxy) this.recorder.stop();
     this.#byId = new Map(compiled.map((mock) => [mock.mock.id, mock]));
     this.#mocks = compiled.toSorted(compareMocks);
     this.#overrides = new Map(
@@ -183,6 +194,24 @@ export class MockEngine {
 
   handle(request: MockRequest): Reply {
     return this.#respond(this.#view(request), (store) => store);
+  }
+
+  records(url: string): boolean {
+    const { path, segments } = this.#view({ method: "GET", url });
+    return (
+      this.recorder.recording &&
+      (this.#recordPaths.length === 0 ||
+        this.#recordPaths.some((pattern) => pattern.match(path, segments)))
+    );
+  }
+
+  toForward(request: MockRequest): MatchResult | undefined {
+    if (!this.#project.proxy) return undefined;
+    const match = this.match(request);
+    const isForwarded =
+      match.outcome === "no-mock" ||
+      (match.outcome === "no-matcher" && this.records(request.url));
+    return isForwarded ? match : undefined;
   }
 
   hasMockFor(method: string, url: string): boolean {
@@ -360,12 +389,11 @@ export class MockEngine {
   }
 }
 
-export function matchHeader({
-  outcome,
-  mock,
-  matcher,
-  response,
-}: MatchResult): string {
+export function matchHeader(
+  { outcome, mock, matcher, response }: MatchResult,
+  isForwarded = false,
+): string {
+  if (isForwarded) return mock === undefined ? "proxy" : `${mock}; proxy`;
   if (mock === undefined) return "none";
   if (outcome === "no-matcher") return `${mock}; none`;
   const by = outcome === "matcher" ? `matcher=${matcher}` : outcome;
