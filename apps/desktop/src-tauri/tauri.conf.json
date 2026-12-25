@@ -32,6 +32,8 @@
     "active": true,
     "targets": ["msi", "app", "dmg"],
     "publisher": "Mockvia contributors",
+    "homepage": "https://github.com/patkam/mockvia",
+    "license": "MIT",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -42,6 +44,7 @@
     "externalBin": ["target/engine/mockvia-node"],
     "resources": {
       "target/engine/files/": "engine/",
+      "target/engine/licenses/": "licenses/",
       "../../../packages/fonts/files/OFL.txt": "licenses/Kanit-OFL.txt"
     },
     "macOS": {

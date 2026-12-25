@@ -1,0 +1,94 @@
+# Control API
+
+[English](../en/reference-control-api.md) · **ไทย**
+
+เครื่องมือเทสต์ใช้ API นี้อ่านและสั่ง mock server ที่ทำงานอยู่ มันเปิดพร้อม server ทั้งในแอปและใน `mockvia serve` ที่ `http://127.0.0.1:4100/__mockvia` เปลี่ยน port ได้ที่ `controlPort` ใน `mockvia.yaml`
+
+API นี้ไม่มีรหัสผ่าน ตอบเฉพาะโปรแกรมบนเครื่องเดียวกัน และปฏิเสธ request จากหน้าเว็บ จึงต้องเรียกจาก Node.js หรือ shell ไม่ใช่จากโค้ดในหน้าเว็บ
+
+รายละเอียดของทุก request และคำตอบอยู่ในเอกสาร OpenAPI ที่ `/__mockvia/openapi.json`
+
+## Endpoint
+
+path ทั้งหมดอยู่ใต้ `/__mockvia`
+
+| Endpoint                            | ทำอะไร                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /health`                       | สถานะ, version, ชื่อ project, โฟลเดอร์ และ port                                           |
+| `GET /routes`                       | ทุก mock พร้อม response, matcher, default, override และรายการ preset                     |
+| `PUT /routes/{routeId}/override`    | บังคับ response: `{ "response": "error-500" }`                                           |
+| `DELETE /routes/{routeId}/override` | ยกเลิก override นั้น                                                                      |
+| `PUT /preset`                       | ใช้ preset: `{ "name": "ระบบล่ม" }`                                                      |
+| `POST /reset`                       | ยกเลิก override ทุกตัว                                                                    |
+| `GET /log`                          | request เก่ามาก่อน กรองด้วย `?after=<id>` และ `?route=<mock>`                             |
+| `DELETE /log`                       | ล้าง log                                                                                |
+| `POST /match`                       | request จะได้ response ไหน โดยไม่ส่งจริง                                                   |
+| `GET /coverage`                     | ทุกเส้น และจำนวนครั้งที่ถูกใช้                                                                 |
+| `POST /coverage/start`              | เริ่มนับใหม่                                                                               |
+| `GET /state/{name}`                 | รายการใน store                                                                         |
+| `PUT /state/{name}`                 | แทนรายการทั้งหมด: `{ "items": [] }`                                                      |
+| `POST /state/reset`                 | คืนค่าตั้งต้น ใส่ `{ "name": "cart" }` ถ้าต้องการแค่ store เดียว                                 |
+| `GET /drift`                        | ผลตรวจ mock เก่าครั้งล่าสุด                                                                 |
+| `POST /drift`                       | ตรวจตอนนี้: `{ "against": "openapi" }` หรือ `"live"` และใส่ `"route"` ถ้าต้องการแค่ mock เดียว |
+| `GET /openapi.json`                 | เอกสาร OpenAPI                                                                         |
+
+## ตัวอย่าง
+
+บังคับ error แล้วกลับไปใช้ matcher:
+
+```sh
+curl -X PUT http://127.0.0.1:4100/__mockvia/routes/post-orders/override \
+  -H 'Content-Type: application/json' \
+  -d '{ "response": "error-500" }'
+curl -X POST http://127.0.0.1:4100/__mockvia/reset
+```
+
+ถามว่า request จะได้ response ไหน ถ้าใส่ `body` ของ request ให้ใส่เป็นข้อความ:
+
+```sh
+curl -X POST http://127.0.0.1:4100/__mockvia/match \
+  -H 'Content-Type: application/json' \
+  -d '{ "method": "POST", "url": "/users/search?name=xxx" }'
+```
+
+## รอ request ใหม่
+
+`GET /log` คืน `lastId` ให้เก็บค่านี้ไว้ สั่งงานหน้าเว็บ แล้วเรียก `/log?after=<lastId>` จะได้เฉพาะ request ที่เข้ามาหลังจากนั้น
+
+## Coverage
+
+เส้นหนึ่งเส้นคือ matcher กับ response ที่มันโยงไป หรือ default คำตอบที่มาจาก override นับแยก เพราะไม่ได้พิสูจน์ว่า matcher ใช้ได้ เริ่มนับเมื่อเปิด project และเก็บใน memory
+
+## Error
+
+error มี `code` ที่คงที่ให้โปรแกรมใช้ และ `message` ภาษาไทยให้คนอ่าน:
+
+```json
+{ "error": { "code": "ROUTE_NOT_FOUND", "message": "..." } }
+```
+
+| Code                 | Status | ความหมาย                            |
+| -------------------- | ------ | ----------------------------------- |
+| `INVALID_REQUEST`    | 400    | body หรือ query ไม่ถูกต้อง              |
+| `STATE_ITEM_INVALID` | 400    | มีรายการที่ไม่มี key หรือ key ซ้ำกัน        |
+| `NOT_ALLOWED`        | 403    | เรียกจากหน้าเว็บหรือจากเครื่องอื่น          |
+| `ROUTE_NOT_FOUND`    | 404    | ไม่มี mock นี้                          |
+| `RESPONSE_NOT_FOUND` | 404    | mock นี้ไม่มี response นี้                |
+| `PRESET_NOT_FOUND`   | 404    | ไม่มี preset นี้                        |
+| `STATE_NOT_FOUND`    | 404    | ไม่มี store นี้                         |
+| `ENDPOINT_NOT_FOUND` | 404    | ไม่มี endpoint นี้                      |
+| `PROJECT_PROBLEM`    | 422    | project ยังไม่พร้อม เช่น ไม่มีไฟล์ OpenAPI |
+| `INTERNAL`           | 500    | ข้อผิดพลาดใน Mockvia เอง              |
+
+## เรียกจาก TypeScript
+
+ใน repo นี้ `packages/control-client` เป็น client ที่มี type ยังไม่อยู่บน npm
+
+```ts
+import { ControlClient } from "@mockvia/control-client";
+
+const mockvia = new ControlClient("http://127.0.0.1:4100");
+await mockvia.applyPreset("ระบบล่ม");
+const { entries } = await mockvia.log({ route: "post-orders" });
+await mockvia.reset();
+```

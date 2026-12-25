@@ -4,6 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright-core";
+import { installerOf } from "./installer.mjs";
 import {
   closeWindow,
   descendantsOf,
@@ -12,7 +13,13 @@ import {
   waitUntilGone,
 } from "./processes.mjs";
 
-const command = resolve(process.argv[2]);
+const given = resolve(process.argv[2]);
+const installer = /\.(msi|dmg)$/.test(given) ? installerOf(given) : undefined;
+const command = installer?.app ?? given;
+const pathWithoutNode =
+  process.platform === "win32"
+    ? `${process.env.SystemRoot}\\System32;${process.env.SystemRoot}`
+    : "/usr/bin:/bin:/usr/sbin:/sbin";
 const identifier = "dev.mockvia.desktop";
 const appName = /^mockvia-deskto(p|p\.exe)?$/i;
 const debugPort = 9333;
@@ -42,11 +49,16 @@ async function prepareProject() {
   );
 }
 
+const envWithoutPath = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !/^path$/i.test(name)),
+);
+
 async function openApp() {
   spawn(command, [], {
     stdio: "inherit",
     env: {
-      ...process.env,
+      ...envWithoutPath,
+      PATH: installer ? pathWithoutNode : process.env.PATH,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}`,
     },
   });
@@ -104,6 +116,14 @@ async function answerOneRequest(page) {
   console.log("a request was answered and logged by the app");
 }
 
+async function uninstallWhileOpen({ app, browser }) {
+  const family = [app, ...descendantsOf(app.pid)];
+  await browser?.close();
+  await installer.uninstall();
+  await waitUntilGone(family);
+  console.log("uninstalled while open, nothing left running");
+}
+
 async function closeAndCheck({ app, browser }) {
   const family = [app, ...descendantsOf(app.pid)];
   console.log(`running: ${family.map(({ name }) => name).join(", ")}`);
@@ -115,6 +135,7 @@ async function closeAndCheck({ app, browser }) {
 
 await mkdir(pictures, { recursive: true });
 await prepareProject();
+await installer?.install();
 const opened = await openApp();
 try {
   if (opened.page) await answerOneRequest(opened.page);
@@ -124,4 +145,7 @@ try {
   throw error;
 }
 await closeAndCheck(opened);
+if (installer && process.platform === "win32") {
+  await uninstallWhileOpen(await openApp());
+} else await installer?.uninstall();
 process.exit(0);

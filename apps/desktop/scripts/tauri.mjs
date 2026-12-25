@@ -24,6 +24,7 @@ if (["dev", "build"].includes(args[0])) {
     root,
   );
   run(join(import.meta.dirname, "prepare-engine.mjs"), [], root);
+  run(join(import.meta.dirname, "collect-licenses.mjs"), [], root);
 }
 run(
   require.resolve("@tauri-apps/cli/tauri.js"),

@@ -4,7 +4,7 @@ import { MockviaError } from "@mockvia/schema";
 import type { FastifyError } from "fastify";
 import { z } from "zod";
 
-const statuses: Readonly<Record<ControlErrorCode, number>> = {
+export const statuses: Readonly<Record<ControlErrorCode, number>> = {
   ROUTE_NOT_FOUND: 404,
   RESPONSE_NOT_FOUND: 404,
   PRESET_NOT_FOUND: 404,

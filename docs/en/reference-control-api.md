@@ -1,0 +1,94 @@
+# Control API
+
+**English** · [ไทย](../th/reference-control-api.md)
+
+Test tools use this API to read and control a running mock server. It starts with the server, in the app or with `mockvia serve`, at `http://127.0.0.1:4100/__mockvia`. Change the port with `controlPort` in `mockvia.yaml`.
+
+It has no password. It answers only programs on the same computer, and refuses requests from web pages, so call it from Node.js or a shell and not from code inside a page.
+
+The full description of every request and answer is an OpenAPI document at `/__mockvia/openapi.json`.
+
+## Endpoints
+
+Paths are below `/__mockvia`.
+
+| Endpoint                            | What it does                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /health`                       | status, version, project name, folder and ports                                |
+| `GET /routes`                       | every mock with its responses, matchers, default and override, and the presets |
+| `PUT /routes/{routeId}/override`    | force a response: `{ "response": "error-500" }`                                |
+| `DELETE /routes/{routeId}/override` | remove that override                                                           |
+| `PUT /preset`                       | apply a preset: `{ "name": "everything down" }`                                |
+| `POST /reset`                       | remove every override                                                          |
+| `GET /log`                          | requests, oldest first; `?after=<id>` and `?route=<mock>` filter               |
+| `DELETE /log`                       | clear the log                                                                  |
+| `POST /match`                       | which response a request would get, without sending it                         |
+| `GET /coverage`                     | every wire, and how often it was used                                          |
+| `POST /coverage/start`              | start counting again                                                           |
+| `GET /state/{name}`                 | items in a store                                                               |
+| `PUT /state/{name}`                 | replace the items: `{ "items": [] }`                                           |
+| `POST /state/reset`                 | back to the seed; `{ "name": "cart" }` for one store                           |
+| `GET /drift`                        | result of the last check for outdated mocks                                    |
+| `POST /drift`                       | check now: `{ "against": "openapi" }` or `"live"`, and `"route"` for one mock  |
+| `GET /openapi.json`                 | the OpenAPI document                                                           |
+
+## Examples
+
+Force an error, then go back to the matchers:
+
+```sh
+curl -X PUT http://127.0.0.1:4100/__mockvia/routes/post-orders/override \
+  -H 'Content-Type: application/json' \
+  -d '{ "response": "error-500" }'
+curl -X POST http://127.0.0.1:4100/__mockvia/reset
+```
+
+Ask which response a request would get. The request's `body` is text:
+
+```sh
+curl -X POST http://127.0.0.1:4100/__mockvia/match \
+  -H 'Content-Type: application/json' \
+  -d '{ "method": "POST", "url": "/users/search?name=xxx" }'
+```
+
+## Wait for new requests
+
+`GET /log` returns `lastId`. Keep it, act on the page, then ask for `/log?after=<lastId>` to get only the requests that came after.
+
+## Coverage
+
+A wire is a matcher and the response it leads to, or the default. Answers that came from an override are counted apart, because they do not show that the matcher works. Counts start when the project opens and are kept in memory.
+
+## Errors
+
+An error has a fixed `code` for programs and a `message` in Thai for people:
+
+```json
+{ "error": { "code": "ROUTE_NOT_FOUND", "message": "..." } }
+```
+
+| Code                 | Status | Meaning                                           |
+| -------------------- | ------ | ------------------------------------------------- |
+| `INVALID_REQUEST`    | 400    | the body or query is wrong                        |
+| `STATE_ITEM_INVALID` | 400    | an item has no key, or two share one              |
+| `NOT_ALLOWED`        | 403    | called from a web page or another computer        |
+| `ROUTE_NOT_FOUND`    | 404    | no such mock                                      |
+| `RESPONSE_NOT_FOUND` | 404    | the mock has no such response                     |
+| `PRESET_NOT_FOUND`   | 404    | no such preset                                    |
+| `STATE_NOT_FOUND`    | 404    | no such store                                     |
+| `ENDPOINT_NOT_FOUND` | 404    | no such endpoint                                  |
+| `PROJECT_PROBLEM`    | 422    | the project is not ready, such as no OpenAPI file |
+| `INTERNAL`           | 500    | a bug in Mockvia                                  |
+
+## From TypeScript
+
+In this repo, `packages/control-client` is a client with types. It is not on npm.
+
+```ts
+import { ControlClient } from "@mockvia/control-client";
+
+const mockvia = new ControlClient("http://127.0.0.1:4100");
+await mockvia.applyPreset("everything down");
+const { entries } = await mockvia.log({ route: "post-orders" });
+await mockvia.reset();
+```
