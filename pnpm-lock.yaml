@@ -330,6 +330,9 @@ importers:
 
   apps/engine-host:
     dependencies:
+      '@mockvia/control-api':
+        specifier: workspace:*
+        version: link:../../packages/control-api
       '@mockvia/drift':
         specifier: workspace:*
         version: link:../../packages/drift
@@ -355,6 +358,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@mockvia/control-client':
+        specifier: workspace:*
+        version: link:../../packages/control-client
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
@@ -364,14 +370,86 @@ importers:
 
   packages/cli:
     dependencies:
+      '@apidevtools/swagger-parser':
+        specifier: ~13.0.0
+        version: 13.0.0(openapi-types@13.1.1)
+      '@fastify/cors':
+        specifier: ^11.4.3
+        version: 11.4.3
+      chokidar:
+        specifier: ^6.0.1
+        version: 6.0.1
+      fastify:
+        specifier: ^5.12.10
+        version: 5.12.10
+      re2js:
+        specifier: ^2.13.0
+        version: 2.13.0
+      undici:
+        specifier: ^7.30.5
+        version: 7.30.5
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@mockvia/control-api':
+        specifier: workspace:*
+        version: link:../control-api
+      '@mockvia/control-client':
+        specifier: workspace:*
+        version: link:../control-client
       '@mockvia/drift':
         specifier: workspace:*
         version: link:../drift
+      '@mockvia/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@mockvia/importers':
+        specifier: workspace:*
+        version: link:../importers
       '@mockvia/schema':
         specifier: workspace:*
         version: link:../schema
 
-  packages/control-client: {}
+  packages/control-api:
+    dependencies:
+      '@mockvia/control-client':
+        specifier: workspace:*
+        version: link:../control-client
+      '@mockvia/drift':
+        specifier: workspace:*
+        version: link:../drift
+      '@mockvia/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@mockvia/schema':
+        specifier: workspace:*
+        version: link:../schema
+      fastify:
+        specifier: ^5.12.10
+        version: 5.12.10
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@mockvia/importers':
+        specifier: workspace:*
+        version: link:../importers
+
+  packages/control-client:
+    dependencies:
+      '@mockvia/drift':
+        specifier: workspace:*
+        version: link:../drift
+      '@mockvia/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@mockvia/schema':
+        specifier: workspace:*
+        version: link:../schema
 
   packages/drift:
     dependencies:
@@ -2631,7 +2709,7 @@ snapshots:
   '@fastify/ajv-compiler@4.0.9':
     dependencies:
       ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv-formats: 3.0.1
       fast-uri: 4.2.4
 
   '@fastify/cors@11.4.3':
@@ -3140,8 +3218,8 @@ snapshots:
     optionalDependencies:
       ajv: 8.20.0
 
-  ajv-formats@3.0.1(ajv@8.20.0):
-    optionalDependencies:
+  ajv-formats@3.0.1:
+    dependencies:
       ajv: 8.20.0
 
   ajv@8.20.0:
@@ -3324,7 +3402,7 @@ snapshots:
     dependencies:
       '@fastify/merge-json-schemas': 0.2.2
       ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv-formats: 3.0.1
       fast-uri: 4.2.4
       json-schema-ref-resolver: 3.0.1
       rfdc: 1.4.1

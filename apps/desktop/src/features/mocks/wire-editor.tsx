@@ -28,6 +28,7 @@ import {
   isResponseUsed,
   type MatcherWarning,
   type TryState,
+  timesUsed,
   tryStateOf,
   warningOf,
 } from "./flow-parts.js";
@@ -62,7 +63,15 @@ type ResponseNode = Node<
   },
   "response"
 >;
-type Wire = Edge<{ chosen: boolean; label: string; onRemove(): void }, "wire">;
+type Wire = Edge<
+  {
+    chosen: boolean;
+    label: string;
+    times: number | undefined;
+    onRemove(): void;
+  },
+  "wire"
+>;
 
 const box =
   "relative flex h-full w-full items-center gap-1.5 rounded border bg-surface px-2 text-left";
@@ -202,7 +211,8 @@ function WireLine({
   targetPosition,
   data,
 }: EdgeProps<Wire>) {
-  const [path] = getBezierPath({
+  const { t } = useTranslation("flow");
+  const [path, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
     targetX,
@@ -211,6 +221,7 @@ function WireLine({
     targetPosition,
   });
   const chosen = data?.chosen === true;
+  const times = data?.times;
   return (
     <>
       <BaseEdge
@@ -218,9 +229,22 @@ function WireLine({
         style={{
           stroke: chosen ? "var(--color-accent)" : "var(--color-control)",
           strokeWidth: chosen ? 3 : 1.6,
+          ...(times === 0 && { strokeDasharray: "5 4" }),
         }}
       />
       <EdgeLabelRenderer>
+        {times !== undefined && times > 0 && (
+          <span
+            title={t("timesUsed", { count: times })}
+            style={{
+              zIndex: 1,
+              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+            }}
+            className="absolute rounded-full border border-control bg-surface px-1.5 text-[11px] text-soft tabular-nums"
+          >
+            {times}
+          </span>
+        )}
         <button
           type="button"
           aria-label={data?.label}
@@ -281,6 +305,7 @@ export function WireEditor({
   draft,
   reply,
   selection,
+  coverage,
   onSelect,
   onWire,
   onMove,
@@ -369,7 +394,7 @@ export function WireEditor({
   const wire = (
     source: string,
     response: number,
-    name: string,
+    matcher: string | null,
     chosen: boolean,
   ): Wire => ({
     id: source,
@@ -379,7 +404,12 @@ export function WireEditor({
     zIndex: chosen ? 1 : 0,
     data: {
       chosen,
-      label: t("removeWire", { name }),
+      label: t("removeWire", { name: matcher ?? t("default") }),
+      times: timesUsed(
+        coverage,
+        matcher,
+        responses.find(({ key }) => key === response)?.id,
+      ),
       onRemove: () =>
         onWire(source === "default" ? "default" : keyIn(source), undefined),
     },
@@ -399,7 +429,7 @@ export function WireEditor({
     ),
     ...(fallback === undefined
       ? []
-      : [wire("default", fallback, t("default"), isDefaultChosen(reply))]),
+      : [wire("default", fallback, null, isDefaultChosen(reply))]),
   ];
 
   return (

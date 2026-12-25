@@ -88,6 +88,11 @@ async function answerOneRequest(page) {
   );
   const { id } = await response.json();
   if (id !== 1) throw new Error(`the mock answered ${id}`);
+  const control = await fetch("http://127.0.0.1:4100/__mockvia/log");
+  const { entries } = await control.json();
+  if (entries[0]?.matcher !== "name-and-age") {
+    throw new Error("the control API does not show the request");
+  }
   await page.screenshot({ path: picture("project") });
   await button("Request log").click();
   await page.getByText("name-and-age → a").waitFor();

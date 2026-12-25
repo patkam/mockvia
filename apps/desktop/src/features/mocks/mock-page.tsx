@@ -362,7 +362,14 @@ function OpenMockPage({
       await queries.invalidateQueries({ queryKey: [path, "project.read"] });
     });
 
+  const { data: coverage } = useProjectQuery("coverage.read", { path });
+  const counted = coverage?.mocks.find(({ mock }) => mock === base?.id);
+  const isCounting = coverage?.mocks.some(({ wires }) =>
+    wires.some(({ count }) => count > 0),
+  );
+
   const flow = {
+    coverage: isCounting ? counted : undefined,
     draft,
     reply,
     selection,
@@ -527,6 +534,15 @@ function OpenMockPage({
               ))}
             </Menu>
             <span className="flex-1" />
+            {isCounting && (
+              <Button
+                size="small"
+                title={t("flow:countAgainHelp")}
+                onClick={() => attempt(() => call("coverage.start", { path }))}
+              >
+                {t("flow:countAgain")}
+              </Button>
+            )}
             <Segmented<FlowView>
               label={t("flow:view")}
               value={view}

@@ -1,0 +1,92 @@
+import type { MockFile } from "@mockvia/schema";
+import type { MatchResult } from "./engine.js";
+
+export interface WireUse {
+  matcher: string | null;
+  response: string;
+  count: number;
+}
+
+export interface OverrideUse {
+  response: string;
+  count: number;
+}
+
+export interface MockCoverage {
+  mock: string;
+  method: MockFile["method"];
+  url: MockFile["url"];
+  wires: WireUse[];
+  overrides: OverrideUse[];
+}
+
+export interface CoverageReport {
+  startedAt: string;
+  mocks: MockCoverage[];
+}
+
+type Way = "matcher" | "default" | "override";
+
+const keyOf = (
+  mock: string,
+  way: Way,
+  matcher: string | null,
+  response: string,
+) => JSON.stringify([mock, way, matcher, response]);
+
+export class Coverage {
+  #startedAt = new Date().toISOString();
+  readonly #counts = new Map<string, number>();
+
+  start(): void {
+    this.#startedAt = new Date().toISOString();
+    this.#counts.clear();
+  }
+
+  count({ outcome, mock, matcher, response }: MatchResult): void {
+    if (outcome === "no-mock" || outcome === "no-matcher") return;
+    const key = keyOf(
+      mock as string,
+      outcome,
+      matcher ?? null,
+      response as string,
+    );
+    this.#counts.set(key, (this.#counts.get(key) ?? 0) + 1);
+  }
+
+  report(mocks: readonly MockFile[]): CoverageReport {
+    return {
+      startedAt: this.#startedAt,
+      mocks: mocks.map((mock) => this.#coverageOf(mock)),
+    };
+  }
+
+  #coverageOf({
+    id,
+    method,
+    url,
+    matchers = [],
+    default: fallback,
+    responses,
+  }: MockFile): MockCoverage {
+    const countOf = (way: Way, matcher: string | null, response: string) =>
+      this.#counts.get(keyOf(id, way, matcher, response)) ?? 0;
+    const wires = matchers.flatMap((matcher): WireUse[] => {
+      const { id: name, response } = matcher;
+      if (response === undefined) return [];
+      const count = countOf("matcher", name, response);
+      return [{ matcher: name, response, count }];
+    });
+    if (fallback !== undefined) {
+      const count = countOf("default", null, fallback);
+      wires.push({ matcher: null, response: fallback, count });
+    }
+    const overrides = Object.keys(responses)
+      .map((response) => ({
+        response,
+        count: countOf("override", null, response),
+      }))
+      .filter(({ count }) => count > 0);
+    return { mock: id, method, url, wires, overrides };
+  }
+}

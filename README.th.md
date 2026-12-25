@@ -4,7 +4,7 @@
 
 Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่เขียนโค้ด: ระบุ URL, เพิ่มเงื่อนไขของ query หรือ body, เพิ่ม response แล้วโยงแต่ละเงื่อนไขไปหา response ที่จะตอบ เป็นแอปตระกูลเดียวกับ [Probevia](https://github.com/patkam/probevia)
 
-ยังอยู่ช่วงเริ่มต้น: แอปเดสก์ท็อปและ mock server ใช้ได้เมื่อ build จาก source ยังไม่มีตัวติดตั้ง และ CLI มีแค่ `mockvia drift`
+ยังอยู่ช่วงเริ่มต้น: แอปเดสก์ท็อปและ mock server ใช้ได้เมื่อ build จาก source ยังไม่มีตัวติดตั้ง และ CLI ยังไม่ขึ้น npm
 
 ## แอป
 
@@ -60,21 +60,33 @@ node packages/cli/dist/main.js drift examples/shop-demo
 
 คำสั่งบอกชื่อ mock และ field ที่ต่าง และคืนค่า 0 เมื่อตรงทั้งหมด, 1 เมื่อมี mock ที่เก่าแล้ว และ 2 เมื่อตรวจไม่ได้ `--openapi <ไฟล์หรือ URL>` ใช้ spec อื่น ส่วน `--live` เทียบกับ `proxy.target` ซึ่งส่งเฉพาะ `GET` ไป API จริง เว้นแต่ mock นั้นเปิดไว้ ผลเก็บใน `.mockvia/` ซึ่งไม่เข้า git และไม่มีค่าจากคำตอบ รายละเอียดอยู่ใน [ADR 0006](docs/adr/0006-import-and-drift.md)
 
-## ลอง server โดยไม่ใช้แอป
+## ใช้จาก command line
 
-หลัง `pnpm install` และ `pnpm build` ใน shell แบบ POSIX:
-
-```sh
-node --input-type=module -e '
-import { startProject } from "./packages/engine/dist/index.js";
-const { url } = await startProject("examples/shop-demo");
-console.log(url);
-'
-```
+`mockvia serve` เปิด server ตัวเดียวกันโดยไม่ใช้แอป เช่น ใน CI หลัง `pnpm install` และ `pnpm build` ใน shell แบบ POSIX:
 
 ```sh
-curl -X POST 'http://127.0.0.1:4000/users/search?name=xxx'
+alias mockvia="node $PWD/packages/cli/dist/main.js"
+mockvia serve examples/shop-demo
 ```
+
+กด Ctrl+C เพื่อหยุดและปิด port ระหว่างที่คำสั่งนี้หรือแอปทำงานอยู่ สั่งจากอีก shell ได้:
+
+```sh
+mockvia match POST '/users/search?name=xxx'
+mockvia override post-orders slow
+mockvia preset apply ระบบล่ม
+mockvia reset
+mockvia state reset
+mockvia import openapi.yaml --dry-run
+```
+
+`match` บอกว่า request จะได้ response ไหน และ matcher อื่นไม่ตรงเพราะอะไร โดยไม่ส่งจริง คำสั่งคืนค่า 0 เมื่อสำเร็จ, 1 เมื่อคำตอบคือไม่ เช่น ไม่มี response ที่ตรง และ 2 เมื่อทำไม่สำเร็จ ดูตัวเลือกด้วย `mockvia <คำสั่ง> --help`
+
+## Control API
+
+เครื่องมือทดสอบทำแบบเดียวกันผ่าน HTTP ได้ที่ `http://127.0.0.1:4100/__mockvia`: อ่าน mock และ request log, บังคับ response, ใช้ preset, แก้ state และดูว่าแต่ละเส้นถูกใช้กี่ครั้ง รายการทั้งหมดเป็นเอกสาร OpenAPI ที่ `/__mockvia/openapi.json` API นี้ตอบเฉพาะโปรแกรมบนเครื่องเดียวกัน ไม่ตอบหน้าเว็บ ใน repo นี้มี client แบบมี type ที่ `packages/control-client` ส่วน port คือ `controlPort` ใน `mockvia.yaml` รายละเอียดอยู่ใน [ADR 0007](docs/adr/0007-control-api-and-cli.md)
+
+ถ้าอยากเห็น mock ในหน้าเว็บ ให้รัน `node examples/shop-demo/web/serve.mjs` คู่กับ `mockvia serve examples/shop-demo` แล้วเปิด `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000` เข้าสู่ระบบด้วย `user` และ `1234`
 
 ## พัฒนา
 

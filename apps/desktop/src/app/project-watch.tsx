@@ -13,6 +13,7 @@ const changedBy = {
   projectChanged: "project.read",
   stateChanged: "state.read",
   recordChanged: "record.read",
+  coverageChanged: "coverage.read",
 } as const;
 
 export const logKey = (path: string) => [path, "log.read", { path }];
@@ -57,12 +58,16 @@ export function ProjectWatch() {
             logKey(path),
             (entries) => entries && withLogEvent(entries, event.event),
           );
+          if (event.event.type === "added") {
+            void refresh(JSON.stringify([path, "coverage.read"]));
+          }
           return;
         }
         void refresh(JSON.stringify([path, changedBy[type]]));
         if (type === "projectChanged") {
           void refresh(JSON.stringify([path, "record.read"]));
           void refresh(JSON.stringify([path, "drift.read"]));
+          void refresh(JSON.stringify([path, "coverage.read"]));
         }
         if (type === "stateChanged") {
           void refresh(JSON.stringify([path, "mock.test"]));

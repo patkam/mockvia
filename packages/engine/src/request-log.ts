@@ -90,6 +90,10 @@ export class RequestLog {
     return this.#entries;
   }
 
+  get lastId(): number {
+    return this.#lastId;
+  }
+
   add(request: ReceivedRequest, reply: LoggedReply): number {
     const { match, warnings, stateChange, fault } = reply;
     const [path = "", search = ""] = request.url.split(/\?(.*)/s);

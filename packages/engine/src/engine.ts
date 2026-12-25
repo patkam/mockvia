@@ -8,6 +8,7 @@ import {
   type StateItem,
 } from "@mockvia/schema";
 import type { LoadedProject } from "@mockvia/schema/project-folder";
+import { Coverage, type CoverageReport } from "./coverage.js";
 import { EngineError } from "./engine-error.js";
 import {
   type CompiledMatcher,
@@ -112,9 +113,9 @@ function notFound(
 export class MockEngine {
   readonly log = new RequestLog();
   readonly recorder = new Recorder();
-  #folder = "";
+  readonly #coverage = new Coverage();
+  #loaded!: LoadedProject;
   #recordPaths: UrlPattern[] = [];
-  #project!: ProjectFile;
   #mocks: CompiledMock[] = [];
   #byId = new Map<string, CompiledMock>();
   #stores = new Map<string, StateStore>();
@@ -125,16 +126,24 @@ export class MockEngine {
     this.load(loaded);
   }
 
+  get loaded(): LoadedProject {
+    return this.#loaded;
+  }
+
   get project(): ProjectFile {
-    return this.#project;
+    return this.#loaded.project;
   }
 
   get folder(): string {
-    return this.#folder;
+    return this.#loaded.folder;
   }
 
   get mocks(): MockFile[] {
     return [...this.#byId.values()].map(({ mock }) => mock);
+  }
+
+  get coverage(): CoverageReport {
+    return this.#coverage.report(this.mocks);
   }
 
   get overrides(): Record<string, string> {
@@ -154,10 +163,10 @@ export class MockEngine {
     };
   }
 
-  load({ folder, project, mocks, stores }: LoadedProject): void {
+  load(loaded: LoadedProject): void {
+    const { project, mocks, stores } = loaded;
     const compiled = mocks.map(compileMock);
-    this.#folder = folder;
-    this.#project = project;
+    this.#loaded = loaded;
     this.#recordPaths = (project.proxy?.record ?? []).map(compileUrl);
     if (!project.proxy) this.recorder.stop();
     this.#byId = new Map(compiled.map((mock) => [mock.mock.id, mock]));
@@ -193,7 +202,13 @@ export class MockEngine {
   }
 
   handle(request: MockRequest): Reply {
-    return this.#respond(this.#view(request), (store) => store);
+    const reply = this.#respond(this.#view(request), (store) => store);
+    this.#coverage.count(reply.match);
+    return reply;
+  }
+
+  startCoverage(): void {
+    this.#coverage.start();
   }
 
   records(url: string): boolean {
@@ -206,7 +221,7 @@ export class MockEngine {
   }
 
   toForward(request: MockRequest): MatchResult | undefined {
-    if (!this.#project.proxy) return undefined;
+    if (!this.project.proxy) return undefined;
     const match = this.match(request);
     const isForwarded =
       match.outcome === "no-mock" ||
@@ -221,6 +236,10 @@ export class MockEngine {
         mock.method === view.method &&
         pattern.match(view.path, view.segments) !== undefined,
     );
+  }
+
+  requireMock(mockId: string): void {
+    this.#mock(mockId);
   }
 
   setOverride(mockId: string, responseId: string): void {
@@ -269,7 +288,7 @@ export class MockEngine {
   }
 
   #view(request: MockRequest): RequestView {
-    const { matchBodyBytes = defaultMatchBodyBytes } = this.#project;
+    const { matchBodyBytes = defaultMatchBodyBytes } = this.project;
     return viewRequest(request, matchBodyBytes);
   }
 
@@ -292,7 +311,7 @@ export class MockEngine {
   }
 
   #presetOf(name: string): Record<string, string> {
-    const { presets = {} } = this.#project;
+    const { presets = {} } = this.project;
     if (!Object.hasOwn(presets, name)) {
       throw notFound("PRESET_NOT_FOUND", "preset", name, Object.keys(presets));
     }

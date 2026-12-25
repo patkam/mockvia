@@ -1,0 +1,176 @@
+import type {
+  ControlErrorCode,
+  CoverageReport,
+  Diagnostic,
+  DriftAnswer,
+  DriftRequest,
+  ErrorAnswer,
+  Health,
+  LogAnswer,
+  LogFilter,
+  MatchAnswer,
+  OverridesAnswer,
+  RoutesAnswer,
+  SampleRequest,
+  StateAnswer,
+  StateItem,
+} from "./contract.js";
+
+export const defaultControlUrl = "http://127.0.0.1:4100";
+
+export class ControlError extends Error {
+  readonly code: ControlErrorCode | "UNREACHABLE" | "UNEXPECTED_ANSWER";
+  readonly status: number | undefined;
+  readonly problems: readonly Diagnostic[];
+
+  constructor(
+    code: ControlError["code"],
+    message: string,
+    {
+      status,
+      problems = [],
+      cause,
+    }: {
+      status?: number;
+      problems?: readonly Diagnostic[] | undefined;
+      cause?: unknown;
+    } = {},
+  ) {
+    super(message, { cause });
+    this.name = "ControlError";
+    this.code = code;
+    this.status = status;
+    this.problems = problems;
+  }
+}
+
+function errorIn(answer: unknown): ErrorAnswer["error"] | undefined {
+  const { error } = (answer ?? {}) as Partial<ErrorAnswer>;
+  return typeof error?.code === "string" && typeof error.message === "string"
+    ? error
+    : undefined;
+}
+
+export class ControlClient {
+  readonly url: string;
+
+  constructor(url: string = defaultControlUrl) {
+    this.url = url.replace(/\/+$/, "");
+  }
+
+  health(): Promise<Health> {
+    return this.#ask("GET", "health");
+  }
+
+  routes(): Promise<RoutesAnswer> {
+    return this.#ask("GET", "routes");
+  }
+
+  setOverride(route: string, response: string): Promise<OverridesAnswer> {
+    return this.#ask("PUT", `routes/${encodeURIComponent(route)}/override`, {
+      response,
+    });
+  }
+
+  clearOverride(route: string): Promise<OverridesAnswer> {
+    return this.#ask("DELETE", `routes/${encodeURIComponent(route)}/override`);
+  }
+
+  applyPreset(name: string): Promise<OverridesAnswer> {
+    return this.#ask("PUT", "preset", { name });
+  }
+
+  reset(): Promise<OverridesAnswer> {
+    return this.#ask("POST", "reset");
+  }
+
+  log({ after, route }: LogFilter = {}): Promise<LogAnswer> {
+    const query = new URLSearchParams();
+    if (after !== undefined) query.set("after", String(after));
+    if (route !== undefined) query.set("route", route);
+    return this.#ask("GET", query.size > 0 ? `log?${query}` : "log");
+  }
+
+  clearLog(): Promise<void> {
+    return this.#ask("DELETE", "log");
+  }
+
+  match(request: SampleRequest): Promise<MatchAnswer> {
+    return this.#ask("POST", "match", request);
+  }
+
+  startCoverage(): Promise<CoverageReport> {
+    return this.#ask("POST", "coverage/start");
+  }
+
+  coverage(): Promise<CoverageReport> {
+    return this.#ask("GET", "coverage");
+  }
+
+  readState(name: string): Promise<StateAnswer> {
+    return this.#ask("GET", `state/${encodeURIComponent(name)}`);
+  }
+
+  writeState(name: string, items: StateItem[]): Promise<StateAnswer> {
+    return this.#ask("PUT", `state/${encodeURIComponent(name)}`, { items });
+  }
+
+  resetState(name?: string): Promise<void> {
+    return this.#ask("POST", "state/reset", { name });
+  }
+
+  checkDrift(request: DriftRequest = {}): Promise<DriftAnswer> {
+    return this.#ask("POST", "drift", request);
+  }
+
+  drift(): Promise<DriftAnswer> {
+    return this.#ask("GET", "drift");
+  }
+
+  async #ask<Answer>(
+    method: string,
+    path: string,
+    body?: object,
+  ): Promise<Answer> {
+    const { status, text } = await this.#send(method, path, body);
+    if (status === 204) return undefined as Answer;
+    let answer: unknown;
+    try {
+      answer = JSON.parse(text);
+    } catch {
+      throw this.#unexpected(status);
+    }
+    if (status >= 200 && status < 300) return answer as Answer;
+    const error = errorIn(answer);
+    if (!error) throw this.#unexpected(status);
+    const { code, message, problems } = error;
+    throw new ControlError(code, message, { status, problems });
+  }
+
+  async #send(method: string, path: string, body: object | undefined) {
+    try {
+      const reply = await fetch(`${this.url}/__mockvia/${path}`, {
+        method,
+        ...(body && {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      });
+      return { status: reply.status, text: await reply.text() };
+    } catch (cause) {
+      throw new ControlError(
+        "UNREACHABLE",
+        `ต่อ Mockvia ที่ ${this.url} ไม่ได้ ให้กดเริ่ม mock server ในแอป หรือสั่ง mockvia serve`,
+        { cause },
+      );
+    }
+  }
+
+  #unexpected(status: number): ControlError {
+    return new ControlError(
+      "UNEXPECTED_ANSWER",
+      `${this.url} ไม่ใช่ control API ของ Mockvia (HTTP ${status}) ให้ตรวจ port`,
+      { status },
+    );
+  }
+}

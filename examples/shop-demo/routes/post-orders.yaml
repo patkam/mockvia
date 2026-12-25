@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: post-orders
+method: POST
+url: /orders
+default: ok-200
+responses:
+  ok-200:
+    label: { th: สั่งซื้อสำเร็จ, en: Order placed }
+    status: 200
+    body: { orderId: 1001, status: confirmed }
+  error-500:
+    label: { th: ระบบล่ม, en: Server down }
+    status: 500
+    body: { message: ระบบขัดข้อง }
+  slow:
+    label: { th: ช้า 5 วินาที, en: Slow by 5 seconds }
+    status: 200
+    delayMs: 5000
+    body: { orderId: 1001, status: confirmed }

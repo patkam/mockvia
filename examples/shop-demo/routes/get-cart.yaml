@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: get-cart
+method: GET
+url: /cart
+state: cart                  # ใช้ store เดียวกับ post-cart
+default: ok-200
+responses:
+  ok-200:
+    label: { th: มีของในตะกร้า, en: Has items }
+    status: 200
+    body: { items: "{{state.cart}}", count: "{{state.cart.count}}" }
+  empty:
+    label: { th: ตะกร้าว่าง, en: Empty cart }
+    status: 200
+    body: { items: [], count: 0 }
+  error-500:
+    label: { th: ระบบล่ม, en: Server down }
+    status: 500
+    body: { message: ระบบขัดข้อง }
+  slow:
+    label: { th: ช้า 5 วินาที, en: Slow by 5 seconds }
+    status: 200
+    delayMs: 5000
+    body: { items: "{{state.cart}}", count: "{{state.cart.count}}" }
+matchers:
+  - id: nothing-yet
+    state: { empty: true }
+    response: empty

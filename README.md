@@ -4,7 +4,7 @@
 
 Mockvia lets QA set up mock APIs without code: write a URL, add conditions on the query or body, add responses, and wire each condition to the response it returns. It is a sibling of [Probevia](https://github.com/patkam/probevia).
 
-Early development: the desktop app and the mock server work when built from source. There is no installer yet, and the CLI only has `mockvia drift`.
+Early development: the desktop app and the mock server work when built from source. There is no installer yet, and the CLI is not on npm.
 
 ## The app
 
@@ -60,21 +60,33 @@ node packages/cli/dist/main.js drift examples/shop-demo
 
 It names each mock and field that differs, and exits with 0 when all match, 1 when a mock is outdated and 2 when nothing could be checked. `--openapi <file or URL>` uses another spec, and `--live` compares with `proxy.target`, where only `GET` is sent to the real API unless a mock allows more. Results are kept in `.mockvia/`, outside git and without values from the answers. [ADR 0006](docs/adr/0006-import-and-drift.md) (in Thai) has the details.
 
-## Try the server without the app
+## Use the command line
 
-After `pnpm install` and `pnpm build`, in a POSIX shell:
-
-```sh
-node --input-type=module -e '
-import { startProject } from "./packages/engine/dist/index.js";
-const { url } = await startProject("examples/shop-demo");
-console.log(url);
-'
-```
+`mockvia serve` runs the same server without the app, for example in CI. After `pnpm install` and `pnpm build`, in a POSIX shell:
 
 ```sh
-curl -X POST 'http://127.0.0.1:4000/users/search?name=xxx'
+alias mockvia="node $PWD/packages/cli/dist/main.js"
+mockvia serve examples/shop-demo
 ```
+
+It stops with Ctrl+C and closes its ports. While it or the app runs, other commands control it from another shell:
+
+```sh
+mockvia match POST '/users/search?name=xxx'
+mockvia override post-orders slow
+mockvia preset apply ระบบล่ม
+mockvia reset
+mockvia state reset
+mockvia import openapi.yaml --dry-run
+```
+
+`match` tells which response a request would get and why the other matchers do not match, without sending it. Commands exit with 0 when they succeed, 1 when the answer is no, such as no matching response, and 2 when they fail. `mockvia <command> --help` lists the options.
+
+## Control API
+
+Test tools can do the same over HTTP at `http://127.0.0.1:4100/__mockvia`: read the mocks and the request log, force responses, apply presets, change state, and see how often each wire was used. The full list is an OpenAPI document at `/__mockvia/openapi.json`. The API only answers programs on the same computer, not web pages. In this repo, `packages/control-client` is a typed client. The port is `controlPort` in `mockvia.yaml`. [ADR 0007](docs/adr/0007-control-api-and-cli.md) (in Thai) has the details.
+
+To see mocks in a web page, run `node examples/shop-demo/web/serve.mjs` next to `mockvia serve examples/shop-demo`, and open `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000`. Sign in with `user` and `1234`.
 
 ## Develop
 

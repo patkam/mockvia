@@ -1,4 +1,3 @@
-import type { AddressInfo } from "node:net";
 import fastifyCors, { type FastifyCorsOptions } from "@fastify/cors";
 import { Forwarder } from "@mockvia/proxy";
 import {
@@ -12,7 +11,6 @@ import Fastify, {
   type FastifyRequest,
 } from "fastify";
 import { type MockEngine, matchHeader, type Reply } from "./engine.js";
-import { EngineError } from "./engine-error.js";
 import { answerByForwarding } from "./forward-answer.js";
 import {
   applyHeaders,
@@ -20,9 +18,9 @@ import {
   matchHeaderName,
   sentHeaders,
 } from "./http-headers.js";
+import { type LocalServer, listenLocally } from "./listen.js";
 import { RequestBody } from "./request-body.js";
 
-const host = "127.0.0.1";
 const preflightOutcome = "cors-preflight";
 const corsMethods = [
   "GET",
@@ -34,11 +32,7 @@ const corsMethods = [
   "OPTIONS",
 ];
 
-export interface MockServer {
-  url: string;
-  port: number;
-  close(): Promise<void>;
-}
+export type MockServer = LocalServer;
 
 function isPreflight({ method, headers }: FastifyRequest): boolean {
   return (
@@ -224,39 +218,10 @@ async function buildApp(engine: MockEngine): Promise<FastifyInstance> {
   return app;
 }
 
-function portError(error: unknown, port: number): unknown {
-  const { code } = error as NodeJS.ErrnoException;
-  const advice = "เปลี่ยน port ใน mockvia.yaml";
-  if (code === "EADDRINUSE") {
-    return new EngineError(
-      "PORT_IN_USE",
-      `port ${port} ถูกโปรแกรมอื่นใช้อยู่ ให้ปิดโปรแกรมนั้นหรือ${advice}`,
-    );
-  }
-  if (code === "EACCES") {
-    return new EngineError(
-      "PORT_NOT_ALLOWED",
-      `ระบบไม่ให้ใช้ port ${port} ให้${advice} เช่น ${defaultPort}`,
-    );
-  }
-  return error;
-}
-
 export async function startServer(
   engine: MockEngine,
   port = engine.project.port ?? defaultPort,
 ): Promise<MockServer> {
   const app = await buildApp(engine);
-  try {
-    await app.listen({ host, port });
-  } catch (error) {
-    await app.close();
-    throw portError(error, port);
-  }
-  const address = app.server.address() as AddressInfo;
-  return {
-    url: `http://${host}:${address.port}`,
-    port: address.port,
-    close: () => app.close(),
-  };
+  return listenLocally(app, port, { name: "port", example: defaultPort });
 }

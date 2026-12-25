@@ -1,6 +1,6 @@
 import type { Fix, ResponseDrift } from "@mockvia/drift";
-import type { LogEntry, Reply } from "@mockvia/engine";
-import type { ImportPreview } from "@mockvia/importers";
+import type { CoverageReport, LogEntry, Reply } from "@mockvia/engine";
+import type { ImportPreview, SavedImport } from "@mockvia/importers";
 import {
   headerNameSchema,
   headerText,
@@ -17,7 +17,6 @@ import { z } from "zod";
 import type {
   OpenedProject,
   Recorded,
-  SavedImport,
   SavedMock,
   SavedRecords,
   TriedUrl,
@@ -48,7 +47,13 @@ export const methodParams = {
   "project.update": z.strictObject({
     path,
     changes: projectFileSchema
-      .pick({ name: true, port: true, cors: true, matchHeader: true })
+      .pick({
+        name: true,
+        port: true,
+        controlPort: true,
+        cors: true,
+        matchHeader: true,
+      })
       .partial()
       .extend({ openapi: openApiSourceSchema.nullable().optional() }),
   }),
@@ -92,6 +97,8 @@ export const methodParams = {
   "log.read": z.strictObject({ path }),
   "log.clear": z.strictObject({ path }),
   "log.export": z.strictObject({ path, to: nonEmptyString }),
+  "coverage.read": z.strictObject({ path }),
+  "coverage.start": z.strictObject({ path }),
   "state.read": z.strictObject({ path, name: idSchema }),
   "state.write": z.strictObject({ path, name: idSchema, items: z.json() }),
   "state.reset": z.strictObject({ path, name: idSchema.optional() }),
@@ -164,6 +171,8 @@ export interface MethodResults extends Record<Method, unknown> {
   "log.read": LogEntry[];
   "log.clear": null;
   "log.export": null;
+  "coverage.read": CoverageReport;
+  "coverage.start": null;
   "state.read": StateItem[];
   "state.write": null;
   "state.reset": null;

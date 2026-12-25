@@ -143,7 +143,7 @@ export const english: Readonly<Record<string, string>> = {
     "The header {0} has characters that cannot be sent, so they were URL encoded",
   'ไม่มีรายการ "{0}" ใน store "{1}" จึงไม่มีอะไรเปลี่ยน':
     'There is no item "{0}" in the store "{1}", so nothing changed',
-  "เปลี่ยน port ใน mockvia.yaml": "change port in mockvia.yaml",
+  "เปลี่ยน {0} ใน mockvia.yaml": "change {0} in mockvia.yaml",
   "port {0} ถูกโปรแกรมอื่นใช้อยู่ ให้ปิดโปรแกรมนั้นหรือ{1}":
     "Another program is using port {0}. Close it or {1}",
   "ระบบไม่ให้ใช้ port {0} ให้{1} เช่น {2}":
@@ -159,8 +159,8 @@ export const english: Readonly<Record<string, string>> = {
   'แก้รายการใน store "{0}" ไม่ได้ เพราะค่าใหม่ต้องเป็น JSON object':
     'The item in the store "{0}" was not changed, because the new value must be a JSON object',
   "อ่าน project ไม่ได้: {0}": "The project could not be read: {0}",
-  "port เปลี่ยนแล้ว ให้หยุดและเริ่ม mock server ใหม่เพื่อใช้ port นี้":
-    "The port changed. Stop and start the mock server to use it",
+  "{0} เปลี่ยนแล้ว ให้หยุดและเริ่ม mock server ใหม่เพื่อใช้ port นี้":
+    "The {0} setting changed. Stop and start the mock server to use it",
   'มี mock "{0}" แล้ว ใช้ชื่ออื่น': 'There is already a mock "{0}". Use another name',
   'มี preset "{0}" แล้ว ใช้ชื่ออื่น':
     'There is already a preset "{0}". Use another name',

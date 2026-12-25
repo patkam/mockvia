@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shop demo</title>
+    <style>
+      body {
+        font: 16px/1.6 system-ui, sans-serif;
+        max-width: 26rem;
+        margin: 3rem auto;
+        padding: 0 1rem;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.75rem;
+      }
+      input {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        font: inherit;
+        padding: 0.4rem;
+      }
+      button {
+        font: inherit;
+        padding: 0.4rem 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="login" hidden>
+      <h1>เข้าสู่ระบบ</h1>
+      <form>
+        <label>Username <input name="username" autocomplete="username" /></label>
+        <label>
+          Password
+          <input name="password" type="password" autocomplete="current-password" />
+        </label>
+        <button type="submit">Login</button>
+      </form>
+    </main>
+    <main id="home" hidden>
+      <h1>หน้าแรก</h1>
+      <a href="/checkout">ไปที่ตะกร้า</a>
+    </main>
+    <main id="checkout" hidden>
+      <h1>ตะกร้าสินค้า</h1>
+      <p>
+        <button type="button" data-id="coffee">กาแฟ</button>
+        <button type="button" data-id="tea">ชา</button>
+      </p>
+      <ul></ul>
+      <button type="button" id="order">ยืนยันการสั่งซื้อ</button>
+    </main>
+    <p role="status"></p>
+    <script type="module" src="/shop.js"></script>
+  </body>
+</html>

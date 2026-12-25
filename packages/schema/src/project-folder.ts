@@ -221,6 +221,14 @@ function brokenPresets(
   );
 }
 
+export async function readProjectFile(
+  folder: string,
+): Promise<ProjectFile | undefined> {
+  const file = join(folder, projectFileName);
+  const text = await readIfExists(file);
+  return text === undefined ? undefined : parseProject(file, text).project;
+}
+
 export async function loadProject(folder: string): Promise<LoadedProject> {
   const file = join(folder, projectFileName);
   const text = await readIfExists(file);

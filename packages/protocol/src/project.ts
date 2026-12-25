@@ -18,6 +18,8 @@ export interface StoreInfo extends StateRules {
   seed: StateItem[];
 }
 
+export type ControlState = ServerState | { problem: string };
+
 export interface ReadyProject {
   path: string;
   state: "ready";
@@ -27,6 +29,7 @@ export interface ReadyProject {
   overrides: Record<string, string>;
   preset: ActivePreset | null;
   server: ServerState | null;
+  control: ControlState | null;
   recording: boolean;
   warnings: Diagnostic[];
   problems: Diagnostic[];
@@ -51,11 +54,6 @@ export interface Recorded extends Proposal {
 
 export interface SavedRecords {
   saved: string[];
-}
-
-export interface SavedImport extends SavedMock {
-  added: string[];
-  replaced: string[];
 }
 
 export interface TriedUrl {

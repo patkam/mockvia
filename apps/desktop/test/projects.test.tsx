@@ -58,6 +58,7 @@ test("a new project is created, opened and started", async () => {
   const saved = screen.getByRole("textbox", { name: "Port" });
   await user.clear(saved);
   await user.type(saved, `${next}{Enter}`);
+  await screen.findByText(new RegExp(`port เปลี่ยนเป็น ${next}`));
   await user.click(await button("เริ่มใหม่"));
   await screen.findByText(`http://127.0.0.1:${next}`);
   await user.click(await button("หยุด"));
