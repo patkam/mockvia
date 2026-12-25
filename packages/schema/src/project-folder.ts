@@ -15,22 +15,37 @@ import { type Diagnostic, MockviaError } from "./diagnostics.js";
 import type { MockFile } from "./mock-file.js";
 import {
   missingResponse,
+  type ParsedMock,
   type ParsedProject,
   parseMock,
   parseProject,
 } from "./parse.js";
 import type { ProjectFile } from "./project-file.js";
+import {
+  defaultStateKey,
+  defaultStateLimit,
+  type StateItem,
+  type StateRules,
+  stateItemsProblems,
+} from "./state-items.js";
 import { didYouMean } from "./suggest.js";
 import { updateYaml, writeYaml } from "./yaml-edit.js";
 import { YamlSource } from "./yaml-source.js";
 
 export const projectFileName = "mockvia.yaml";
 export const routesFolderName = "routes";
+export const stateFolderName = "state";
+
+export interface StateStoreFile extends StateRules {
+  name: string;
+  seed: StateItem[];
+}
 
 export interface LoadedProject {
   folder: string;
   project: ProjectFile;
   mocks: MockFile[];
+  stores: StateStoreFile[];
   warnings: Diagnostic[];
 }
 
@@ -74,11 +89,11 @@ async function replaceFile(file: string, text: string): Promise<void> {
   }
 }
 
-async function listRoutes(folder: string): Promise<string[]> {
+async function listFiles(folder: string, name: RegExp): Promise<string[]> {
   try {
     const entries = await readdir(folder, { withFileTypes: true });
     return entries
-      .filter((entry) => !entry.isDirectory() && /\.ya?ml$/i.test(entry.name))
+      .filter((entry) => !entry.isDirectory() && name.test(entry.name))
       .map((entry) => join(folder, entry.name))
       .sort();
   } catch (error) {
@@ -87,22 +102,93 @@ async function listRoutes(folder: string): Promise<string[]> {
   }
 }
 
-function checkFileName(file: string, text: string, { id }: MockFile): void {
+function checkFileName(file: string, { source, mock }: ParsedMock): void {
+  const { id } = mock;
   const expected = `${id}.yaml`;
   if (basename(file) === expected) return;
   throw new MockviaError([
-    new YamlSource(file, text).at(
+    source.at(
       ["id"],
       `id "${id}" ไม่ตรงกับชื่อไฟล์ ${basename(file)} ให้เปลี่ยนชื่อไฟล์เป็น ${expected} หรือแก้ id`,
     ),
   ]);
 }
 
-async function loadMock(file: string) {
+function textPosition(text: string, error: unknown) {
+  const offset = /position (\d+)/.exec((error as Error).message)?.[1];
+  if (offset === undefined) return {};
+  const before = text.slice(0, Number(offset)).split("\n");
+  return { line: before.length, column: (before.at(-1) ?? "").length + 1 };
+}
+
+function sourceOf(file: string, json: string): YamlSource | undefined {
+  try {
+    return new YamlSource(file, json);
+  } catch {
+    return undefined;
+  }
+}
+
+function parseSeed(file: string, text: string, rules: StateRules): StateItem[] {
+  let items: unknown;
+  try {
+    items = JSON.parse(text);
+  } catch (error) {
+    throw new MockviaError([
+      {
+        file,
+        ...textPosition(text, error),
+        message: `JSON ผิดรูปแบบ: ${(error as Error).message}`,
+      },
+    ]);
+  }
+  const problems = stateItemsProblems(items, rules);
+  if (problems.length > 0) {
+    const source = sourceOf(file, text);
+    throw new MockviaError(
+      problems.map(
+        ({ path, message }) => source?.at(path, message) ?? { file, message },
+      ),
+    );
+  }
+  return items as StateItem[];
+}
+
+async function loadStore(
+  file: string,
+  name: string,
+  { state = {} }: ProjectFile,
+): Promise<StateStoreFile> {
+  const settings = Object.hasOwn(state, name) ? state[name] : undefined;
+  const { key = defaultStateKey, limit = defaultStateLimit } = settings ?? {};
+  const text = await readIfExists(file);
+  const seed = text === undefined ? [] : parseSeed(file, text, { key, limit });
+  return { name, key, limit, seed };
+}
+
+function missingStore(
+  { source, mock }: LoadedMock,
+  names: readonly string[],
+): Diagnostic[] {
+  const { state } = mock;
+  if (state === undefined || names.includes(state)) return [];
+  return [
+    source.at(
+      ["state"],
+      `ไม่มี store "${state}"${didYouMean(state, names)} ให้สร้างไฟล์ ${stateFolderName}/${state}.json หรือเพิ่มใน state ของ ${projectFileName}`,
+    ),
+  ];
+}
+
+interface LoadedMock extends ParsedMock {
+  file: string;
+}
+
+async function loadMock(file: string): Promise<LoadedMock> {
   const text = await readFile(file, "utf8");
   const parsed = parseMock(file, text);
-  checkFileName(file, text, parsed.mock);
-  return parsed;
+  checkFileName(file, parsed);
+  return { ...parsed, file };
 }
 
 function brokenPresets(
@@ -159,14 +245,29 @@ export async function loadProject(folder: string): Promise<LoadedProject> {
   } catch (error) {
     collect(error);
   }
-  const files = await listRoutes(join(folder, routesFolderName));
+  const files = await listFiles(join(folder, routesFolderName), /\.ya?ml$/i);
   const loaded = await Promise.all(
     files.map((route) => loadMock(route).catch(collect)),
   );
   const routes = loaded.filter((route) => route !== undefined);
-  const mocks = routes.map(({ mock }) => mock);
-  if (parsed && errors.length === 0) {
-    errors.push(...brokenPresets(parsed, mocks));
+  const mocks = routes
+    .map(({ mock }) => mock)
+    .sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
+  const stores: StateStoreFile[] = [];
+  if (parsed) {
+    const { project } = parsed;
+    const seeds = await listFiles(join(folder, stateFolderName), /\.json$/i);
+    const names = new Set([
+      ...Object.keys(project.state ?? {}),
+      ...seeds.map((seed) => basename(seed).slice(0, -".json".length)),
+    ]);
+    for (const name of [...names].sort()) {
+      const seed = join(folder, stateFolderName, `${name}.json`);
+      const store = await loadStore(seed, name, project).catch(collect);
+      if (store) stores.push(store);
+    }
+    errors.push(...routes.flatMap((route) => missingStore(route, [...names])));
+    if (errors.length === 0) errors.push(...brokenPresets(parsed, mocks));
   }
   if (!parsed || errors.length > 0) throw new MockviaError(errors);
 
@@ -174,6 +275,7 @@ export async function loadProject(folder: string): Promise<LoadedProject> {
     folder,
     project: parsed.project,
     mocks,
+    stores,
     warnings: routes.flatMap(({ warnings }) => warnings),
   };
 }

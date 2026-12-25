@@ -5,6 +5,8 @@ import {
   regexSchema,
   schemaVersionSchema,
 } from "./common.js";
+import { fieldPathProblem } from "./field-path.js";
+import { templateProblem, templateTexts } from "./template.js";
 import { urlPathProblem } from "./url-path.js";
 
 export const methods = [
@@ -24,7 +26,7 @@ const longestDelayMs = 2 ** 31 - 1;
 const reservedByWindows = /^(con|prn|aux|nul|(com|lpt)[1-9])$/;
 const headerName = /^[!#$%&'*+.^_`|~\w-]+$/;
 const headerText = /^[\t\x20-\x7e\x80-\xff]*$/;
-const fieldPath = /^([^.[\]]+|\[(\d+|\*)\])(\.[^.[\]]+|\[(\d+|\*)\])*$/;
+const sampleTemplate = "{{params.id}}";
 
 const mockIdSchema = idSchema.refine(
   (id) => !reservedByWindows.test(id),
@@ -42,12 +44,26 @@ const urlSchema = z.union(
   { error: 'ต้องเป็น path เช่น /orders/:id หรือ { regex: "^/orders/\\\\d+$" }' },
 );
 
+function checkTemplates(value: unknown, context: z.RefinementCtx): void {
+  for (const { path, text } of templateTexts(value)) {
+    const message = templateProblem(text);
+    if (message) context.addIssue({ code: "custom", path, message });
+  }
+}
+
+const templateSchema = nonEmptyString.superRefine(checkTemplates);
+
 const headerValueSchema = z
   .string()
-  .regex(headerText, "ค่าของ header ใช้ภาษาไทยหรือขึ้นบรรทัดใหม่ไม่ได้");
+  .regex(headerText, "ค่าของ header ใช้ภาษาไทยหรือขึ้นบรรทัดใหม่ไม่ได้")
+  .superRefine(checkTemplates);
+
+const headerNameSchema = z
+  .string()
+  .regex(headerName, "ชื่อ header ใช้ไม่ได้ เช่น X-Request-Id");
 
 const headersSchema = z.record(
-  z.string().regex(headerName, "ชื่อ header ใช้ไม่ได้ เช่น X-Request-Id"),
+  headerNameSchema,
   z.union([headerValueSchema, z.array(headerValueSchema).min(1)], {
     error: 'ต้องเป็นข้อความหรือรายการข้อความ ตัวเลขให้ครอบด้วย "..."',
   }),
@@ -58,6 +74,31 @@ const labelSchema = z.strictObject({
   en: nonEmptyString.optional(),
 });
 
+const jsonSchema = z.json().superRefine(checkTemplates);
+
+const stateUpdateSchema = z.strictObject({
+  key: templateSchema.describe(`key ของรายการ เช่น ${sampleTemplate}`),
+  value: jsonSchema
+    .optional()
+    .describe("field ที่จะเขียนทับในรายการเดิม ไม่ใส่คือ body ของ request"),
+});
+
+const stateActionSchema = z
+  .strictObject({
+    add: jsonSchema
+      .optional()
+      .describe('รายการที่จะเพิ่ม เช่น "{{body}}" หรือ object ที่มี template'),
+    update: stateUpdateSchema.optional(),
+    remove: templateSchema
+      .optional()
+      .describe(`key ของรายการที่จะลบ เช่น ${sampleTemplate}`),
+    clear: z.literal(true).optional().describe("ลบทุกรายการ"),
+  })
+  .refine(
+    (action) => Object.keys(action).length === 1,
+    "ต้องมีหนึ่งอย่างจาก add, update, remove, clear",
+  );
+
 export const responseSchema = z.strictObject({
   label: labelSchema.optional().describe("ชื่อที่แสดงในแอป"),
   status: z
@@ -67,7 +108,12 @@ export const responseSchema = z.strictObject({
     .optional()
     .describe("HTTP status ไม่ใส่คือ 200"),
   headers: headersSchema.optional(),
-  body: z.json().optional().describe("JSON หรือข้อความ"),
+  body: jsonSchema
+    .optional()
+    .describe("JSON หรือข้อความ ใส่ template เช่น {{body.name}} ได้"),
+  state: stateActionSchema
+    .optional()
+    .describe("สิ่งที่ทำกับ store ของ mock ก่อนสร้าง body"),
   delayMs: z
     .int()
     .min(0)
@@ -80,25 +126,42 @@ export const responseSchema = z.strictObject({
     .describe("timeout ไม่ตอบ, reset ตัดการเชื่อมต่อ, empty ตอบโดยไม่มี body"),
 });
 
+const existsSchema = z.strictObject({
+  exists: z.boolean().describe("true คือต้องมี ค่าอะไรก็ได้, false คือต้องไม่มี"),
+});
+
 const valueSchema = z.union(
-  [z.string(), z.number(), z.boolean(), z.null(), regexSchema],
-  { error: 'ต้องเป็นค่าเดียว หรือ { regex: "..." }' },
+  [z.string(), z.number(), z.boolean(), z.null(), regexSchema, existsSchema],
+  { error: 'ต้องเป็นค่าเดียว, { regex: "..." } หรือ { exists: true }' },
 );
 
 const fieldsSchema = z.strictObject({
   fields: z
     .record(
-      z
-        .string()
-        .regex(
-          fieldPath,
-          "path ของ field ผิด ตัวอย่างที่ใช้ได้ user.name, items[0].id",
-        ),
+      z.string().superRefine((path, context) => {
+        const problem = fieldPathProblem(path);
+        if (problem) context.addIssue({ code: "custom", message: problem });
+      }),
       valueSchema,
     )
     .refine((fields) => Object.keys(fields).length > 0, "ต้องมีอย่างน้อยหนึ่ง field")
     .describe("field ของ JSON ที่ต้องตรงทุกตัว field อื่นไม่นำมาคิด"),
 });
+
+const stateConditionSchema = z
+  .strictObject({
+    empty: z.boolean().optional().describe("store ว่างหรือไม่ว่าง"),
+    has: templateSchema
+      .optional()
+      .describe(`มีรายการที่ key นี้ เช่น ${sampleTemplate}`),
+    missing: templateSchema
+      .optional()
+      .describe(`ไม่มีรายการที่ key นี้ เช่น ${sampleTemplate}`),
+  })
+  .refine(
+    (condition) => Object.keys(condition).length > 0,
+    "ต้องมีอย่างน้อยหนึ่งอย่างจาก empty, has, missing",
+  );
 
 export const matcherSchema = z.strictObject({
   id: idSchema,
@@ -106,11 +169,17 @@ export const matcherSchema = z.strictObject({
     .record(nonEmptyString, valueSchema)
     .optional()
     .describe("query param ที่ต้องตรงทุกตัว param อื่นไม่นำมาคิด"),
+  exactQuery: z.boolean().optional().describe("ห้ามมี param อื่นนอกจากใน query"),
+  headers: z
+    .record(headerNameSchema, valueSchema)
+    .optional()
+    .describe("header ที่ต้องตรงทุกตัว ชื่อไม่สนตัวพิมพ์เล็กใหญ่"),
   body: z
     .union([fieldsSchema, regexSchema], {
       error: "ต้องมี fields หรือ regex",
     })
     .optional(),
+  state: stateConditionSchema.optional().describe("เงื่อนไขของ store ที่ mock นี้ใช้"),
   response: idSchema.optional().describe("id ของ response ใน mock นี้"),
 });
 
@@ -119,6 +188,13 @@ export const mockFileSchema = z.strictObject({
   id: mockIdSchema.describe("ต้องตรงกับชื่อไฟล์"),
   method: z.enum(methods),
   url: urlSchema.describe("path, path ที่มี :param, path ที่ลงท้ายด้วย /* หรือ regex"),
+  order: z
+    .int()
+    .optional()
+    .describe(
+      "ลำดับในรายการ mock น้อยมาก่อน ไม่ใส่คือ 0 ถ้าเท่ากันเรียงตามชื่อไฟล์ ใช้ตัดสินเมื่อ regex หลาย mock ตรงพร้อมกัน",
+    ),
+  state: idSchema.optional().describe("ชื่อ store ที่ mock นี้อ่านและแก้ได้"),
   default: idSchema
     .optional()
     .describe("id ของ response เมื่อไม่มี matcher ไหนตรง"),
@@ -133,6 +209,8 @@ export type MockFile = z.infer<typeof mockFileSchema>;
 export type MockResponse = z.infer<typeof responseSchema>;
 export type Matcher = z.infer<typeof matcherSchema>;
 export type ConditionValue = z.infer<typeof valueSchema>;
+export type StateAction = z.infer<typeof stateActionSchema>;
+export type StateCondition = z.infer<typeof stateConditionSchema>;
 export type Method = (typeof methods)[number];
 export type Fault = (typeof faults)[number];
 
@@ -143,4 +221,8 @@ export const mockFileKeys = [
   matcherSchema,
   fieldsSchema,
   regexSchema,
+  existsSchema,
+  stateActionSchema,
+  stateUpdateSchema,
+  stateConditionSchema,
 ].flatMap((schema) => Object.keys(schema.shape));

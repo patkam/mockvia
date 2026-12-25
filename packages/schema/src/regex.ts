@@ -1,4 +1,5 @@
 import { RE2JS, RE2JSSyntaxException } from "re2js";
+import type { RegexCondition } from "./common.js";
 
 function explain(error: RE2JSSyntaxException): string {
   const part = error.input ?? "";
@@ -19,4 +20,17 @@ export function regexProblem(pattern: string): string | undefined {
     if (error instanceof RE2JSSyntaxException) return explain(error);
     throw error;
   }
+}
+
+export interface FullMatch {
+  test(text: string): boolean;
+}
+
+export function compileRegex({
+  regex,
+  ignoreCase = false,
+}: RegexCondition): FullMatch {
+  const flags = RE2JS.DOTALL | (ignoreCase ? RE2JS.CASE_INSENSITIVE : 0);
+  const compiled = RE2JS.compile(regex, flags);
+  return { test: (text) => compiled.matches(text) };
 }
