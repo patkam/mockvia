@@ -187,7 +187,7 @@ test.each([
   ],
   [
     "{ id: x, response: ok, query: { a: [1] } }",
-    ['"a" ต้องเป็นค่าเดียว หรือ { regex: "..." }'],
+    ['"a" ต้องเป็นค่าเดียว, { regex: "..." } หรือ { exists: true }'],
   ],
   [
     "{ id: x, response: 404 }",

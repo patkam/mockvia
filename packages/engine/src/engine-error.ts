@@ -1,0 +1,21 @@
+export type EngineErrorCode =
+  | "MOCK_NOT_FOUND"
+  | "MATCHER_NOT_FOUND"
+  | "RESPONSE_NOT_FOUND"
+  | "PRESET_NOT_FOUND"
+  | "STATE_NOT_FOUND"
+  | "STATE_ITEM_INVALID"
+  | "STATE_ITEM_EXISTS"
+  | "STATE_FULL"
+  | "PORT_IN_USE"
+  | "PORT_NOT_ALLOWED";
+
+export class EngineError extends Error {
+  readonly code: EngineErrorCode;
+
+  constructor(code: EngineErrorCode, message: string) {
+    super(message);
+    this.name = "EngineError";
+    this.code = code;
+  }
+}

@@ -1,4 +1,5 @@
 import { type Diagnostic, MockviaError } from "./diagnostics.js";
+import { hasConditions, shadowedMatchers } from "./matcher-order.js";
 import { type MockFile, mockFileKeys, mockFileSchema } from "./mock-file.js";
 import {
   defaultControlPort,
@@ -8,11 +9,13 @@ import {
   projectFileSchema,
 } from "./project-file.js";
 import { didYouMean } from "./suggest.js";
+import { storesOf, templateTexts } from "./template.js";
 import { validate } from "./validate.js";
 import { type Path, YamlSource } from "./yaml-source.js";
 
 export interface ParsedMock {
   mock: MockFile;
+  source: YamlSource;
   warnings: Diagnostic[];
 }
 
@@ -62,34 +65,87 @@ function repeatedMatchers(source: YamlSource, mock: MockFile): Diagnostic[] {
 }
 
 function unusedMatchers(source: YamlSource, mock: MockFile): Diagnostic[] {
-  return (mock.matchers ?? []).flatMap(
-    ({ id, query, body, response }, index) => {
-      const path = ["matchers", index];
-      if (response === undefined) {
-        return [
+  return (mock.matchers ?? []).flatMap((matcher, index) => {
+    const { id, response } = matcher;
+    const path = ["matchers", index];
+    if (response === undefined) {
+      return [
+        source.at(
+          path,
+          `matcher "${id}" ยังไม่โยงไป response จึงไม่ถูกใช้ ให้ใส่ response`,
+        ),
+      ];
+    }
+    return hasConditions(matcher)
+      ? []
+      : [
           source.at(
             path,
-            `matcher "${id}" ยังไม่โยงไป response จึงไม่ถูกใช้ ให้ใส่ response`,
+            `matcher "${id}" ไม่มีเงื่อนไข จึงไม่ถูกใช้ ให้ใส่ query หรือ body`,
           ),
         ];
-      }
-      return body === undefined && Object.keys(query ?? {}).length === 0
-        ? [
-            source.at(
-              path,
-              `matcher "${id}" ไม่มีเงื่อนไข จึงไม่ถูกใช้ ให้ใส่ query หรือ body`,
-            ),
-          ]
-        : [];
-    },
+  });
+}
+
+function unreachableMatchers(
+  source: YamlSource,
+  { matchers = [] }: MockFile,
+): Diagnostic[] {
+  return shadowedMatchers(matchers).map(({ index, by }) =>
+    source.at(
+      ["matchers", index],
+      `matcher "${matchers[index]?.id}" ไม่มีทางถูกใช้ เพราะ "${by}" ที่อยู่ก่อนกว้างกว่า ให้ย้ายขึ้นไปก่อน "${by}"`,
+    ),
   );
+}
+
+function wrongStores(source: YamlSource, mock: MockFile): Diagnostic[] {
+  const { matchers = [], responses, state } = mock;
+  const advice = state
+    ? `mock นี้ใช้ store "${state}" เท่านั้น`
+    : "ให้ใส่ state ที่ mock นี้ เช่น state: cart";
+  const uses = [
+    ...Object.entries(responses).map(([id, response]) => ({
+      path: ["responses", id, "state"],
+      used: response.state,
+    })),
+    ...matchers.map((matcher, index) => ({
+      path: ["matchers", index, "state"],
+      used: matcher.state,
+    })),
+  ];
+  const unbound = uses.flatMap(({ path, used }) =>
+    used && !state
+      ? [source.atKey(path, `ใช้ store ไม่ได้เพราะ mock ไม่ได้ผูกกับ store ${advice}`)]
+      : [],
+  );
+  const misnamed = templateTexts({ responses, matchers }).flatMap(
+    ({ path, text }) =>
+      storesOf(text)
+        .filter((store) => store !== state)
+        .map((store) =>
+          source.at(path, `template อ่าน store "${store}" ไม่ได้ ${advice}`),
+        ),
+  );
+  return [...unbound, ...misnamed];
 }
 
 export function parseMock(file: string, text: string): ParsedMock {
   const source = new YamlSource(file, text);
   const mock = validate(source, mockFileSchema, mockFileKeys);
-  throwIfAny([...brokenWires(source, mock), ...repeatedMatchers(source, mock)]);
-  return { mock, warnings: unusedMatchers(source, mock) };
+  throwIfAny([
+    ...brokenWires(source, mock),
+    ...repeatedMatchers(source, mock),
+    ...wrongStores(source, mock),
+  ]);
+  return {
+    mock,
+    source,
+    warnings: [
+      ...unusedMatchers(source, mock),
+      ...unreachableMatchers(source, mock),
+    ],
+  };
 }
 
 export function parseProject(file: string, text: string): ParsedProject {
