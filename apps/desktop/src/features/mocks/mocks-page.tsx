@@ -1,5 +1,5 @@
 import type { MockFile } from "@mockvia/schema";
-import { ClipboardPaste, Plus, RotateCcw } from "lucide-react";
+import { ClipboardPaste, FileInput, Plus, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCall } from "../../app/engine.js";
@@ -15,6 +15,7 @@ import { PageHeader } from "../../components/ui/page-header.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
 import { mockOf, newMock, testRequestOf } from "../../model/changes.js";
 import { isUnsaved, type MockDraft } from "../../model/draft.js";
+import { useDrifts } from "../drift/drifts.js";
 import { CurlDialog } from "./curl-dialog.js";
 import { useDrafts } from "./drafts.js";
 import { useResponseNames } from "./response-name.js";
@@ -107,7 +108,15 @@ function NewMockRow({ id, draft }: { id: string; draft: MockDraft }) {
   );
 }
 
-function MockRow({ mock, unsaved }: { mock: MockFile; unsaved: boolean }) {
+function MockRow({
+  mock,
+  unsaved,
+  isStale,
+}: {
+  mock: MockFile;
+  unsaved: boolean;
+  isStale: boolean;
+}) {
   const { t } = useTranslation("mocks");
   const { warnings } = useProject();
   const { go } = useNavigation();
@@ -130,6 +139,15 @@ function MockRow({ mock, unsaved }: { mock: MockFile; unsaved: boolean }) {
           <span className="font-mono">{mock.id}</span>
           {typeof mock.url !== "string" && <Chip>{t("regex")}</Chip>}
           {unsaved && <Chip tone="accent">{t("unsaved")}</Chip>}
+          {isStale && (
+            <button
+              type="button"
+              title={t("seeDifference")}
+              onClick={() => go({ name: "drift", mock: mock.id })}
+            >
+              <Chip tone="warning">{t("stale")}</Chip>
+            </button>
+          )}
           {hasWarning && <Chip tone="warning">{t("hasWarning")}</Chip>}
         </div>
       </Cell>
@@ -147,6 +165,12 @@ export function MocksPage() {
   const { t } = useTranslation(["mocks", "common", "layout", "projects"]);
   const { mocks, warnings, problems } = useProject();
   const { open, openNew, takenIds } = useDrafts();
+  const { go } = useNavigation();
+  const stale = new Set(
+    useDrifts()
+      .filter(({ check }) => check.result === "changed")
+      .map(({ mock }) => mock),
+  );
   const [wanted, setWanted] = useState("");
   const [pasting, setPasting] = useState(false);
   const text = wanted.trim().toLowerCase();
@@ -162,6 +186,10 @@ export function MocksPage() {
   const isEmpty = mocks.length === 0 && added.length === 0 && text === "";
   const actions = (
     <>
+      <Button onClick={() => go({ name: "import" })}>
+        <FileInput size={14} aria-hidden />
+        {t("import")}
+      </Button>
       <Button onClick={() => setPasting(true)}>
         <ClipboardPaste size={14} aria-hidden />
         {t("fromCurl")}
@@ -214,6 +242,7 @@ export function MocksPage() {
                   <MockRow
                     key={mock.id}
                     mock={mock}
+                    isStale={stale.has(mock.id)}
                     unsaved={kept !== undefined && isUnsaved(kept.draft)}
                   />
                 );

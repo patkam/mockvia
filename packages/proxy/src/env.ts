@@ -47,6 +47,17 @@ export function fillHeaders(
   );
 }
 
+export async function headersToSend(
+  folder: string,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<{ headers: Record<string, string>; missing: string[] }> {
+  const env = await readEnv(folder);
+  return {
+    headers: fillHeaders(headers, env),
+    missing: missingVariables(headers, env),
+  };
+}
+
 export function variableFor(header: string): string {
   return `${sharedPrefix}${header.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
 }

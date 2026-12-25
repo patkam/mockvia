@@ -1,6 +1,13 @@
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  checkProject,
+  currentDrifts,
+  proposeFix,
+  readReport,
+} from "@mockvia/drift";
 import { matchUrl } from "@mockvia/engine";
+import { locationOf, readImport } from "@mockvia/importers";
 import {
   HostError,
   type MethodHandlers,
@@ -33,6 +40,7 @@ import {
   removeProxy,
   removeProxyHeader,
   removeStore,
+  saveImported,
 } from "./edits.js";
 import { ProjectSession, type Send } from "./project-session.js";
 import type { Host } from "./server.js";
@@ -262,6 +270,30 @@ export function createHandlers(version: string, send: Send): Host {
       drop(keys);
       return null;
     },
+    "import.read": async ({ path, location, usesBasePath }) => {
+      const { project, mocks } = (await sessionOf(path)).content.loaded;
+      const target = project.proxy && new URL(project.proxy.target).pathname;
+      return readImport(locationOf(path, location), {
+        mocks,
+        usesBasePath,
+        targetPath: target?.replace(/\/+$/, "") ?? "",
+      });
+    },
+    "import.save": async ({ path, mocks }) =>
+      (await sessionOf(path)).change((loaded) => saveImported(loaded, mocks)),
+    "drift.read": async ({ path }) => {
+      const { mocks } = (await sessionOf(path)).content.loaded;
+      return currentDrifts(await readReport(path), mocks);
+    },
+    "drift.check": async ({ path, against, mock }) => {
+      const session = await sessionOf(path);
+      const { loaded } = session.content;
+      const drifts = await checkProject(loaded, { against, mock });
+      session.changed();
+      return drifts;
+    },
+    "drift.propose": async ({ path, ...options }) =>
+      proposeFix((await sessionOf(path)).content.loaded, options),
     "store.create": async ({ path, name }) => {
       await (await sessionOf(path)).change((loaded) =>
         createStore(loaded, name),

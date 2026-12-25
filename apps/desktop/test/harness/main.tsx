@@ -15,6 +15,7 @@ const platform: Platform = {
     localStorage.setItem(stateKey, JSON.stringify(state));
   },
   pickFolder: async () => params.get("folder") ?? undefined,
+  pickFile: async () => params.get("file") ?? undefined,
   pickSaveFile: async (name) => `/tmp/${name}`,
   showInFolder: async () => undefined,
   setTheme: async () => undefined,

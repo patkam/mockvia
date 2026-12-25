@@ -28,3 +28,4 @@ export {
 } from "./template.js";
 export { urlPathProblem } from "./url-path.js";
 export { valuesAt } from "./values-at.js";
+export { YamlSource } from "./yaml-source.js";

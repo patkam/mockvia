@@ -57,3 +57,16 @@ test("a taken id gets a number", () => {
 test("a slug is short enough for a file name", () => {
   expect(slug(`GET /${"a/".repeat(200)}`).length).toBeLessThanOrEqual(100);
 });
+
+test.each([
+  ["openapi.yaml", true],
+  ["../api/openapi.json", true],
+  ["https://api.test/openapi.json", true],
+  ["https://ann:pw@api.test/openapi.json", false],
+  ["https://", false],
+])("the OpenAPI source %s is accepted: %s", (openapi, isFine) => {
+  const read = () =>
+    parseProject("mockvia.yaml", JSON.stringify({ name: "a", openapi }));
+  if (isFine) expect(read().project.openapi).toBe(openapi);
+  else expect(read).toThrow("ชื่อผู้ใช้");
+});

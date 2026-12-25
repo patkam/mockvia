@@ -61,6 +61,13 @@ export const proxySchema = z.strictObject({
     .describe("อัดเฉพาะ path เหล่านี้ เช่น /api/* ไม่ใส่คืออัดทุก path"),
 });
 
+export const openApiSourceSchema = nonEmptyString.refine((source) => {
+  if (!/^https?:/i.test(source)) return true;
+  if (!URL.canParse(source)) return false;
+  const { username, password } = new URL(source);
+  return `${username}${password}` === "";
+}, "ต้องเป็นไฟล์ หรือ URL ที่ไม่มีชื่อผู้ใช้และรหัสผ่าน");
+
 const storeSchema = z.strictObject({
   key: nonEmptyString
     .optional()
@@ -109,6 +116,9 @@ export const projectFileSchema = z.strictObject({
     .optional()
     .describe("store ที่ mock จำข้อมูลได้ ค่าตั้งต้นอยู่ใน state/<ชื่อ>.json"),
   proxy: proxySchema.optional(),
+  openapi: openApiSourceSchema
+    .optional()
+    .describe("ไฟล์หรือ URL ของ OpenAPI ล่าสุด ใช้ตรวจว่า mock ยังตรงอยู่ไหม"),
   presets: z
     .record(nonEmptyString, z.record(idSchema, idSchema))
     .optional()

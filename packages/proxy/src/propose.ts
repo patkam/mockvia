@@ -50,6 +50,8 @@ interface Group {
   exchanges: Exchange[];
 }
 
+export type MatcherConditions = Pick<Matcher, "query" | "body">;
+
 interface Conditions {
   query: Record<string, ConditionValue>;
   fields: Record<string, ConditionValue>;
@@ -92,7 +94,7 @@ function mergedUrl(paths: readonly string[]): string {
     .join("/");
 }
 
-function plainSegment(segment: string): string {
+export function plainSegment(segment: string): string {
   return segment.replace(/^:/, "%3A").replaceAll("*", "%2A");
 }
 
@@ -260,7 +262,7 @@ function pick(
 function matcherConditions(
   variants: readonly Variant[],
   onlyDifferent: boolean,
-): Pick<Matcher, "query" | "body">[] {
+): MatcherConditions[] {
   const all = variants.map(({ conditions }) => conditions);
   const queryNames = namesOf(
     all.map(({ query }) => query),
@@ -286,7 +288,27 @@ function matcherConditions(
   });
 }
 
-function responseId(status: number, taken: readonly string[]): string {
+export function distinguish(
+  exchanges: readonly Exchange[],
+  hide: boolean,
+): { conditions: MatcherConditions; exchanges: Exchange[] }[] {
+  const variants = variantsOf(exchanges, hide);
+  const conditions = matcherConditions(variants, true);
+  return variants.map(({ exchanges: same }, index) => ({
+    conditions: conditions[index] as MatcherConditions,
+    exchanges: same,
+  }));
+}
+
+function sampleUrl({ path, search }: Exchange, hide: boolean): string {
+  const kept = [...new URLSearchParams(search)].filter(
+    ([name]) => !hide || !isSecretName(name),
+  );
+  const query = new URLSearchParams(kept).toString();
+  return query === "" ? path : `${path}?${query}`;
+}
+
+export function responseId(status: number, taken: readonly string[]): string {
   return freeId(slug(STATUS_CODES[status] ?? `status-${status}`), taken);
 }
 
@@ -325,15 +347,14 @@ function buildMock(
       (variant.exchanges.at(-1) as Exchange);
     const response = addResponse(best);
     for (const exchange of latest) if (exchange !== best) addResponse(exchange);
-    return { response, isOk: isOk(best) };
+    return { response, best, isOk: isOk(best) };
   });
 
   const matchers: Matcher[] = [...(existing?.matchers ?? [])];
   const isSame = wired.every(({ response }) => response === wired[0]?.response);
-  let fallback = existing?.default;
-  if (!existing) {
-    fallback = (wired.find((item) => item.isOk) ?? wired[0])?.response;
-  }
+  const first = wired.find((item) => item.isOk) ?? wired[0];
+  const sample = first ? sampleUrl(first.best, hide) : url;
+  let fallback = existing ? existing.default : first?.response;
   if (existing || !isSame) {
     const conditions = matcherConditions(variants, !existing);
     for (const [index, wanted] of conditions.entries()) {
@@ -357,6 +378,7 @@ function buildMock(
     ...(fallback !== undefined && { default: fallback }),
     responses,
     ...(matchers.length > 0 && { matchers }),
+    ...(!existing && sample !== url && { check: { url: sample } }),
   };
   return {
     key,

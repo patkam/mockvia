@@ -1,0 +1,68 @@
+{
+  "sides": {
+    "openapi": "OpenAPI",
+    "live": "API จริง"
+  },
+  "check": {
+    "openapi": "เทียบกับ OpenAPI",
+    "live": "เทียบกับ API จริง"
+  },
+  "checking": "กำลังตรวจ",
+  "noOpenapi": "ยังไม่ได้ตั้งไฟล์ OpenAPI",
+  "noTarget": "ยังไม่ได้ใส่ URL ของ API จริง",
+  "setUp": "ตั้งค่า",
+  "liveHelp": "ส่งเฉพาะ GET ไป API จริง method อื่นต้องเปิดเองทีละ mock",
+  "lastCheck": "ตรวจล่าสุด {{time}}",
+  "neverChecked": "ยังไม่เคยตรวจ",
+  "onlyMock": "ดูเฉพาะ {{mock}}",
+  "showAll": "ดูทุก mock",
+  "show": "แสดง",
+  "filters": {
+    "changed": "ไม่ตรง",
+    "unchecked": "ตรวจไม่ได้",
+    "all": "ทั้งหมด"
+  },
+  "results": {
+    "same": "ตรง",
+    "changed": "ไม่ตรง",
+    "unchecked": "ตรวจไม่ได้"
+  },
+  "empty": "ยังไม่เคยตรวจ",
+  "emptyHelp": "เทียบ mock กับ OpenAPI หรือ API จริง เพื่อดูว่า field ไหนเพิ่ม หาย หรือเปลี่ยนชนิด",
+  "nothingChanged": "ไม่มี mock ที่ไม่ตรง",
+  "nothingUnchecked": "ไม่มี mock ที่ตรวจไม่ได้",
+  "field": "Field",
+  "inMock": "ใน mock",
+  "missing": "ไม่มี",
+  "wholeBody": "body ทั้งก้อน",
+  "optional": "ไม่บังคับ",
+  "optionalOnly": "ต่างแค่ field ที่ไม่บังคับ จึงนับว่าตรง",
+  "fill": "เพิ่ม field ที่ขาด",
+  "replace": {
+    "openapi": "ใช้ตัวอย่างจาก OpenAPI",
+    "live": "ใช้ response จริง"
+  },
+  "fixTitle": {
+    "fill": "เพิ่ม field ที่ขาดใน {{response}}",
+    "replace": "แทน {{response}} ทั้งก้อน"
+  },
+  "before": "ตอนนี้",
+  "after": "หลังบันทึก",
+  "noBody": "ไม่มี body",
+  "statusChange": "status เปลี่ยนจาก {{from}} เป็น {{to}}",
+  "hidden": "พบค่าลับและแทนด้วย *** แล้ว: {{places}}",
+  "exposed": "จะบันทึกค่าลับลงไฟล์: {{places}} ตรวจก่อนบันทึก",
+  "hide": "แทนค่าลับด้วย ***",
+  "loadingFix": "กำลังเตรียม response ใหม่",
+  "sample": "Request ตัวอย่าง",
+  "sampleTitle": "Request ตัวอย่างของ {{mock}}",
+  "sampleHelp": "ใช้ตอนเทียบกับ API จริงเท่านั้น ไม่มีผลกับการตอบของ mock ค่าอยู่ในไฟล์ของโปรเจกต์ จึงอย่าใส่ค่าลับ",
+  "sampleUrl": "URL",
+  "sampleBody": "Body (JSON)",
+  "mainRequest": "ทั้ง mock",
+  "forMatcher": "Matcher {{id}}",
+  "send": "ส่ง {{method}} ไป API จริงได้",
+  "sendHelp": "อาจสร้าง แก้ หรือลบข้อมูลจริง เปิดเฉพาะกับระบบทดสอบ",
+  "badJson": "ต้องเป็น JSON object หรือ array",
+  "openMock": "เปิด mock"
+}

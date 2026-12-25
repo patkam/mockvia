@@ -1,10 +1,18 @@
+import { isAbsolute, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { HostError, type ParamsOf, type SavedMock } from "@mockvia/protocol";
+import { endpointKey } from "@mockvia/importers";
+import {
+  HostError,
+  type ParamsOf,
+  type SavedImport,
+  type SavedMock,
+} from "@mockvia/protocol";
 import { saveVariable, variableFor } from "@mockvia/proxy";
 import {
   defaultStateKey,
   defaultStateLimit,
   didYouMean,
+  freeId,
   type MockFile,
   MockviaError,
   type ProjectFile,
@@ -29,27 +37,36 @@ function withPresets(project: ProjectFile, presets: Presets): ProjectFile {
   return Object.keys(presets).length > 0 ? { ...rest, presets } : rest;
 }
 
+function presetsAfter(
+  presets: Presets,
+  previousId: string,
+  mock: MockFile | undefined,
+): { presets: Presets; changed: string[] } {
+  const changed: string[] = [];
+  const next = Object.fromEntries(
+    Object.entries(presets).map(([name, overrides]) => {
+      const response = overrides[previousId];
+      if (response === undefined) return [name, overrides];
+      const kept = mock && Object.hasOwn(mock.responses, response);
+      if (!kept) changed.push(name);
+      const targets = Object.entries(overrides).flatMap(([id, target]) => {
+        if (id !== previousId) return [[id, target]];
+        return kept ? [[mock.id, target]] : [];
+      });
+      return [name, Object.fromEntries(targets)];
+    }),
+  );
+  return { presets: next, changed };
+}
+
 async function followMock(
   { folder, project }: LoadedProject,
   previousId: string,
   mock: MockFile | undefined,
 ): Promise<string[]> {
-  const changed: string[] = [];
-  const presets = Object.fromEntries(
-    Object.entries(project.presets ?? {}).map(([name, overrides]) => {
-      const response = overrides[previousId];
-      if (response === undefined) return [name, overrides];
-      const kept = mock && Object.hasOwn(mock.responses, response);
-      if (!kept) changed.push(name);
-      const next = Object.entries(overrides).flatMap(([id, target]) => {
-        if (id !== previousId) return [[id, target]];
-        return kept ? [[mock.id, target]] : [];
-      });
-      return [name, Object.fromEntries(next)];
-    }),
-  );
-  await saveProject(folder, withPresets(project, presets));
-  return changed;
+  const after = presetsAfter(project.presets ?? {}, previousId, mock);
+  await saveProject(folder, withPresets(project, after.presets));
+  return after.changed;
 }
 
 function checkStore({ stores }: LoadedProject, { id, state }: MockFile): void {
@@ -81,6 +98,35 @@ export async function editMock(
   return { changedPresets };
 }
 
+export async function saveImported(
+  { folder, project, mocks }: LoadedProject,
+  imported: readonly MockFile[],
+): Promise<SavedImport> {
+  const current = new Map(mocks.map((mock) => [endpointKey(mock), mock]));
+  const takenIds = mocks.map(({ id }) => id);
+  const saved: SavedImport = { added: [], replaced: [], changedPresets: [] };
+  let presets = project.presets ?? {};
+  for (const mock of imported) {
+    const old = current.get(endpointKey(mock));
+    const id = old?.id ?? freeId(mock.id, takenIds);
+    const next = { ...mock, id };
+    await saveMock(folder, next, old?.id);
+    if (!old) {
+      takenIds.push(id);
+      saved.added.push(id);
+      continue;
+    }
+    saved.replaced.push(id);
+    const after = presetsAfter(presets, id, next);
+    presets = after.presets;
+    saved.changedPresets.push(...after.changed);
+  }
+  if (saved.changedPresets.length > 0) {
+    await saveProject(folder, withPresets(project, presets));
+  }
+  return { ...saved, changedPresets: [...new Set(saved.changedPresets)] };
+}
+
 export async function removeMock(
   loaded: LoadedProject,
   id: string,
@@ -89,11 +135,22 @@ export async function removeMock(
   return { changedPresets: await followMock(loaded, id, undefined) };
 }
 
+function sourceInProject(folder: string, source: string): string {
+  if (!isAbsolute(source)) return source;
+  return relative(folder, source).replaceAll("\\", "/");
+}
+
 export async function editProject(
   { folder, project }: LoadedProject,
   changes: ParamsOf<"project.update">["changes"],
 ): Promise<void> {
-  await saveProject(folder, { ...project, ...changes });
+  const { openapi, ...others } = changes;
+  const { openapi: current, ...rest } = { ...project, ...others };
+  const source = openapi === undefined ? current : openapi;
+  await saveProject(folder, {
+    ...rest,
+    ...(source && { openapi: sourceInProject(folder, source) }),
+  });
 }
 
 export function noTarget(): HostError {

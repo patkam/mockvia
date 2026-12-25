@@ -12,5 +12,9 @@
   "cors": "Add CORS headers",
   "corsHelp": "Lets pages from other domains call the mocks, and answers preflight requests",
   "matchHeader": "Add the X-Mockvia-Match header",
-  "matchHeaderHelp": "Tells in the response which mock and matcher answered"
+  "matchHeaderHelp": "Tells in the response which mock and matcher answered",
+  "openapi": "OpenAPI file",
+  "openapiHelp": "The file or URL of the latest spec, used to check that mocks still match",
+  "pickOpenapi": "Choose an OpenAPI file",
+  "pick": "Choose a file"
 }

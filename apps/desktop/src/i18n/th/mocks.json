@@ -1,6 +1,7 @@
 {
   "newMock": "Mock ใหม่",
   "fromCurl": "สร้างจาก cURL",
+  "import": "นำเข้าจากไฟล์",
   "empty": "ยังไม่มี mock",
   "emptyHelp": "mock คือคำตอบที่เตรียมไว้ให้ API หนึ่งเส้นทาง สร้างใหม่ หรือวาง cURL ที่คัดลอกจาก DevTools หรือ Postman",
   "searchHint": "ค้นหา URL, method หรือชื่อ",
@@ -21,6 +22,9 @@
   "neverSaved": "ยังไม่เคยบันทึก",
   "unsaved": "ยังไม่บันทึก",
   "hasWarning": "มีจุดที่ควรดู",
+  "stale": "เก่าแล้ว",
+  "staleAgainst": "ไม่ตรงกับ {{side}} ตรวจเมื่อ {{time}}",
+  "seeDifference": "ดูความต่าง",
   "curlHelp": "วางคำสั่ง cURL ที่นี่",
   "notCurl": "อ่านไม่ได้ ต้องเป็นคำสั่งที่ขึ้นต้นด้วย curl และมี URL",
   "urlKind": "ชนิดของ URL",
@@ -49,5 +53,6 @@
   "deleteHelp": "ลบไฟล์ของ mock นี้ออกจากโปรเจกต์ และเอาออกจากทุก preset",
   "deleteNewHelp": "mock นี้ยังไม่เคยบันทึก ลบแล้วเรียกคืนไม่ได้",
   "gone": "ไม่มี mock {{mock}} แล้ว",
-  "goneHelp": "ไฟล์อาจถูกลบหรือเปลี่ยนชื่อ"
+  "goneHelp": "ไฟล์อาจถูกลบหรือเปลี่ยนชื่อ",
+  "checkMock": "เทียบกับ OpenAPI หรือ API จริง"
 }

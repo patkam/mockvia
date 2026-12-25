@@ -4,7 +4,7 @@
 
 Mockvia lets QA set up mock APIs without code: write a URL, add conditions on the query or body, add responses, and wire each condition to the response it returns. It is a sibling of [Probevia](https://github.com/patkam/probevia).
 
-Early development: the desktop app and the mock server work when built from source. There is no installer and no CLI yet.
+Early development: the desktop app and the mock server work when built from source. There is no installer yet, and the CLI only has `mockvia drift`.
 
 ## The app
 
@@ -17,6 +17,8 @@ Create or open a project, press Start, and point the app under test at `http://1
 - see every request that came in, and turn one into a mock or a matcher
 - edit the items that mocks remember between requests
 - send requests that have no mock on to the real API, and record its answers as mocks
+- import mocks from OpenAPI 3, Swagger 2.0 or a Postman Collection v2.1
+- find mocks that no longer match OpenAPI or the real API, and fix them there
 
 The app is in Thai and English. To run it from source you need [Rust and the Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) as well as the tools under Develop:
 
@@ -47,6 +49,16 @@ proxy:
 ```
 
 Values such as `${API_TOKEN}` come from a `.env` file in the project, or from environment variables that start with `MOCKVIA_`. Keep `.env` out of git; the app adds it to `.gitignore` when it writes one. While you record, answers wait on the Record page until you review and save them, and values under names such as `password` and `token` are replaced with `***`. Use a test API: with `headers` set, any page open on your computer can call the real API through the mock server. [ADR 0005](docs/adr/0005-proxy-and-record.md) (in Thai) has the details.
+
+## Find outdated mocks
+
+Set an OpenAPI file or URL in Settings, or as `openapi:` in `mockvia.yaml`, then compare on the Outdated mocks page or, after `pnpm build`, with:
+
+```sh
+node packages/cli/dist/main.js drift examples/shop-demo
+```
+
+It names each mock and field that differs, and exits with 0 when all match, 1 when a mock is outdated and 2 when nothing could be checked. `--openapi <file or URL>` uses another spec, and `--live` compares with `proxy.target`, where only `GET` is sent to the real API unless a mock allows more. Results are kept in `.mockvia/`, outside git and without values from the answers. [ADR 0006](docs/adr/0006-import-and-drift.md) (in Thai) has the details.
 
 ## Try the server without the app
 

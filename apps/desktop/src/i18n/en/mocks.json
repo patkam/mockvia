@@ -1,6 +1,7 @@
 {
   "newMock": "New mock",
   "fromCurl": "From cURL",
+  "import": "Import a file",
   "empty": "No mocks yet",
   "emptyHelp": "A mock is a prepared answer for one API path. Create one, or paste a cURL command copied from DevTools or Postman.",
   "searchHint": "Search by URL, method or name",
@@ -25,6 +26,9 @@
   "neverSaved": "Never saved",
   "unsaved": "Unsaved",
   "hasWarning": "Worth checking",
+  "stale": "Outdated",
+  "staleAgainst": "Different from {{side}}, checked {{time}}",
+  "seeDifference": "See the difference",
   "curlHelp": "Paste a cURL command here",
   "notCurl": "This cannot be read. It must start with curl and have a URL.",
   "urlKind": "URL type",
@@ -53,5 +57,6 @@
   "deleteHelp": "Deletes this mock's file from the project and removes it from every preset",
   "deleteNewHelp": "This mock was never saved, so it cannot be brought back",
   "gone": "Mock {{mock}} is gone",
-  "goneHelp": "Its file may have been deleted or renamed"
+  "goneHelp": "Its file may have been deleted or renamed",
+  "checkMock": "Compare with OpenAPI or the real API"
 }

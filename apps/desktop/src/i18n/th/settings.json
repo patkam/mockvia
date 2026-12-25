@@ -12,5 +12,9 @@
   "cors": "ใส่ header CORS ให้เอง",
   "corsHelp": "ให้เว็บที่เปิดจาก domain อื่นเรียก mock ได้ และตอบ preflight ให้",
   "matchHeader": "ใส่ header X-Mockvia-Match",
-  "matchHeaderHelp": "บอกใน response ว่า mock และ matcher ไหนเป็นตัวตอบ"
+  "matchHeaderHelp": "บอกใน response ว่า mock และ matcher ไหนเป็นตัวตอบ",
+  "openapi": "ไฟล์ OpenAPI",
+  "openapiHelp": "ไฟล์หรือ URL ของ spec ล่าสุด ใช้ตรวจว่า mock ยังตรงอยู่ไหม",
+  "pickOpenapi": "เลือกไฟล์ OpenAPI",
+  "pick": "เลือกไฟล์"
 }

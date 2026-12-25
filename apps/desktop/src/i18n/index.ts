@@ -2,9 +2,11 @@ import { type Language, languages } from "@mockvia/messages";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import enCommon from "./en/common.json";
+import enDrift from "./en/drift.json";
 import enEditor from "./en/editor.json";
 import enErrors from "./en/errors.json";
 import enFlow from "./en/flow.json";
+import enImport from "./en/import.json";
 import enLayout from "./en/layout.json";
 import enLog from "./en/log.json";
 import enMocks from "./en/mocks.json";
@@ -15,9 +17,11 @@ import enSettings from "./en/settings.json";
 import enState from "./en/state.json";
 import enTest from "./en/test.json";
 import thCommon from "./th/common.json";
+import thDrift from "./th/drift.json";
 import thEditor from "./th/editor.json";
 import thErrors from "./th/errors.json";
 import thFlow from "./th/flow.json";
+import thImport from "./th/import.json";
 import thLayout from "./th/layout.json";
 import thLog from "./th/log.json";
 import thMocks from "./th/mocks.json";
@@ -30,9 +34,11 @@ import thTest from "./th/test.json";
 
 const th = {
   common: thCommon,
+  drift: thDrift,
   editor: thEditor,
   errors: thErrors,
   flow: thFlow,
+  import: thImport,
   layout: thLayout,
   log: thLog,
   mocks: thMocks,
@@ -46,9 +52,11 @@ const th = {
 
 const en = {
   common: enCommon,
+  drift: enDrift,
   editor: enEditor,
   errors: enErrors,
   flow: enFlow,
+  import: enImport,
   layout: enLayout,
   log: enLog,
   mocks: enMocks,

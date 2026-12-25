@@ -16,6 +16,7 @@ import {
   type ProjectServer,
   type ReloadEvent,
   startProject,
+  watchFolder,
 } from "../src/index.js";
 
 let folder: string;
@@ -151,4 +152,29 @@ matchers: [{ id: add, body: { fields: { id: { exists: true } } }, response: adde
 test("a project that cannot be loaded does not start", async () => {
   await write("mockvia.yaml", "port: 1\n");
   await expect(start()).rejects.toThrow('ต้องมี field "name"');
+});
+
+test("a reload that waits its turn reads what was saved meanwhile", async () => {
+  const names: string[] = [];
+  let isWaiting = false;
+  let go = () => {};
+  const turn = new Promise<void>((resolve) => {
+    go = resolve;
+  });
+  const watcher = await watchFolder(
+    folder,
+    ({ project }) => names.push(project.name),
+    () => {},
+    async (reload) => {
+      isWaiting = true;
+      await turn;
+      await reload();
+    },
+  );
+  await write("mockvia.yaml", "name: first\n");
+  await within(() => expect(isWaiting).toBe(true));
+  await write("mockvia.yaml", "name: saved\n");
+  go();
+  await within(() => expect(names[0]).toBe("saved"));
+  await watcher.close();
 });

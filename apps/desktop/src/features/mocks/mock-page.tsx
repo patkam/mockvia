@@ -41,6 +41,7 @@ import {
 } from "../../model/draft.js";
 import { conditionsOf } from "../../model/rows.js";
 import { templateNamesOf } from "../../model/suggestions.js";
+import { StaleNotice } from "../drift/stale-notice.js";
 import { useChecks } from "../projects/checks.js";
 import { CurlDialog } from "./curl-dialog.js";
 import { type OpenMock, type Selection, useDrafts } from "./drafts.js";
@@ -462,6 +463,7 @@ function OpenMockPage({
       {twin && (
         <Notice tone="warning" title={t("sameUrl", { mock: twin.id })} />
       )}
+      {file && <StaleNotice mock={file} />}
       <UrlBar
         draft={draft}
         takenIds={otherIds}
@@ -471,6 +473,13 @@ function OpenMockPage({
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-soft">{t("overrideNow")}</span>
           <OverrideChips mock={file} />
+          <span className="flex-1" />
+          <Button
+            size="small"
+            onClick={() => go({ name: "drift", mock: file.id })}
+          >
+            {t("checkMock")}
+          </Button>
         </div>
       )}
       <div className="grid grid-cols-1 items-start gap-3 min-[1180px]:grid-cols-[minmax(0,1fr)_350px]">

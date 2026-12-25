@@ -16,6 +16,12 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@apidevtools/swagger-parser": "~13.0.0",
+    "@mockvia/proxy": "workspace:*",
+    "@mockvia/schema": "workspace:*"
   }
 }

@@ -184,6 +184,22 @@ const notesSchema = z.strictObject({
   fields: noteSchema.optional(),
 });
 
+export const sampleRequestSchema = z.strictObject({
+  url: z
+    .string()
+    .regex(/^\/[^\s#]*$/, "ต้องเป็น path เช่น /orders/101?page=1")
+    .optional()
+    .describe("path และ query ที่จะส่ง เช่น /orders/101?page=1"),
+  body: z.json().optional().describe("body ที่จะส่ง"),
+});
+
+const mockCheckSchema = sampleRequestSchema.extend({
+  send: z
+    .boolean()
+    .optional()
+    .describe("ให้ส่ง method อื่นนอกจาก GET ไป API จริงตอนตรวจได้"),
+});
+
 export const matcherSchema = z.strictObject({
   id: idSchema,
   query: z
@@ -204,6 +220,9 @@ export const matcherSchema = z.strictObject({
   response: idSchema.optional().describe("id ของ response ใน mock นี้"),
   off: offConditionsSchema.optional().describe("เงื่อนไขที่ปิดไว้ เก็บไว้แต่ไม่นำมาคิด"),
   notes: notesSchema.optional().describe("คำอธิบายของแต่ละเงื่อนไข"),
+  check: sampleRequestSchema
+    .optional()
+    .describe("request ตัวอย่างของ matcher นี้ ใช้ตอนตรวจกับ API จริง"),
 });
 
 export const mockFileSchema = z.strictObject({
@@ -226,6 +245,9 @@ export const mockFileSchema = z.strictObject({
     .array(matcherSchema)
     .optional()
     .describe("ตรวจจากบนลงล่าง ตัวแรกที่ตรงชนะ"),
+  check: mockCheckSchema
+    .optional()
+    .describe("request ตัวอย่างของ default ใช้ตอนตรวจกับ API จริง"),
 });
 
 export type MockFile = z.infer<typeof mockFileSchema>;
@@ -244,6 +266,7 @@ export const mockFileKeys = [
   matcherSchema,
   offConditionsSchema,
   notesSchema,
+  mockCheckSchema,
   fieldsSchema,
   regexSchema,
   existsSchema,

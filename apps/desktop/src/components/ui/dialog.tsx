@@ -5,6 +5,7 @@ import { classNames } from "./class-names.js";
 const sizes = {
   normal: "w-[520px]",
   picture: "w-fit",
+  wide: "w-[860px]",
 } as const;
 
 interface DialogProps {

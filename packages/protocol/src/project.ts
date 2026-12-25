@@ -53,6 +53,11 @@ export interface SavedRecords {
   saved: string[];
 }
 
+export interface SavedImport extends SavedMock {
+  added: string[];
+  replaced: string[];
+}
+
 export interface TriedUrl {
   matched: boolean;
   params: Record<string, string>;
