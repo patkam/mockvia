@@ -15,7 +15,9 @@
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
+    "@mockvia/drift": "workspace:*",
     "@mockvia/engine": "workspace:*",
+    "@mockvia/importers": "workspace:*",
     "@mockvia/protocol": "workspace:*",
     "@mockvia/proxy": "workspace:*",
     "@mockvia/schema": "workspace:*",

@@ -20,7 +20,9 @@
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
+    "@mockvia/drift": "workspace:*",
     "@mockvia/engine": "workspace:*",
+    "@mockvia/importers": "workspace:*",
     "@mockvia/proxy": "workspace:*",
     "@mockvia/schema": "workspace:*",
     "zod": "^4.6.7"

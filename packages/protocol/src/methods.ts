@@ -1,4 +1,6 @@
+import type { Fix, ResponseDrift } from "@mockvia/drift";
 import type { LogEntry, Reply } from "@mockvia/engine";
+import type { ImportPreview } from "@mockvia/importers";
 import {
   headerNameSchema,
   headerText,
@@ -6,6 +8,7 @@ import {
   type MockFile,
   mockFileSchema,
   nonEmptyString,
+  openApiSourceSchema,
   projectFileSchema,
   proxySchema,
   type StateItem,
@@ -14,6 +17,7 @@ import { z } from "zod";
 import type {
   OpenedProject,
   Recorded,
+  SavedImport,
   SavedMock,
   SavedRecords,
   TriedUrl,
@@ -25,6 +29,7 @@ const editedMock = z.custom<MockFile>(
 );
 const overrides = z.record(idSchema, idSchema);
 const port = projectFileSchema.shape.port;
+const against = z.enum(["openapi", "live"]);
 const recordChoices = {
   path,
   merge: z.array(z.string()),
@@ -44,7 +49,8 @@ export const methodParams = {
     path,
     changes: projectFileSchema
       .pick({ name: true, port: true, cors: true, matchHeader: true })
-      .partial(),
+      .partial()
+      .extend({ openapi: openApiSourceSchema.nullable().optional() }),
   }),
   "server.start": z.strictObject({ path }),
   "server.stop": z.strictObject({ path }),
@@ -112,6 +118,22 @@ export const methodParams = {
     merge: recordChoices.merge,
     keys: z.array(z.string()).min(1),
   }),
+  "import.read": z.strictObject({
+    path,
+    location: nonEmptyString,
+    usesBasePath: z.boolean().optional(),
+  }),
+  "import.save": z.strictObject({ path, mocks: z.array(editedMock).min(1) }),
+  "drift.read": z.strictObject({ path }),
+  "drift.check": z.strictObject({ path, against, mock: idSchema.optional() }),
+  "drift.propose": z.strictObject({
+    path,
+    mock: idSchema,
+    response: idSchema,
+    against,
+    way: z.enum(["fill", "replace"]),
+    keepSecrets: z.boolean(),
+  }),
   "store.create": z.strictObject({ path, name: idSchema }),
   "store.saveSeed": z.strictObject({ path, name: idSchema, seed: z.json() }),
   "store.delete": z.strictObject({ path, name: idSchema }),
@@ -154,6 +176,11 @@ export interface MethodResults extends Record<Method, unknown> {
   "record.read": Recorded;
   "record.save": SavedRecords;
   "record.drop": null;
+  "import.read": ImportPreview;
+  "import.save": SavedImport;
+  "drift.read": ResponseDrift[];
+  "drift.check": ResponseDrift[];
+  "drift.propose": Fix;
   "store.create": null;
   "store.saveSeed": null;
   "store.delete": null;

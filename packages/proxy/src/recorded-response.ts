@@ -28,13 +28,13 @@ const secretInText =
 
 const jsonPair = /("([^"\\]+)"\s*:\s*")((?:[^"\\]|\\.)+)(?=")/g;
 
-const escapeTemplates = (text: string) => text.replaceAll("{{", "\\{{");
+export const escapeTemplates = (text: string) => text.replaceAll("{{", "\\{{");
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function readJson(text: string): { value: unknown } | undefined {
+export function readJson(text: string): { value: unknown } | undefined {
   let isLossy = false;
   const check = (
     _key: string,

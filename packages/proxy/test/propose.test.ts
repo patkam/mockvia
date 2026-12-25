@@ -96,6 +96,7 @@ test("one answer becomes a mock with a default and no conditions", async () => {
         body: [{ id: 1 }],
       },
     },
+    check: { url: "/api/users?page=1" },
   });
 });
 

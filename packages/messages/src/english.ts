@@ -184,4 +184,71 @@ export const english: Readonly<Record<string, string>> = {
     "Could not forward to {0} ({1}). Check the URL and the connection to the real API",
   "API จริงตัดการเชื่อมต่อก่อนส่ง response ครบ":
     "The real API closed the connection before the response was complete",
+  " body ที่ {0} ": " the body field {0} ",
+  "API จริงตอบ status {0} แต่ mock ตอบ {1}":
+    "The real API answered with status {0}, but the mock answers with {1}",
+  "API จริงตอบ status {0} แต่ mock ตอบ {1} ให้ตรวจ request ตัวอย่าง":
+    "The real API answered with status {0}, but the mock answers with {1}. Check the sample request",
+  "Mockvia ไม่รองรับ method นี้": "Mockvia does not support this method",
+  "OpenAPI ไม่มี method {0} ที่ {1} แล้ว":
+    "OpenAPI no longer has the method {0} at {1}",
+  "OpenAPI ไม่มี path {0} แล้ว": "OpenAPI no longer has the path {0}",
+  "OpenAPI ไม่มี response นี้ให้ใช้": "OpenAPI has no such response to use",
+  "OpenAPI ไม่ได้ระบุ body ของ status {0}":
+    "OpenAPI does not describe the body of status {0}",
+  "OpenAPI ไม่ได้ระบุ status {0} ของ endpoint นี้":
+    "OpenAPI does not describe status {0} of this endpoint",
+  "OpenAPI ไม่ได้ระบุโครง JSON ของ status {0}":
+    "OpenAPI does not describe the JSON of status {0}",
+  "URL แบบ regex หรือ * เทียบกับ path ใน OpenAPI ไม่ได้":
+    "A regex or * URL cannot be compared with the paths in OpenAPI",
+  "mock นี้รับทุก method จึงไม่รู้ว่าจะส่งแบบไหน":
+    "This mock takes any method, so there is no way to know which one to send",
+  "mock นี้รับทุก method จึงไม่รู้ว่าจะเทียบกับตัวไหน":
+    "This mock takes any method, so there is no way to know which one to compare with",
+  "request นี้ไม่มี URL": "This request has no URL",
+  'response "{0}" เป็น {1} และไม่มี example จึงยังไม่มี body':
+    'The response "{0}" is {1} and has no example, so it has no body yet',
+  "response นี้จำลองปัญหาเครือข่าย จึงไม่มี body ให้เทียบ":
+    "This response simulates a network problem, so it has no body to compare",
+  "คำตอบจาก API จริงใหญ่เกิน 2 MB":
+    "The answer of the real API is larger than 2 MB",
+  "คำตอบจาก API จริงไม่ใช่ข้อความ": "The answer of the real API is not text",
+  "ต่อ API จริงไม่ได้ ({0})": "Could not reach the real API ({0})",
+  "ต้องเป็น path เช่น /orders/101?page=1":
+    "Must be a path, such as /orders/101?page=1",
+  "ต้องเป็นไฟล์ หรือ URL ที่ไม่มีชื่อผู้ใช้และรหัสผ่าน":
+    "Must be a file, or a URL without a user name and password",
+  "พบค่าลับและแทนด้วย *** แล้ว: {0}":
+    "Secrets were found and replaced with ***: {0}",
+  "มี endpoint นี้ซ้ำในไฟล์ จึงใช้ตัวแรก":
+    "The file has this endpoint more than once, so the first one is used",
+  "อ่านส่วนที่อ้างด้วย $ref ไม่ได้: {0}":
+    "A part that $ref points to could not be read: {0}",
+  "อ่านไฟล์นี้ไม่ได้: {0}": "This file could not be read: {0}",
+  "เติม field ให้ไม่ได้ เพราะ body ไม่ใช่ JSON ที่แก้ได้ ให้ใช้ response จริงแทน":
+    "Fields could not be added, because the body is not JSON that can be edited. Use the real response instead",
+  "เปิดไฟล์นี้ไม่ได้ ({0}) ให้ตรวจที่อยู่ของไฟล์หรือ URL":
+    "This file could not be opened ({0}). Check the file path or URL",
+  "เอกสารไม่ได้ระบุ response จึงสร้าง response 200 เปล่าให้":
+    "The document describes no response, so an empty 200 response was made",
+  "ให้ตั้งไฟล์หรือ URL ของ OpenAPI ก่อน": "Set the OpenAPI file or URL first",
+  "ไฟล์นี้เป็น Postman Collection ให้ใช้ไฟล์ OpenAPI หรือ Swagger":
+    "This file is a Postman Collection. Use an OpenAPI or Swagger file",
+  "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1":
+    "This file is not OpenAPI 3, Swagger 2.0 or Postman Collection v2.1. If it came from Postman, export it again as Collection v2.1",
+  "ไม่มี example ที่บันทึกไว้ จึงสร้าง response 200 เปล่าให้":
+    "There is no saved example, so an empty 200 response was made",
+  "ไม่มี matcher หรือ default ที่โยงมา จึงไม่รู้ว่าจะส่ง request แบบไหน":
+    "No matcher or default leads here, so there is no way to know which request to send",
+  'ไม่มี response "{0}" ใน mock "{1}"':
+    'There is no response "{0}" in the mock "{1}"',
+  "ไม่รู้ว่าจะส่ง{0}อะไร ให้ใส่ request ตัวอย่างก่อน":
+    "There is no way to know what{0}to send. Add a sample request first",
+  'ไม่ได้นำเข้า response "{0}" เพราะ status นี้ใช้ไม่ได้':
+    'The response "{0}" was not imported, because its status cannot be used',
+  "ไม่ได้นำเข้า webhooks เพราะเป็น request ที่ API ส่งออกไปเอง":
+    "Webhooks were not imported, because the API sends those requests itself",
+  "ไม่ได้ส่ง {0} ไป API จริง เพราะอาจเปลี่ยนข้อมูลจริง เปิดได้ทีละ mock":
+    "{0} was not sent to the real API, because it could change real data. You can allow it for each mock",
 };
