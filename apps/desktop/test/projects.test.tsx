@@ -37,7 +37,7 @@ test("a new project is created, opened and started", async () => {
   calls.folder = await folder();
   await user.click(await button("เลือกโฟลเดอร์…"));
   const path = join(calls.folder, "shop mocks");
-  await within(dialog).findByText(new RegExp(path));
+  await within(dialog).findByText(path, { exact: false });
   const port = within(dialog).getByRole("textbox", { name: "Port" });
   await retype(user, port, "99999");
   within(dialog).getByText("ต้องเป็นเลข 1 ถึง 65535");
