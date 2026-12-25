@@ -1899,7 +1899,7 @@ dependencies = [
 
 [[package]]
 name = "mockvia-desktop"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "dunce",
  "getrandom 0.3.4",

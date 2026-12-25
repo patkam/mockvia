@@ -1,0 +1,46 @@
+name: release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  installers:
+    uses: ./.github/workflows/desktop.yml
+
+  draft:
+    needs: installers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "mockvia..." build
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: installer-*
+          path: release
+          merge-multiple: true
+      - name: add the command line and the example
+        run: |
+          pnpm --filter mockvia pack --pack-destination "$PWD/release"
+          git archive --format=zip --output=release/shop-demo.zip HEAD:examples shop-demo
+          cd release
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: write the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/draft-release.mjs release "$GITHUB_SHA"
