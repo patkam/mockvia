@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@mockvia/web",
+  "outputDirectory": "dist",
+  "ignoreCommand": "node ../../scripts/skip-unchanged.mjs . ../../packages/fonts ../../pnpm-lock.yaml"
+}
