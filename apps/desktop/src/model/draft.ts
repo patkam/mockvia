@@ -38,6 +38,7 @@ export interface ResponseDraft {
   key: number;
   id: string;
   label: NonNullable<MockResponse["label"]>;
+  resource: string;
   status: string;
   headers: Row[];
   bodyType: BodyType;
@@ -168,6 +169,7 @@ export function responseDraft(id: string, file: MockResponse): ResponseDraft {
     key: newKey(),
     id,
     label: file.label ?? {},
+    resource: file.resource ?? "",
     status: file.status === undefined ? "" : String(file.status),
     headers,
     ...bodyDraft(file.body, headers),
@@ -298,9 +300,10 @@ function actionFile(draft: ResponseDraft): StateAction | undefined {
 }
 
 export function responseFile(draft: ResponseDraft): MockResponse {
-  const { label, status, headers, delayMs, fault } = draft;
+  const { label, resource, status, headers, delayMs, fault } = draft;
   return omitUndefined({
     label: filled(label),
+    resource: resource || undefined,
     status: numberOf(status),
     ...bodyFile(draft),
     off: filledParts({ headers: filled(headersOf(headers, false)) }),

@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 export type Screen =
   | { name: "project" }
   | { name: "mocks" }
+  | { name: "resources" }
   | { name: "mock"; draft: string }
   | { name: "import" }
   | { name: "drift"; mock?: string }
@@ -15,6 +16,7 @@ export type Screen =
 
 export const localScreens: readonly Screen["name"][] = [
   "mock",
+  "resources",
   "import",
   "drift",
   "record",

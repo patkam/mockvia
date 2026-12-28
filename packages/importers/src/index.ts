@@ -7,7 +7,13 @@ export {
   openApiDocument,
 } from "./api-document.js";
 export { sampleBody, withoutTemplates } from "./api-mocks.js";
-export { locationOf, nameOfSource, type SourceKind } from "./open-source.js";
+export {
+  locationOf,
+  nameOfSource,
+  readDbText,
+  readText,
+  type SourceKind,
+} from "./open-source.js";
 export {
   type ImportedMock,
   type ImportOptions,
@@ -22,4 +28,3 @@ export {
   type ShapeField,
   type ShapeVariant,
 } from "./shape.js";
-export { endpointKey } from "./url.js";

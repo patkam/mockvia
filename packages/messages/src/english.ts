@@ -252,8 +252,8 @@ export const english: Readonly<Record<string, string>> = {
   "ให้ตั้งไฟล์หรือ URL ของ OpenAPI ก่อน": "Set the OpenAPI file or URL first",
   "ไฟล์นี้เป็น Postman Collection ให้ใช้ไฟล์ OpenAPI หรือ Swagger":
     "This file is a Postman Collection. Use an OpenAPI or Swagger file",
-  "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1":
-    "This file is not OpenAPI 3, Swagger 2.0 or Postman Collection v2.1. If it came from Postman, export it again as Collection v2.1",
+  "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource":
+    "This file is not OpenAPI 3, Swagger 2.0 or Postman Collection v2.1. If it came from Postman, export it again as Collection v2.1. If it is a db.json of json-server, add it on the Resources page",
   "ไม่มี example ที่บันทึกไว้ จึงสร้าง response 200 เปล่าให้":
     "There is no saved example, so an empty 200 response was made",
   "ไม่มี matcher หรือ default ที่โยงมา จึงไม่รู้ว่าจะส่ง request แบบไหน":
@@ -287,4 +287,42 @@ export const english: Readonly<Record<string, string>> = {
   "server {0} เปิดให้ดูอย่างเดียว จึงเปลี่ยนอะไรไม่ได้":
     "The server {0} is read-only, so nothing can be changed",
   "ยังไม่ได้ต่อ server {0}": "Not connected to the server {0}",
+  '"{0}" ต้องเป็นรายการ (collection) หรือ object (ข้อมูลเดี่ยว)':
+    '"{0}" must be a list (a collection) or an object (single data)',
+  '"{0}" เป็นข้อมูลเดี่ยว ต้องเป็นรายการที่มี object หนึ่งตัว':
+    '"{0}" holds single data, so it must be a list with one object',
+  "body ต้องเป็น JSON object": "The body must be a JSON object",
+  "body ใหญ่เกินที่เก็บได้ เพิ่ม matchBodyBytes ใน mockvia.yaml ได้":
+    "The body is too large to keep. You can raise matchBodyBytes in mockvia.yaml",
+  'resource "{0}" และ "{1}" มี {2} เหมือนกัน ให้ตั้ง prefix ใน resources ให้ต่างกัน':
+    'The resources "{0}" and "{1}" both have {2}. Give them different prefixes in resources',
+  'resource "{0}" ไม่มี {1} {2}': 'The resource "{0}" has no {1} {2}',
+  "response นี้ตอบจากข้อมูลใน resource ซึ่งเปลี่ยนได้ จึงไม่เทียบ":
+    "This response answers from the data in a resource, which can change, so it is not compared",
+  "ข้อมูลใน resource": "Resource data",
+  'ต้องเป็น object ที่แต่ละ key เป็นชื่อ collection เช่น { "posts": [{ "id": 1 }] }':
+    'Must be an object whose keys are collection names, such as { "posts": [{ "id": 1 }] }',
+  "ต้องเป็น path เช่น /api ไม่มี / ปิดท้าย":
+    "Must be a path such as /api, with no / at the end",
+  'มี resource "{0}" แล้ว ใช้ชื่ออื่น':
+    'There is already a resource "{0}". Use another name',
+  'มีรายการที่ "{0}" เป็น {1} แล้วใน "{2}"':
+    'There is already an item whose "{0}" is {1} in "{2}"',
+  'ลบ mock นี้ไม่ได้ เพราะสร้างจาก resource "{0}" ให้ลบ resource แทน':
+    'This mock cannot be deleted, because it comes from the resource "{0}". Delete the resource instead',
+  'ลบ resource "{0}" ไม่ได้ เพราะ mock เหล่านี้ใช้อยู่: {1}':
+    'The resource "{0}" cannot be deleted, because these mocks use it: {1}',
+  'เขียนข้อมูลของ resource "{0}" กลับลงไฟล์ไม่ได้: {1}':
+    'The data of the resource "{0}" could not be written back to its file: {1}',
+  "เปิดไฟล์นี้ไม่ได้: {0}": "This file could not be opened: {0}",
+  'ใช้ "{0}" เป็นชื่อ collection ไม่ได้ เพราะว่างหรือมี / : * อยู่ในชื่อ':
+    '"{0}" cannot be a collection name, because it is empty or has / : * in it',
+  "ใช้พร้อมกับ resource ไม่ได้ เพราะ resource เป็นตัวให้คำตอบ":
+    "Cannot be used with resource, because the resource gives the answer",
+  'ไม่พบไฟล์ข้อมูลของ resource "{0}" ให้สร้างไฟล์นี้ หรือลบ "{1}" ออกจาก resources ของ {2}':
+    'The data file of the resource "{0}" was not found. Create it, or remove "{1}" from resources in {2}',
+  'ไม่มี resource "{0}"': 'There is no resource "{0}"',
+  'ไม่มี resource "{0}"{1} ให้สร้างไฟล์ {2}/{3}.json หรือแก้ชื่อ':
+    'There is no resource "{0}".{1} Create the file {2}/{3}.json or fix the name',
+  'ไม่มีรายการ "{0}" ใน "{1}"': 'There is no item "{0}" in "{1}"',
 };

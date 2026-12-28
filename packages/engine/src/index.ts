@@ -14,6 +14,7 @@ export {
 } from "./engine.js";
 export { EngineError, type EngineErrorCode } from "./engine-error.js";
 export { type HarLog, toHar } from "./har.js";
+export { keepResources, type ResourceKeeper } from "./keep-resources.js";
 export {
   isEveryAddress,
   isLoopback,

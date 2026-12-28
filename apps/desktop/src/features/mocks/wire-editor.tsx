@@ -28,7 +28,7 @@ import {
   tryStateOf,
   warningOf,
 } from "./flow-parts.js";
-import { useResponseName } from "./response-name.js";
+import { useResponseName, useStatusOf } from "./response-name.js";
 import { useSentence } from "./sentence.js";
 
 const rowHeight = 62;
@@ -170,6 +170,7 @@ function DefaultBox({ data }: NodeProps<DefaultNode>) {
 function ResponseBox({ data }: NodeProps<ResponseNode>) {
   const { t } = useTranslation("flow");
   const nameOf = useResponseName();
+  const statusOf = useStatusOf();
   const { response, chosen, used, selected, onSelect } = data;
   return (
     <div className={classNames(box, "pl-3.5", lookOf(selected, chosen))}>
@@ -181,7 +182,7 @@ function ResponseBox({ data }: NodeProps<ResponseNode>) {
         className="pointer-events-auto min-w-0 flex-1 self-stretch text-left"
       >
         <span className="flex items-center gap-1.5">
-          <StatusChip status={response.status || 200} />{" "}
+          <StatusChip status={statusOf(response)} />{" "}
           <span className="truncate font-semibold">{nameOf(response)}</span>
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-muted">

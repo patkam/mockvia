@@ -11,7 +11,13 @@ export { type ParsedMock, parseMock, parseProject } from "./parse.js";
 export * from "./partial-json.js";
 export * from "./presets.js";
 export * from "./project-file.js";
-export { compileRegex, type FullMatch, regexProblem } from "./regex.js";
+export {
+  compileRegex,
+  compileSearch,
+  type FullMatch,
+  regexProblem,
+} from "./regex.js";
+export * from "./resources.js";
 export { scalarText } from "./scalar-text.js";
 export {
   fillVariables,

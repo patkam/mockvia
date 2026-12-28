@@ -32,7 +32,7 @@ Paths are below `/__mockvia`.
 | `POST /match`                       | which response a request would get, without sending it                         |
 | `GET /coverage`                     | every wire, and how often it was used                                          |
 | `POST /coverage/start`              | start counting again                                                           |
-| `GET /state/{name}`                 | items in a store                                                               |
+| `GET /state/{name}`                 | items in a store, or in a collection as `db.posts`                             |
 | `PUT /state/{name}`                 | replace the items: `{ "items": [] }`                                           |
 | `POST /state/reset`                 | back to the seed; `{ "name": "cart" }` for one store                           |
 | `GET /sessions`                     | sessions in use, latest first, with their overrides and state counts           |

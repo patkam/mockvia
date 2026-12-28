@@ -7,9 +7,10 @@ import {
   type MockFile,
   type MockResponse,
   MockviaError,
+  writtenMocks,
 } from "@mockvia/schema";
 import type { LoadedProject } from "@mockvia/schema/project-folder";
-import type { Against, Finding } from "./check.js";
+import { type Against, type Finding, unchecked } from "./check.js";
 import { checkWithRealApi, RealApi } from "./live-check.js";
 import { checkWithOpenApi } from "./openapi-check.js";
 import {
@@ -46,8 +47,11 @@ async function checkAll(
 ): Promise<ResponseDrift[]> {
   const drifts: ResponseDrift[] = [];
   for (const mock of mocks) {
-    for (const response of Object.keys(mock.responses)) {
-      const finding = await checkOne(mock, response);
+    for (const [response, { resource }] of Object.entries(mock.responses)) {
+      const finding =
+        resource === undefined
+          ? await checkOne(mock, response)
+          : unchecked("response นี้ตอบจากข้อมูลใน resource ซึ่งเปลี่ยนได้ จึงไม่เทียบ");
       const checkedAt = new Date().toISOString();
       drifts.push({
         mock: mock.id,
@@ -66,7 +70,9 @@ export async function checkProject(
 ): Promise<ResponseDrift[]> {
   const { folder, project, mocks } = loaded;
   const wanted =
-    only === undefined ? mocks : mocks.filter(({ id }) => id === only);
+    only === undefined
+      ? writtenMocks(loaded)
+      : mocks.filter(({ id }) => id === only);
   let drifts: ResponseDrift[];
   if (against === "openapi") {
     const document = await openProjectDocument(loaded, openapi);

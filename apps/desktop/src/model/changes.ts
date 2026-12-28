@@ -36,6 +36,7 @@ export interface TestRequest {
 export const templateNames = [
   "ok",
   "empty",
+  "bad-request",
   "not-found",
   "unauthorized",
   "server-error",
@@ -46,6 +47,7 @@ export type TemplateName = (typeof templateNames)[number];
 export const responseTemplates: Readonly<Record<TemplateName, MockResponse>> = {
   ok: { status: 200, body: {} },
   empty: { status: 200, body: [] },
+  "bad-request": { status: 400, body: { message: "bad request" } },
   "not-found": { status: 404, body: { message: "not found" } },
   unauthorized: { status: 401, body: { message: "unauthorized" } },
   "server-error": { status: 500, body: { message: "server error" } },

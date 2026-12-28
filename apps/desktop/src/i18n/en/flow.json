@@ -8,6 +8,7 @@
   "templates": {
     "ok": "Success (200)",
     "empty": "Empty list (200)",
+    "bad-request": "Bad request (400)",
     "not-found": "Not found (404)",
     "unauthorized": "Unauthorized (401)",
     "server-error": "Server error (500)",

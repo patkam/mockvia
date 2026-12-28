@@ -6,6 +6,7 @@ import {
   responseId,
 } from "@mockvia/proxy";
 import {
+  endpointKey,
   freeId,
   type Matcher,
   type Method,
@@ -16,7 +17,7 @@ import {
 import type { ImportProblem } from "./api-document.js";
 import type { DraftMock } from "./api-mocks.js";
 import { labelFrom } from "./labels.js";
-import { basePathOf, endpointKey, paramName } from "./url.js";
+import { basePathOf, paramName } from "./url.js";
 import {
   isObject,
   type JsonObject,

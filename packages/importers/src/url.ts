@@ -39,20 +39,6 @@ export function mockUrlOf(path: string): MockUrl {
     .join("/");
 }
 
-export function endpointKey({
-  method,
-  url,
-}: Pick<MockFile, "method" | "url">): string {
-  const text =
-    typeof url === "string"
-      ? url
-          .split("/")
-          .map((segment) => (segment.startsWith(":") ? ":" : segment))
-          .join("/")
-      : `regex ${url.regex} ${url.ignoreCase ?? false}`;
-  return `${method} ${text}`;
-}
-
 export function basePathOf(address: string): string {
   const path = URL.canParse(address, "http://localhost")
     ? new URL(address, "http://localhost").pathname

@@ -3,6 +3,7 @@ import type { LoadedProject } from "@mockvia/schema/project-folder";
 import { Coverage, type CoverageReport } from "./coverage.js";
 import type { MatchResult } from "./engine.js";
 import { notFound } from "./not-found.js";
+import { Resource, type ResourceStore } from "./resource.js";
 import { StateStore } from "./state-store.js";
 
 export interface ActivePreset {
@@ -18,11 +19,17 @@ export interface SessionContent {
 export class MockSession {
   readonly #coverage = new Coverage();
   #content: SessionContent;
+  readonly #resourceChanged: ((name: string) => void) | undefined;
   #stores = new Map<string, StateStore>();
+  #resources = new Map<string, Resource>();
   #overrides = new Map<string, string>();
   #preset: string | undefined;
 
-  constructor(content: SessionContent) {
+  constructor(
+    content: SessionContent,
+    resourceChanged?: (name: string) => void,
+  ) {
+    this.#resourceChanged = resourceChanged;
     this.#content = content;
     this.load(content);
   }
@@ -49,13 +56,20 @@ export class MockSession {
   }
 
   get stateNames(): string[] {
-    return [...this.#stores.keys()];
+    return [...this.#allStores.keys()];
   }
 
   get stateCounts(): Record<string, number> {
     return Object.fromEntries(
-      [...this.#stores].map(([name, { count }]) => [name, count]),
+      [...this.#allStores].map(([name, { count }]) => [name, count]),
     );
+  }
+
+  get #allStores(): Map<string, ResourceStore> {
+    const inResources = [...this.#resources.values()].flatMap(({ stores }) =>
+      [...stores.values()].map((store) => [store.name, store] as const),
+    );
+    return new Map([...this.#stores, ...inResources]);
   }
 
   load(content: SessionContent): void {
@@ -81,6 +95,26 @@ export class MockSession {
         ];
       }),
     );
+    const changed = this.#resourceChanged;
+    this.#resources = new Map(
+      loaded.resources.map((file) => {
+        const { name } = file;
+        const before = this.#resources.get(name);
+        return [
+          name,
+          Resource.open(file, before, changed && (() => changed(name))),
+        ];
+      }),
+    );
+  }
+
+  resourceOf(name: string): Resource {
+    const resource = this.#resources.get(name);
+    if (!resource) {
+      const names = [...this.#resources.keys()];
+      throw notFound("STATE_NOT_FOUND", "resource", name, names);
+    }
+    return resource;
   }
 
   count(match: MatchResult): void {
@@ -145,12 +179,29 @@ export class MockSession {
   }
 
   resetState(name?: string): void {
-    if (name !== undefined) this.#requireStore(name).reset();
-    else for (const store of this.#stores.values()) store.reset();
+    if (name === undefined) {
+      for (const store of this.#stores.values()) store.reset();
+      for (const resource of this.#resources.values()) resource.reset();
+    } else {
+      this.#resetOne(name);
+    }
   }
 
-  #requireStore(name: string): StateStore {
-    const store = this.storeOf(name);
+  #resetOne(name: string): void {
+    const resource = this.#resources.get(name);
+    if (resource) {
+      resource.reset();
+      return;
+    }
+    const store = this.#requireStore(name);
+    const isKept = [...this.#resources.values()].some(
+      ({ isKept, stores }) => isKept && [...stores.values()].includes(store),
+    );
+    if (!isKept) store.reset();
+  }
+
+  #requireStore(name: string): ResourceStore {
+    const store = this.#allStores.get(name);
     if (!store) {
       throw notFound("STATE_NOT_FOUND", "store", name, this.stateNames);
     }

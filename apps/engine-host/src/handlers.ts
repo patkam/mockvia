@@ -23,19 +23,23 @@ import {
   saveProject,
 } from "@mockvia/schema/project-folder";
 import {
+  createResource,
   createStore,
   editMock,
   editPreset,
   editProject,
   editProxy,
   editProxyHeader,
+  editResource,
   editSeed,
   noTarget,
   removeMock,
   removePreset,
   removeProxy,
   removeProxyHeader,
+  removeResource,
   removeStore,
+  saveResourceSeed,
 } from "./edits.js";
 import { ProjectSession, type Send } from "./project-session.js";
 import { type LocalHandlers, withRemote } from "./remote-handlers.js";
@@ -211,6 +215,9 @@ export function createHandlers(version: string, send: Send): Host {
       session.stateChanged();
       return null;
     },
+    "state.counts": async ({ path }) => ({
+      ...(await engineOf(path)).engine.shared.stateCounts,
+    }),
     "sessions.read": async ({ path }) =>
       (await engineOf(path)).engine.sessions.list(),
     "sessions.end": async ({ path, name }) => {
@@ -324,6 +331,23 @@ export function createHandlers(version: string, send: Send): Host {
       );
       return null;
     },
+    "resource.create": async ({ path, from, ...resource }) => {
+      const source = from === null ? null : locationOf(path, from);
+      await (await sessionOf(path)).change((loaded) =>
+        createResource(loaded, { ...resource, from: source }),
+      );
+      return null;
+    },
+    "resource.update": async ({ path, ...edit }) =>
+      (await sessionOf(path)).change((loaded) => editResource(loaded, edit)),
+    "resource.saveSeed": async ({ path, name }) => {
+      const { session, engine } = await engineOf(path);
+      const { data } = engine.shared.resourceOf(name);
+      await session.change((loaded) => saveResourceSeed(loaded, name, data));
+      return null;
+    },
+    "resource.delete": async ({ path, name }) =>
+      (await sessionOf(path)).change((loaded) => removeResource(loaded, name)),
   };
 
   return {

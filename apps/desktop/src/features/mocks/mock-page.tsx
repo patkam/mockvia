@@ -293,7 +293,7 @@ function OpenMockPage({
   opened: OpenMock;
 }) {
   const { t } = useTranslation(["mocks", "common", "editor", "flow"]);
-  const { path, mocks } = useProject();
+  const { path, mocks, generated } = useProject();
   const { set, drop, rename, openNew, takenIds } = useDrafts();
   const { go } = useNavigation();
   const call = useCall();
@@ -310,6 +310,10 @@ function OpenMockPage({
 
   const { draft } = opened;
   const { base, matchers } = draft;
+  const madeFrom = base && generated[base.id];
+  const dataFrom = Object.values(base?.responses ?? {}).find(
+    ({ resource }) => resource !== undefined,
+  )?.resource;
   const selection = opened.selection ?? firstSelection(draft);
   const request = opened.request ?? sampleRequest(draft);
   const unsaved = isUnsaved(draft);
@@ -414,10 +418,12 @@ function OpenMockPage({
             {t("common:duplicate")}
           </Button>
         )}
-        <Button look="danger" onClick={() => setDeleting(true)}>
-          <Trash2 size={14} aria-hidden />
-          {t("common:delete")}
-        </Button>
+        {madeFrom === undefined && (
+          <Button look="danger" onClick={() => setDeleting(true)}>
+            <Trash2 size={14} aria-hidden />
+            {t("common:delete")}
+          </Button>
+        )}
         <Button
           look="primary"
           disabled={!unsaved || saving || problems.length > 0}
@@ -469,6 +475,11 @@ function OpenMockPage({
       )}
       {twin && (
         <Notice tone="warning" title={t("sameUrl", { mock: twin.id })} />
+      )}
+      {madeFrom !== undefined && (
+        <p className="text-soft">
+          {t("fromResourceHelp", { resource: madeFrom })}
+        </p>
       )}
       {file && <StaleNotice mock={file} />}
       <UrlBar
@@ -597,7 +608,11 @@ function OpenMockPage({
             </>
           }
         >
-          <p>{t(base ? "deleteHelp" : "deleteNewHelp")}</p>
+          <p>
+            {base && dataFrom !== undefined
+              ? t("deleteOverlayHelp", { resource: dataFrom })
+              : t(base ? "deleteHelp" : "deleteNewHelp")}
+          </p>
         </Dialog>
       )}
       {pasting && (

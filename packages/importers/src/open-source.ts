@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import SwaggerParser from "@apidevtools/swagger-parser";
-import { MockviaError, YamlSource } from "@mockvia/schema";
+import { isDbFile, MockviaError, YamlSource } from "@mockvia/schema";
 import { isObject, type JsonObject, objectOf, textOf } from "./values.js";
 
 export type SourceKind = "openapi" | "swagger" | "postman";
@@ -56,7 +56,7 @@ function reasonOf(error: unknown): string {
   return textOf(code) || message;
 }
 
-async function readText(location: string): Promise<string> {
+export async function readText(location: string): Promise<string> {
   try {
     return isUrl(location)
       ? await fetchText(location)
@@ -122,15 +122,31 @@ async function followRefs(
   }
 }
 
-export async function openSource(location: string): Promise<OpenedSource> {
-  const parsed = parseText(location, await readText(location));
+const contentOf = (parsed: unknown): JsonObject => {
   const wrapped = isObject(parsed) ? parsed : {};
-  const content = isObject(wrapped.collection) ? wrapped.collection : wrapped;
+  return isObject(wrapped.collection) ? wrapped.collection : wrapped;
+};
+
+export async function readDbText(
+  location: string,
+): Promise<string | undefined> {
+  const text = await readText(location);
+  try {
+    const parsed: unknown = JSON.parse(text);
+    const isOther = kindOfContent(contentOf(parsed)) !== undefined;
+    return !isOther && isDbFile(parsed) ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function openSource(location: string): Promise<OpenedSource> {
+  const content = contentOf(parseText(location, await readText(location)));
   const kind = kindOfContent(content);
   if (kind === undefined) {
     throw failure(
       location,
-      "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1",
+      "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource",
     );
   }
   return kind === "postman"

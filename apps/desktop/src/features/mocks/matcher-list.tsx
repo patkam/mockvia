@@ -14,7 +14,7 @@ import {
   tryStateOf,
   warningOf,
 } from "./flow-parts.js";
-import { useResponseName } from "./response-name.js";
+import { useResponseName, useStatusOf } from "./response-name.js";
 import { useSentence } from "./sentence.js";
 
 const noResponse = "none";
@@ -30,6 +30,7 @@ export function MatcherList({
 }: FlowProps) {
   const { t } = useTranslation("flow");
   const nameOf = useResponseName();
+  const statusOf = useStatusOf();
   const sentenceOf = useSentence();
   const { matchers, responses, fallback } = draft;
   const idOf = (key: number | undefined) =>
@@ -57,7 +58,7 @@ export function MatcherList({
         { value: noResponse, label: t("nothing") },
         ...responses.map((item) => ({
           value: String(item.key),
-          label: `${item.status || 200} ${nameOf(item)}`,
+          label: `${statusOf(item)} ${nameOf(item)}`,
         })),
       ]}
       onChange={(value) =>
@@ -169,7 +170,7 @@ export function MatcherList({
                 : "border-line",
             )}
           >
-            <StatusChip status={response.status || 200} />
+            <StatusChip status={statusOf(response)} />
             <LinkButton
               onClick={() => onSelect({ type: "response", key: response.key })}
             >

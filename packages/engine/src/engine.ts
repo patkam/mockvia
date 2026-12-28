@@ -3,6 +3,7 @@ import { Recorder } from "@mockvia/proxy";
 import {
   defaultMatchBodyBytes,
   type MockFile,
+  type MockResponse,
   type ProjectFile,
 } from "@mockvia/schema";
 import type { LoadedProject } from "@mockvia/schema/project-folder";
@@ -15,6 +16,7 @@ import {
 import type { Render, RenderContext } from "./render.js";
 import { type MockRequest, type RequestView, viewRequest } from "./request.js";
 import { RequestLog } from "./request-log.js";
+import { compileResourceResponse } from "./resource-response.js";
 import {
   compileResponse,
   errorResponse,
@@ -23,7 +25,6 @@ import {
 import { MockSession, type SessionContent } from "./session.js";
 import { sessionIn } from "./session-name.js";
 import { Sessions } from "./sessions.js";
-import type { StateStore } from "./state-store.js";
 import {
   compareRank,
   compileUrl,
@@ -61,6 +62,12 @@ interface CompiledMock {
 
 const regexRank = compileUrl({ regex: "" }).rank;
 
+function compileAnswer(response: MockResponse): Render<RenderedResponse> {
+  return response.resource === undefined
+    ? compileResponse(response)
+    : compileResourceResponse(response, response.resource);
+}
+
 function compileMock(mock: MockFile): CompiledMock {
   return {
     mock,
@@ -69,7 +76,7 @@ function compileMock(mock: MockFile): CompiledMock {
     responses: new Map(
       Object.entries(mock.responses).map(([id, response]) => [
         id,
-        compileResponse(response),
+        compileAnswer(response),
       ]),
     ),
   };
@@ -83,11 +90,14 @@ function compareMocks(left: CompiledMock, right: CompiledMock): number {
   );
 }
 
+export type ResourceListener = (name: string) => void;
+
 export class MockEngine {
   readonly log = new RequestLog();
   readonly recorder = new Recorder();
   readonly shared: MockSession;
   readonly sessions: Sessions;
+  readonly #resourceListeners = new Set<ResourceListener>();
   #loaded: LoadedProject;
   #recordPaths: UrlPattern[] = [];
   #mocks: CompiledMock[] = [];
@@ -95,7 +105,9 @@ export class MockEngine {
   constructor(loaded: LoadedProject) {
     const content = this.#compile(loaded);
     this.#loaded = loaded;
-    this.shared = new MockSession(content);
+    this.shared = new MockSession(content, (name) => {
+      for (const listener of this.#resourceListeners) listener(name);
+    });
     this.sessions = new Sessions(content);
   }
 
@@ -122,6 +134,11 @@ export class MockEngine {
     this.sessions.load(content);
   }
 
+  onResourceChange(listener: ResourceListener): () => void {
+    this.#resourceListeners.add(listener);
+    return () => this.#resourceListeners.delete(listener);
+  }
+
   use(session: string | undefined): MockSession {
     return session === undefined ? this.shared : this.sessions.use(session);
   }
@@ -139,12 +156,12 @@ export class MockEngine {
 
   preview(request: MockRequest): Reply {
     const session = this.peek(sessionIn(request.headers));
-    return this.#respond(this.#view(request), session, (store) => store.copy());
+    return this.#respond(this.#view(request), session, true);
   }
 
   handle(request: MockRequest): Reply {
     const session = this.use(sessionIn(request.headers));
-    const reply = this.#respond(this.#view(request), session, (store) => store);
+    const reply = this.#respond(this.#view(request), session, false);
     this.shared.count(reply.match);
     if (session !== this.shared) session.count(reply.match);
     return reply;
@@ -206,7 +223,13 @@ export class MockEngine {
     context: RenderContext;
   } {
     const now = new Date().toISOString();
-    const base = { request, now, uuid: () => randomUUID(), warn: () => {} };
+    const base = {
+      request,
+      now,
+      resource: (name: string) => session.resourceOf(name),
+      uuid: () => randomUUID(),
+      warn: () => {},
+    };
     for (const chosen of this.#mocks) {
       const { mock, pattern } = chosen;
       if (mock.method !== "ANY" && mock.method !== request.method) continue;
@@ -254,7 +277,7 @@ export class MockEngine {
   #respond(
     request: RequestView,
     session: MockSession,
-    open: (store: StateStore) => StateStore,
+    isPreview: boolean,
   ): Reply {
     const { match, chosen, context } = this.#choose(request, session);
     const warnings = new Set<string>();
@@ -265,7 +288,11 @@ export class MockEngine {
       const respond = chosen.responses.get(match.response);
       return (respond as Render<RenderedResponse>)({
         ...context,
-        store: store && open(store),
+        store: isPreview ? store?.copy() : store,
+        resource: (name) => {
+          const resource = context.resource(name);
+          return isPreview ? resource.copy() : resource;
+        },
         warn: (message) => warnings.add(message),
       });
     };

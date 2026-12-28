@@ -62,7 +62,10 @@ function TemplateInput({
 
 function BodyTab({ response, suggestions, onChange }: EditorProps) {
   const { t } = useTranslation("editor");
-  const { bodyType, body } = response;
+  const { bodyType, body, resource } = response;
+  if (resource !== "") {
+    return <p className="text-soft">{t("resourceBody", { resource })}</p>;
+  }
   const problem = bodyType === "text" ? templateProblem(body) : undefined;
   return (
     <>
@@ -134,7 +137,7 @@ function SettingsTab({ response, store, suggestions, onChange }: EditorProps) {
           onChange={(next) => onChange({ fault: next })}
         />
       </Field>
-      {store === "" ? (
+      {response.resource !== "" ? null : store === "" ? (
         <p className="text-soft">{t("noStore")}</p>
       ) : (
         <>
@@ -200,29 +203,31 @@ export function ResponseTop({
   const known = knownStatuses.find((code) => String(code) === status.trim());
   return (
     <div className="flex flex-wrap items-start gap-3">
-      <TopField label={t("status")} className="w-[92px]">
-        {(fieldId) => (
-          <>
-            <Input
-              id={fieldId}
-              className="font-mono"
-              inputMode="numeric"
-              list="known-statuses"
-              placeholder="200"
-              value={status}
-              aria-invalid={!isStatus(status)}
-              onChange={({ target }) => onChange({ status: target.value })}
-            />
-            <datalist id="known-statuses">
-              {knownStatuses.map((code) => (
-                <option key={code} value={code}>
-                  {t(`statuses.${code}`)}
-                </option>
-              ))}
-            </datalist>
-          </>
-        )}
-      </TopField>
+      {response.resource === "" && (
+        <TopField label={t("status")} className="w-[92px]">
+          {(fieldId) => (
+            <>
+              <Input
+                id={fieldId}
+                className="font-mono"
+                inputMode="numeric"
+                list="known-statuses"
+                placeholder="200"
+                value={status}
+                aria-invalid={!isStatus(status)}
+                onChange={({ target }) => onChange({ status: target.value })}
+              />
+              <datalist id="known-statuses">
+                {knownStatuses.map((code) => (
+                  <option key={code} value={code}>
+                    {t(`statuses.${code}`)}
+                  </option>
+                ))}
+              </datalist>
+            </>
+          )}
+        </TopField>
+      )}
       <TopField label={t("delay")} className="w-[110px]">
         {(fieldId) => (
           <>

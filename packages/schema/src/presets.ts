@@ -11,6 +11,25 @@ export function withPresets(
   return Object.keys(presets).length > 0 ? { ...rest, presets } : rest;
 }
 
+export function presetsFor(
+  presets: Presets,
+  mocks: readonly MockFile[],
+): { presets: Presets; changed: string[] } {
+  const byId = new Map(mocks.map((mock) => [mock.id, mock]));
+  const changed: string[] = [];
+  const next = Object.fromEntries(
+    Object.entries(presets).map(([name, overrides]) => {
+      const all = Object.entries(overrides);
+      const kept = all.filter(([id, response]) =>
+        Object.hasOwn(byId.get(id)?.responses ?? {}, response),
+      );
+      if (kept.length < all.length) changed.push(name);
+      return [name, Object.fromEntries(kept)];
+    }),
+  );
+  return { presets: next, changed };
+}
+
 export function presetsAfter(
   presets: Presets,
   previousId: string,

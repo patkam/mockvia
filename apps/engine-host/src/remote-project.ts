@@ -55,6 +55,8 @@ export class RemoteProject {
         },
         mocks: routes.map(({ override: _override, ...mock }) => mock),
         stores: [],
+        resources: [],
+        generated: {},
         overrides: Object.fromEntries(
           routes.flatMap(({ id, override }) =>
             override === null ? [] : [[id, override]],

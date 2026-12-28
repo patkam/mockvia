@@ -32,7 +32,7 @@ path ทั้งหมดอยู่ใต้ `/__mockvia`
 | `POST /match`                       | request จะได้ response ไหน โดยไม่ส่งจริง                                                   |
 | `GET /coverage`                     | ทุกเส้น และจำนวนครั้งที่ถูกใช้                                                                 |
 | `POST /coverage/start`              | เริ่มนับใหม่                                                                               |
-| `GET /state/{name}`                 | รายการใน store                                                                         |
+| `GET /state/{name}`                 | รายการใน store หรือใน collection เช่น `db.posts`                                         |
 | `PUT /state/{name}`                 | แทนรายการทั้งหมด: `{ "items": [] }`                                                      |
 | `POST /state/reset`                 | คืนค่าตั้งต้น ใส่ `{ "name": "cart" }` ถ้าต้องการแค่ store เดียว                                 |
 | `GET /sessions`                     | session ที่ยังอยู่ ตัวที่ใช้ล่าสุดมาก่อน พร้อม override และจำนวนรายการใน state                      |
