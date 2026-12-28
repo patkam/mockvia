@@ -50,6 +50,8 @@
   "leftFields": "These conditions cannot be shown as JSON but still apply: {{names}}. Edit them under Fields.",
   "bigNumber": "A number is too long. Put it in quotes.",
   "noStore": "This mock does not use a store. Create one on the State page, then choose it above.",
+  "resourceBody": "Answers from the data in resource {{resource}}, so there is no status or body to set. You can still set headers, a delay and a network fault.",
+  "resourceData": "Data",
   "storeIs": "Store {{store}}",
   "emptiness": {
     "any": "In any state",

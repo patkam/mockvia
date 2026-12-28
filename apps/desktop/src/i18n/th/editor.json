@@ -50,6 +50,8 @@
   "leftFields": "เงื่อนไขที่แสดงเป็น JSON ไม่ได้ยังถูกใช้อยู่: {{names}} แก้ได้ในแท็บ Fields",
   "bigNumber": "มีเลขที่ยาวเกินไป ให้ใส่เครื่องหมายคำพูดครอบ",
   "noStore": "mock นี้ยังไม่ได้ใช้ store สร้าง store ในหน้า State แล้วเลือกที่ด้านบน",
+  "resourceBody": "ตอบจากข้อมูลใน resource {{resource}} จึงไม่ต้องตั้ง status และ body ปรับ header, delay และปัญหาเครือข่ายได้",
+  "resourceData": "ข้อมูล",
   "storeIs": "Store {{store}}",
   "emptiness": {
     "any": "เป็นอย่างไรก็ได้",

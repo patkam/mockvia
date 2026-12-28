@@ -101,7 +101,7 @@ const stateActionSchema = z
 
 const noteSchema = z.record(nonEmptyString, nonEmptyString);
 
-export const responseSchema = z.strictObject({
+const responseShape = z.strictObject({
   label: labelSchema.optional().describe("ชื่อที่แสดงในแอป"),
   status: z
     .int()
@@ -124,6 +124,9 @@ export const responseSchema = z.strictObject({
   state: stateActionSchema
     .optional()
     .describe("สิ่งที่ทำกับ store ของ mock ก่อนสร้าง body"),
+  resource: idSchema
+    .optional()
+    .describe("ชื่อ resource ที่ให้คำตอบ แทน status, body และ state"),
   delayMs: z
     .int()
     .min(0)
@@ -134,6 +137,17 @@ export const responseSchema = z.strictObject({
     .enum(faults)
     .optional()
     .describe("timeout ไม่ตอบ, reset ตัดการเชื่อมต่อ, empty ตอบโดยไม่มี body"),
+});
+
+const givenByResource = ["status", "body", "state"] as const;
+
+export const responseSchema = responseShape.superRefine((response, context) => {
+  if (response.resource === undefined) return;
+  for (const key of givenByResource) {
+    if (response[key] === undefined) continue;
+    const message = "ใช้พร้อมกับ resource ไม่ได้ เพราะ resource เป็นตัวให้คำตอบ";
+    context.addIssue({ code: "custom", path: [key], message });
+  }
 });
 
 const existsSchema = z.strictObject({
@@ -357,7 +371,7 @@ export type Fault = (typeof faults)[number];
 
 export const mockFileKeys = [
   mockFileSchema,
-  responseSchema,
+  responseShape,
   labelSchema,
   matcherSchema,
   offConditionsSchema,

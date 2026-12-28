@@ -13,12 +13,16 @@
 ## serve
 
 ```sh
-mockvia serve [folder] [--port <number>] [--control-port <number>] [--cors <origins>] [--host <address>] [--token <text>] [--mock-token <text>] [--read-only] [--public-url <URL>] [--git-url <URL>] [--git-branch <name>] [--git-folder <path>]
+mockvia serve [folder] [--port <number>] [--control-port <number>] [--cors <origins>] [--host <address>] [--token <text>] [--mock-token <text>] [--read-only] [--public-url <URL>] [--resource <file>] [--git-url <URL>] [--git-branch <name>] [--git-folder <path>]
 ```
 
 Runs the mock server and the control API without the app. The folder defaults to the current one. The options replace the settings in `mockvia.yaml`, and port 0 picks a free port. Stop it with Ctrl+C.
 
 Every option is also an environment variable. For example, `--control-port` is `MOCKVIA_CONTROL_PORT`.
+
+### Serve a db.json
+
+`mockvia serve --resource db.json` serves a JSON file in the style of json-server, without a project. The data goes back to the file each time the server starts. See [Create an API from a db.json](resources.md).
 
 ### Share one server with a team
 
@@ -127,17 +131,18 @@ These work on the files, so no server is needed.
 ### import
 
 ```sh
-mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path]
+mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>]
 ```
 
-Makes mocks from OpenAPI 3, Swagger 2.0 or Postman Collection v2.1.
+Makes mocks from OpenAPI 3, Swagger 2.0 or Postman Collection v2.1. A `db.json` in the style of json-server becomes a [resource](resources.md) instead, and the project is created if the folder has none.
 
-| Option           | Meaning                                          |
-| ---------------- | ------------------------------------------------ |
-| `--dry-run`      | show the result without saving                   |
-| `--overwrite`    | replace mocks that already exist                 |
-| `--base-path`    | always start URLs with the base path in the file |
-| `--no-base-path` | never do so                                      |
+| Option           | Meaning                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `--dry-run`      | show the result without saving                           |
+| `--overwrite`    | replace mocks that already exist                         |
+| `--base-path`    | always start URLs with the base path in the file         |
+| `--no-base-path` | never do so                                              |
+| `--prefix`       | path that starts the URLs of a `db.json`, such as `/api` |
 
 ### drift
 

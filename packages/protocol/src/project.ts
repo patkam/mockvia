@@ -4,6 +4,8 @@ import type {
   Diagnostic,
   MockFile,
   ProjectFile,
+  ResourceCollection,
+  ResourceSettings,
   StateItem,
   StateRules,
 } from "@mockvia/schema";
@@ -16,6 +18,11 @@ export interface ServerState {
 export interface StoreInfo extends StateRules {
   name: string;
   seed: StateItem[];
+}
+
+export interface ResourceInfo extends ResourceSettings {
+  name: string;
+  collections: ResourceCollection[];
 }
 
 export type ControlState = ServerState | { problem: string };
@@ -33,6 +40,8 @@ export interface ReadyProject {
   project: ProjectFile;
   mocks: MockFile[];
   stores: StoreInfo[];
+  resources: ResourceInfo[];
+  generated: Record<string, string>;
   overrides: Record<string, string>;
   preset: ActivePreset | null;
   server: ServerState | null;

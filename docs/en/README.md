@@ -16,6 +16,7 @@ Start with the first two pages. The rest answer one question each, in any order.
 - [Force responses with overrides and presets](overrides-and-presets.md)
 - [Read the request log](request-log.md)
 - [Record mocks from a real API](record.md)
+- [Create an API from a db.json](resources.md)
 - [Import mocks and find outdated ones](import.md)
 - [Use Mockvia with Probevia](probevia.md)
 

@@ -26,6 +26,11 @@ export interface FullMatch {
   test(text: string): boolean;
 }
 
+export function compileSearch(regex: string): (text: string) => boolean {
+  const compiled = RE2JS.compile(regex, RE2JS.DOTALL | RE2JS.CASE_INSENSITIVE);
+  return (text) => compiled.matcher(text).find();
+}
+
 export function compileRegex({
   regex,
   ignoreCase = false,

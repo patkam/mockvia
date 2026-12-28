@@ -6,6 +6,7 @@ import {
   valuesAt,
 } from "@mockvia/schema";
 import type { RequestView } from "./request.js";
+import type { Resource } from "./resource.js";
 import type { StateStore } from "./state-store.js";
 import type { Params } from "./url-pattern.js";
 
@@ -13,6 +14,7 @@ export interface RenderContext {
   request: RequestView;
   params: Params;
   store: StateStore | undefined;
+  resource(name: string): Resource;
   now: string;
   uuid(): string;
   warn(message: string): void;

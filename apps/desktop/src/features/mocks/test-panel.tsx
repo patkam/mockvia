@@ -168,7 +168,7 @@ function ReplyView({ reply, mock }: { reply: Reply; mock: string }) {
         <p className="text-soft text-xs">
           {t(`changes.${stateChange.action}`, {
             store: stateChange.store,
-            key: stateChange.key,
+            key: stateChange.key ?? "object",
           })}
         </p>
       )}

@@ -16,6 +16,7 @@ import {
   openApiSourceSchema,
   projectFileSchema,
   proxySchema,
+  resourceSettingsSchema,
   type StateItem,
 } from "@mockvia/schema";
 import { z } from "zod";
@@ -36,6 +37,7 @@ const editedMock = z.custom<MockFile>(
 const overrides = z.record(idSchema, idSchema);
 const port = projectFileSchema.shape.port;
 const against = z.enum(["openapi", "live"]);
+const resourcePrefix = resourceSettingsSchema.shape.prefix.unwrap().nullable();
 const recordChoices = {
   path,
   merge: z.array(z.string()),
@@ -113,11 +115,16 @@ export const methodParams = {
   "coverage.start": z.strictObject({ path }),
   "state.read": z.strictObject({
     path,
-    name: idSchema,
+    name: nonEmptyString,
     session: nonEmptyString.optional(),
   }),
-  "state.write": z.strictObject({ path, name: idSchema, items: z.json() }),
-  "state.reset": z.strictObject({ path, name: idSchema.optional() }),
+  "state.write": z.strictObject({
+    path,
+    name: nonEmptyString,
+    items: z.json(),
+  }),
+  "state.reset": z.strictObject({ path, name: nonEmptyString.optional() }),
+  "state.counts": z.strictObject({ path }),
   "sessions.read": z.strictObject({ path }),
   "sessions.end": z.strictObject({ path, name: nonEmptyString }),
   "proxy.save": z.strictObject({
@@ -162,6 +169,21 @@ export const methodParams = {
   "store.create": z.strictObject({ path, name: idSchema }),
   "store.saveSeed": z.strictObject({ path, name: idSchema, seed: z.json() }),
   "store.delete": z.strictObject({ path, name: idSchema }),
+  "resource.create": z.strictObject({
+    path,
+    name: idSchema,
+    prefix: resourcePrefix,
+    from: nonEmptyString.nullable(),
+  }),
+  "resource.update": z.strictObject({
+    path,
+    name: idSchema,
+    changes: resourceSettingsSchema.extend({
+      prefix: resourcePrefix.optional(),
+    }),
+  }),
+  "resource.saveSeed": z.strictObject({ path, name: idSchema }),
+  "resource.delete": z.strictObject({ path, name: idSchema }),
 } as const;
 
 export type Method = keyof typeof methodParams;
@@ -196,6 +218,7 @@ export interface MethodResults extends Record<Method, unknown> {
   "state.read": StateItem[];
   "state.write": null;
   "state.reset": null;
+  "state.counts": Record<string, number>;
   "sessions.read": SessionInfo[];
   "sessions.end": null;
   "proxy.save": null;
@@ -215,6 +238,10 @@ export interface MethodResults extends Record<Method, unknown> {
   "store.create": null;
   "store.saveSeed": null;
   "store.delete": null;
+  "resource.create": null;
+  "resource.update": SavedMock;
+  "resource.saveSeed": null;
+  "resource.delete": SavedMock;
 }
 
 export type MethodHandlers = {

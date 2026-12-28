@@ -6,11 +6,13 @@ import {
 } from "@mockvia/control-api";
 import {
   EngineError,
+  keepResources,
   type LocalServer,
   MockEngine,
   type MockServer,
   type ProjectWatcher,
   type Reply,
+  type ResourceKeeper,
   startServer,
   watchFolder,
 } from "@mockvia/engine";
@@ -23,14 +25,16 @@ import {
 } from "@mockvia/protocol";
 import {
   type Diagnostic,
-  type MockFile,
   MockviaError,
   parseMock,
+  resourceCollections,
 } from "@mockvia/schema";
 import {
   type LoadedProject,
   loadProject,
 } from "@mockvia/schema/project-folder";
+
+import { checkNames, mocksWith } from "./edits.js";
 
 export type Send = (event: EngineEvent) => void;
 
@@ -39,6 +43,7 @@ type Control = LocalServer | { problem: string };
 interface Content {
   loaded: LoadedProject;
   engine: MockEngine;
+  keeper: ResourceKeeper;
 }
 
 export class ProjectSession {
@@ -103,6 +108,13 @@ export class ProjectSession {
       project: loaded.project,
       mocks: loaded.mocks,
       stores: loaded.stores,
+      resources: loaded.resources.map(({ file: _file, seed, ...resource }) => ({
+        ...resource,
+        collections: resourceCollections({ name: resource.name, seed }),
+      })),
+      generated: Object.fromEntries(
+        loaded.generated.map(({ mock, resource }) => [mock.id, resource]),
+      ),
       overrides: engine.shared.overrides,
       preset: engine.shared.activePreset ?? null,
       server: this.#server
@@ -173,9 +185,10 @@ export class ProjectSession {
       `${mock.id || "mock"}.yaml`,
       JSON.stringify(mock),
     );
+    checkNames(loaded, draft);
     const trial = new MockEngine({
       ...loaded,
-      mocks: withMock(loaded.mocks, draft, previousId),
+      mocks: mocksWith(loaded, previousId ?? undefined, draft),
     });
     for (const name of engine.shared.stateNames) {
       trial.shared.writeState(name, engine.shared.readState(name));
@@ -186,6 +199,7 @@ export class ProjectSession {
   async close(): Promise<void> {
     await this.#watcher?.close();
     await this.#closeServers();
+    await this.#content?.keeper.close();
   }
 
   async #closeServers(): Promise<void> {
@@ -282,7 +296,11 @@ export class ProjectSession {
       if (recording !== wasRecording) this.changed();
       wasRecording = recording;
     });
-    this.#content = { loaded, engine };
+    const keeper = keepResources(engine, (problems) => {
+      this.#problems = problems;
+      this.changed();
+    });
+    this.#content = { loaded, engine, keeper };
   }
 }
 
@@ -295,16 +313,4 @@ function controlState(control: Control | undefined): ControlState | null {
   return "problem" in control
     ? control
     : { url: control.url, port: control.port };
-}
-
-function withMock(
-  mocks: readonly MockFile[],
-  draft: MockFile,
-  previousId: string | null,
-): MockFile[] {
-  const position = (mock: MockFile) => mock.order ?? 0;
-  return [...mocks.filter(({ id }) => id !== previousId), draft].sort(
-    (left, right) =>
-      position(left) - position(right) || (left.id < right.id ? -1 : 1),
-  );
 }

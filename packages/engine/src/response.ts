@@ -27,7 +27,7 @@ export interface RenderedResponse {
 
 const framingHeaders = new Set(["content-length", "transfer-encoding"]);
 const bodylessStatuses = new Set([204, 205, 304]);
-const jsonType = "application/json; charset=utf-8";
+export const jsonType = "application/json; charset=utf-8";
 const textType = "text/plain; charset=utf-8";
 
 function percentEncode(char: string): string {
@@ -50,7 +50,9 @@ function compileHeader(name: string, text: string): Render<string> {
   };
 }
 
-function compileHeaders({ headers = {} }: MockResponse): Render<HeaderList> {
+export function compileHeaders({
+  headers = {},
+}: MockResponse): Render<HeaderList> {
   const compiled = Object.entries(headers)
     .filter(([name]) => !framingHeaders.has(name.toLowerCase()))
     .map(([name, value]) => {
@@ -177,6 +179,8 @@ const errorStatuses: Partial<Record<EngineError["code"], number>> = {
   STATE_ITEM_INVALID: 400,
   STATE_ITEM_EXISTS: 409,
   STATE_FULL: 507,
+  QUERY_INVALID: 400,
+  BODY_TOO_LARGE: 413,
   PROXY_FAILED: 502,
 };
 

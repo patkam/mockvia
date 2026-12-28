@@ -33,6 +33,9 @@ const help = `ใช้งาน: mockvia serve [โฟลเดอร์ projec
 เปิด mock server และ control API โดยไม่ต้องเปิดแอป ถ้าไม่บอกโฟลเดอร์จะใช้โฟลเดอร์ปัจจุบัน
 แก้ไฟล์ใน project แล้วใช้ได้ทันที กด Ctrl+C เพื่อหยุด
 
+เปิดจากไฟล์ db.json แบบ json-server โดยไม่ต้องมี project:
+  --resource <ไฟล์>      สร้าง API ที่เพิ่ม แก้ ลบ ค้นหาได้จากไฟล์นี้ ข้อมูลกลับเป็นค่าในไฟล์ทุกครั้งที่เปิดใหม่
+
 ตัวเลือก:
   --port <เลข>           port ของ mock server แทนที่ตั้งไว้ใน mockvia.yaml (${defaultPort})
   --control-port <เลข>   port ของ control API แทนที่ตั้งไว้ใน mockvia.yaml (${defaultControlPort})
@@ -64,6 +67,7 @@ const options = {
   "mock-token": text,
   "read-only": { type: "boolean" },
   "public-url": text,
+  resource: text,
   "git-url": text,
   "git-branch": text,
   "git-folder": text,
@@ -85,6 +89,24 @@ async function openSource(
     folder: settings.text("git-folder"),
     token: env[gitTokenName]?.trim() || undefined,
   });
+}
+
+function openResource(
+  settings: Settings,
+  terminal: Terminal,
+  folder: string | undefined,
+): string | undefined {
+  const file = settings.text("resource");
+  if (file === undefined) return undefined;
+  if (folder !== undefined || settings.text("git-url") !== undefined) {
+    throw refuse("เปิดด้วย --resource แล้วใส่โฟลเดอร์หรือ --git-url อีกไม่ได้");
+  }
+  return resolve(terminal.folder, file);
+}
+
+function urlsOf({ engine }: ProjectServer): string[] {
+  const [resource] = engine.loaded.resources;
+  return Object.keys(resource?.seed ?? {}).map((name) => `/${name}`);
 }
 
 function reloading(
@@ -139,23 +161,29 @@ export const serve: Command = {
     const closers: (() => Promise<void>)[] = [];
     try {
       if (givenHost !== undefined) checkExposure({ host: givenHost, token });
+      const resource = openResource(settings, terminal, positionals[0]);
       const source = await openSource(settings, terminal, positionals[0]);
       if (source) closers.push(source.remove);
       const folder =
         source?.folder ?? resolve(terminal.folder, positionals[0] ?? ".");
-      const host = givenHost ?? (await readProjectFile(folder))?.host;
+      const project =
+        resource === undefined ? await readProjectFile(folder) : undefined;
+      const host = givenHost ?? project?.host;
       checkExposure({ host, token });
-      const server = await startProject(folder, {
-        settings: {
-          ...(port !== undefined && { port }),
-          ...(controlPort !== undefined && { controlPort }),
-          ...(cors !== undefined && { cors }),
+      const server = await startProject(
+        resource === undefined ? folder : { resource },
+        {
+          settings: {
+            ...(port !== undefined && { port }),
+            ...(controlPort !== undefined && { controlPort }),
+            ...(cors !== undefined && { cors }),
+          },
+          host,
+          token: mockToken,
+          isWatched: source === undefined,
+          onReload,
         },
-        host,
-        token: mockToken,
-        isWatched: source === undefined,
-        onReload,
-      });
+      );
       closers.push(server.close);
       const { engine, url } = server;
       const control = await startControlApi(
@@ -175,6 +203,11 @@ export const serve: Command = {
       print(`${engine.project.name}: ${engine.mocks.length} mock`);
       if (source) print(`Commit        ${source.commit}`);
       print(`Mock server   ${publicUrl ?? url}`);
+      if (resource !== undefined) {
+        for (const path of urlsOf(server)) {
+          print(`              ${publicUrl ?? url}${path}`);
+        }
+      }
       print(`Control API   ${control.url}`);
       if (host !== undefined && !isLoopback(host)) {
         print(`เครื่องอื่นเข้าได้ที่ host ${host} control API ต้องใช้ token`);

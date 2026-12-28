@@ -8,6 +8,7 @@
   "templates": {
     "ok": "สำเร็จ (200)",
     "empty": "รายการว่าง (200)",
+    "bad-request": "ข้อมูลไม่ถูก (400)",
     "not-found": "ไม่พบ (404)",
     "unauthorized": "ไม่มีสิทธิ์ (401)",
     "server-error": "Server พัง (500)",

@@ -128,7 +128,10 @@ function needsGroupsVersion({ query, headers, body, off, groups }: Matcher) {
 }
 
 export function withVersion(mock: MockFile): MockFile {
-  if (!mock.matchers?.some(needsGroupsVersion)) return mock;
+  const isNew =
+    mock.matchers?.some(needsGroupsVersion) ||
+    Object.values(mock.responses).some(({ resource }) => resource);
+  if (!isNew) return mock;
   const { schemaVersion: _schemaVersion, ...rest } = mock;
   return { schemaVersion: groupsVersion, ...rest };
 }

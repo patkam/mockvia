@@ -9,6 +9,7 @@ shop-demo/
   mockvia.yaml          the project
   routes/<id>.yaml      one file per mock
   state/<name>.json     the first items of a store
+  resources/<name>.json the first data of a resource
   .env                  secrets, kept out of git
   .mockvia/             results of the last check, kept out of git
 ```
@@ -40,6 +41,7 @@ presets:
 | `openapi`        | file or URL to compare mocks with                                                                                   |             |
 | `presets`        | preset name, then mock id and response id                                                                           |             |
 | `state`          | settings of each store: `key` (default `id`) and `limit` (default `1000`)                                           |             |
+| `resources`      | settings of each resource: `prefix`, `newId` (`number` or `uuid`) and `persist` (default `false`)                   |             |
 | `proxy`          | the real API: `target`, `headers` and `record`                                                                      |             |
 
 ## routes/&lt;id&gt;.yaml
@@ -85,15 +87,16 @@ matchers:
 
 ### A response
 
-| Key       | Meaning                                                                  |
-| --------- | ------------------------------------------------------------------------ |
-| `label`   | name shown in the app, in `th` and `en`                                  |
-| `status`  | HTTP status, default 200                                                 |
-| `headers` | a text, or a list of texts, for each header                              |
-| `body`    | JSON or text, with [templates](responses.md#use-values-from-the-request) |
-| `delayMs` | wait before answering                                                    |
-| `fault`   | `timeout`, `reset` or `empty`                                            |
-| `state`   | one of `add`, `update` (`key` and `value`), `remove` or `clear: true`    |
+| Key        | Meaning                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| `label`    | name shown in the app, in `th` and `en`                                                     |
+| `status`   | HTTP status, default 200                                                                    |
+| `headers`  | a text, or a list of texts, for each header                                                 |
+| `body`     | JSON or text, with [templates](responses.md#use-values-from-the-request)                    |
+| `resource` | answer from the data of this [resource](resources.md); without `status`, `body` and `state` |
+| `delayMs`  | wait before answering                                                                       |
+| `fault`    | `timeout`, `reset` or `empty`                                                               |
+| `state`    | one of `add`, `update` (`key` and `value`), `remove` or `clear: true`                       |
 
 ### A matcher
 
@@ -124,6 +127,10 @@ Each entry of `groups` is `{ all: [...] }` or `{ any: [...] }`. Every group must
 `off: true` turns one item off and `note` describes it. Mockvia writes `schemaVersion: 2` when it saves a mock that uses `groups` or `not`, so that an older Mockvia asks for an update instead of misreading the file. Files without them stay at version 1.
 
 The app also writes `off` for rows that are turned off and `notes` for descriptions. Neither affects matching.
+
+## resources/&lt;name&gt;.json
+
+An object in the style of json-server, where each key is a list or an object. Its settings go under `resources` in `mockvia.yaml`, and are optional. See [Create an API from a db.json](resources.md). A mock that uses `resource` is also saved as `schemaVersion: 2`.
 
 ## Editor help
 

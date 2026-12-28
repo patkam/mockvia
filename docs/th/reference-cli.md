@@ -13,12 +13,16 @@
 ## serve
 
 ```sh
-mockvia serve [folder] [--port <number>] [--control-port <number>] [--cors <origins>] [--host <address>] [--token <text>] [--mock-token <text>] [--read-only] [--public-url <URL>] [--git-url <URL>] [--git-branch <name>] [--git-folder <path>]
+mockvia serve [folder] [--port <number>] [--control-port <number>] [--cors <origins>] [--host <address>] [--token <text>] [--mock-token <text>] [--read-only] [--public-url <URL>] [--resource <file>] [--git-url <URL>] [--git-branch <name>] [--git-folder <path>]
 ```
 
 เปิด mock server และ control API โดยไม่ต้องเปิดแอป ถ้าไม่บอกโฟลเดอร์จะใช้โฟลเดอร์ปัจจุบัน ตัวเลือกใช้แทนค่าใน `mockvia.yaml` และ port 0 คือให้เลือก port ที่ว่าง กด Ctrl+C เพื่อหยุด
 
 ทุกตัวเลือกตั้งด้วย environment variable ได้ เช่น `--control-port` คือ `MOCKVIA_CONTROL_PORT`
+
+### เปิดไฟล์ db.json
+
+`mockvia serve --resource db.json` เปิดไฟล์ JSON แบบ json-server โดยไม่ต้องมี project ข้อมูลกลับเป็นค่าในไฟล์ทุกครั้งที่เริ่ม server ดู [สร้าง API จาก db.json](resources.md)
 
 ### ใช้ server เดียวกันทั้งทีม
 
@@ -127,17 +131,18 @@ mockvia state reset [store] [--session <name>] [--url <URL>] [--token <text>]
 ### import
 
 ```sh
-mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path]
+mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>]
 ```
 
-สร้าง mock จาก OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1
+สร้าง mock จาก OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้าเป็น `db.json` แบบ json-server จะได้เป็น [resource](resources.md) แทน และสร้าง project ให้ถ้าโฟลเดอร์นั้นยังไม่มี
 
-| ตัวเลือก           | ความหมาย                       |
-| ---------------- | ------------------------------ |
-| `--dry-run`      | ดูผลโดยไม่บันทึก                   |
-| `--overwrite`    | แทน mock ที่มีอยู่แล้ว               |
-| `--base-path`    | ใส่ path นำหน้าจากไฟล์ใน URL เสมอ |
-| `--no-base-path` | ไม่ใส่เลย                        |
+| ตัวเลือก           | ความหมาย                                 |
+| ---------------- | ---------------------------------------- |
+| `--dry-run`      | ดูผลโดยไม่บันทึก                             |
+| `--overwrite`    | แทน mock ที่มีอยู่แล้ว                         |
+| `--base-path`    | ใส่ path นำหน้าจากไฟล์ใน URL เสมอ           |
+| `--no-base-path` | ไม่ใส่เลย                                  |
+| `--prefix`       | path ที่ใส่หน้า URL ของ `db.json` เช่น `/api` |
 
 ### drift
 

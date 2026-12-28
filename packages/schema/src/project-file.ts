@@ -112,6 +112,24 @@ const storeSchema = z.strictObject({
     .describe(`จำนวนรายการสูงสุด ไม่ใส่คือ ${defaultStateLimit}`),
 });
 
+export const newIds = ["number", "uuid"] as const;
+
+export const resourceSettingsSchema = z.strictObject({
+  prefix: z
+    .string()
+    .regex(/^(\/[^\s/?#:*]+)+$/, "ต้องเป็น path เช่น /api ไม่มี / ปิดท้าย")
+    .optional()
+    .describe("path ที่ใส่นำหน้าทุก route เช่น /api"),
+  newId: z
+    .enum(newIds)
+    .optional()
+    .describe("id ของรายการใหม่ที่ไม่ได้ส่ง id มา ไม่ใส่คือ number"),
+  persist: z
+    .boolean()
+    .optional()
+    .describe("เขียนข้อมูลที่เปลี่ยนกลับลงไฟล์ ไม่ใส่คือ false"),
+});
+
 export const projectFileSchema = z.strictObject({
   schemaVersion: schemaVersionSchema.optional(),
   name: nonEmptyString.describe("ชื่อ project"),
@@ -153,6 +171,12 @@ export const projectFileSchema = z.strictObject({
     .record(idSchema, storeSchema)
     .optional()
     .describe("store ที่ mock จำข้อมูลได้ ค่าตั้งต้นอยู่ใน state/<ชื่อ>.json"),
+  resources: z
+    .record(idSchema, resourceSettingsSchema)
+    .optional()
+    .describe(
+      "ค่าของ API ที่สร้างจากไฟล์ resources/<ชื่อ>.json รูปแบบเดียวกับ db.json ของ json-server",
+    ),
   proxy: proxySchema.optional(),
   openapi: openApiSourceSchema
     .optional()
@@ -169,4 +193,5 @@ export const projectFileKeys = [
   projectFileSchema,
   proxySchema,
   storeSchema,
+  resourceSettingsSchema,
 ].flatMap((schema) => Object.keys(schema.shape));

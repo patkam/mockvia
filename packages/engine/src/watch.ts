@@ -1,4 +1,5 @@
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   type Diagnostic,
   MockviaError,
@@ -7,7 +8,9 @@ import {
 import {
   type LoadedProject,
   loadProject,
+  loadResourceFile,
   projectFileName,
+  resourcesFolderName,
   routesFolderName,
   stateFolderName,
 } from "@mockvia/schema/project-folder";
@@ -22,10 +25,50 @@ export interface ProjectWatcher {
   close(): Promise<void>;
 }
 
+export type Rest<Values extends unknown[]> = Values extends [
+  unknown,
+  ...infer Others,
+]
+  ? Others
+  : never;
+type Outcome = { loaded: LoadedProject } | { errors: Diagnostic[] };
 export type InTurn = (reload: () => Promise<void>) => Promise<void>;
 
 const settleMs = 100;
-const watched = new Set([projectFileName, routesFolderName, stateFolderName]);
+const missedMs = 400;
+const watched = new Set([
+  projectFileName,
+  routesFolderName,
+  stateFolderName,
+  resourcesFolderName,
+]);
+
+export interface ProjectSource {
+  path: string;
+  folder: string;
+  load(): Promise<LoadedProject>;
+  isWatched(path: string): boolean;
+}
+
+export function folderSource(folder: string): ProjectSource {
+  return {
+    path: folder,
+    folder,
+    load: () => loadProject(folder),
+    isWatched: (path) =>
+      watched.has(relative(folder, path).split(sep)[0] as string),
+  };
+}
+
+export function resourceSource(resource: string): ProjectSource {
+  const path = resolve(resource);
+  return {
+    path,
+    folder: dirname(path),
+    load: () => loadResourceFile(path),
+    isWatched: (changed) => resolve(changed) === path,
+  };
+}
 
 export function toDiagnostics(error: unknown, folder: string): Diagnostic[] {
   if (error instanceof MockviaError) return [...error.diagnostics];
@@ -40,8 +83,8 @@ function changedPorts(before: ProjectFile, after: ProjectFile): string[] {
   );
 }
 
-export async function watchFolder(
-  folder: string,
+export async function watchSource(
+  { path: place, folder, load, isWatched }: ProjectSource,
   onLoad: (loaded: LoadedProject) => void,
   onFail: (errors: Diagnostic[]) => void,
   inTurn: InTurn = (reload) => reload(),
@@ -50,42 +93,58 @@ export async function watchFolder(
   let running = Promise.resolve();
   let closed = false;
 
-  const reload = async (): Promise<void> => {
-    if (closed) return;
+  const read = async (): Promise<Outcome> => {
     try {
-      const loaded = await loadProject(folder);
-      if (!closed) onLoad(loaded);
+      return { loaded: await load() };
     } catch (error) {
-      if (!closed) onFail(toDiagnostics(error, folder));
+      return { errors: toDiagnostics(error, place) };
     }
+  };
+  let latest = await read();
+  const reload = async (isSure: boolean): Promise<void> => {
+    if (closed) return;
+    const outcome = await read();
+    if (closed || (!isSure && isDeepStrictEqual(outcome, latest))) return;
+    latest = outcome;
+    if ("loaded" in outcome) onLoad(outcome.loaded);
+    else onFail(outcome.errors);
+  };
+  const queue = (isSure: boolean) => {
+    running = running.then(() => inTurn(() => reload(isSure)));
   };
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      running = running.then(() => inTurn(reload));
-    }, settleMs);
+    timer = setTimeout(queue, settleMs, true);
   };
 
   const watcher = watch(folder, {
     depth: 1,
     ignoreInitial: true,
-    ignored: (path) => {
-      const [top = ""] = relative(folder, path).split(sep);
-      return (top !== "" && !watched.has(top)) || path.endsWith(".tmp");
-    },
+    ignored: (path) =>
+      path.endsWith(".tmp") ||
+      (relative(folder, path) !== "" && !isWatched(path)),
   });
   watcher.on("all", schedule);
-  watcher.on("error", (error) => onFail(toDiagnostics(error, folder)));
+  watcher.on("error", (error) => onFail(toDiagnostics(error, place)));
   await new Promise<void>((resolve) => watcher.once("ready", resolve));
+  const missed = setTimeout(queue, missedMs, false);
 
   return {
     async close() {
       closed = true;
       clearTimeout(timer);
+      clearTimeout(missed);
       await watcher.close();
       await running;
     },
   };
+}
+
+export function watchFolder(
+  folder: string,
+  ...rest: Rest<Parameters<typeof watchSource>>
+): Promise<ProjectWatcher> {
+  return watchSource(folderSource(folder), ...rest);
 }
 
 export function takeProject(
@@ -105,7 +164,7 @@ export function takeProject(
 }
 
 export function watchProject(
-  folder: string,
+  source: ProjectSource,
   engine: MockEngine,
   {
     withSettings,
@@ -115,12 +174,12 @@ export function watchProject(
     onReload: (event: ReloadEvent) => void;
   },
 ): Promise<ProjectWatcher> {
-  return watchFolder(
-    folder,
+  return watchSource(
+    source,
     (loaded) =>
       onReload({
         type: "reloaded",
-        warnings: takeProject(folder, engine, withSettings(loaded)),
+        warnings: takeProject(source.folder, engine, withSettings(loaded)),
       }),
     (errors) => onReload({ type: "failed", errors }),
   );

@@ -126,7 +126,8 @@ function MockRow({
   isStale: boolean;
 }) {
   const { t } = useTranslation("mocks");
-  const { warnings } = useProject();
+  const { warnings, generated } = useProject();
+  const resource = generated[mock.id];
   const { go } = useNavigation();
   const hasWarning = warnings.some(({ file }) =>
     file.endsWith(`${mock.id}.yaml`),
@@ -146,6 +147,9 @@ function MockRow({
         <div className="flex flex-wrap items-center gap-1.5 text-muted text-xs">
           <span className="font-mono">{mock.id}</span>
           {typeof mock.url !== "string" && <Chip>{t("regex")}</Chip>}
+          {resource !== undefined && (
+            <Chip>{t("fromResource", { resource })}</Chip>
+          )}
           {unsaved && <Chip tone="accent">{t("unsaved")}</Chip>}
           {isStale && (
             <button

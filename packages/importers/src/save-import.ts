@@ -1,4 +1,5 @@
 import {
+  endpointKey,
   freeId,
   type MockFile,
   presetsAfter,
@@ -9,7 +10,6 @@ import {
   saveMock,
   saveProject,
 } from "@mockvia/schema/project-folder";
-import { endpointKey } from "./url.js";
 
 export interface SavedImport {
   added: string[];

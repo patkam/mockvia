@@ -1,5 +1,12 @@
-import type { MockFile, ProjectFile } from "@mockvia/schema";
-import { parseMock } from "@mockvia/schema";
+import {
+  type MockFile,
+  type ProjectFile,
+  parseMock,
+  type ResourceFile,
+  type ResourceSettings,
+  readResourceData,
+  resourceRoutes,
+} from "@mockvia/schema";
 import type {
   LoadedProject,
   StateStoreFile,
@@ -10,15 +17,28 @@ export function mock(yaml: string): MockFile {
   return parseMock("mock.yaml", yaml).mock;
 }
 
+export function resource(
+  value: unknown,
+  settings: ResourceSettings = {},
+): ResourceFile {
+  const { data } = readResourceData(value);
+  return { name: "db", file: "db.json", seed: data, ...settings };
+}
+
 export function project(
   mocks: (string | MockFile)[],
   settings: Partial<ProjectFile> = {},
   stores: Partial<StateStoreFile>[] = [],
+  resources: ResourceFile[] = [],
 ): LoadedProject {
+  const written = mocks.map((item) =>
+    typeof item === "string" ? mock(item) : item,
+  );
+  const generated = resourceRoutes(resources, written);
   return {
     folder: "",
     project: { name: "test", ...settings },
-    mocks: mocks.map((item) => (typeof item === "string" ? mock(item) : item)),
+    mocks: [...written, ...generated.map((route) => route.mock)],
     stores: stores.map((store) => ({
       name: "cart",
       key: "id",
@@ -26,6 +46,8 @@ export function project(
       seed: [],
       ...store,
     })),
+    resources,
+    generated,
     warnings: [],
   };
 }

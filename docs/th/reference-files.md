@@ -9,6 +9,7 @@ shop-demo/
   mockvia.yaml          ตัว project
   routes/<id>.yaml      หนึ่งไฟล์ต่อ mock
   state/<name>.json     ค่าตั้งต้นของ store
+  resources/<name>.json ข้อมูลเริ่มต้นของ resource
   .env                  ค่าลับ ไม่เข้า git
   .mockvia/             ผลตรวจล่าสุด ไม่เข้า git
 ```
@@ -40,6 +41,7 @@ presets:
 | `openapi`        | ไฟล์หรือ URL ที่ใช้เทียบกับ mock                                                                      |             |
 | `presets`        | ชื่อ preset ตามด้วย mock id กับ response id                                                        |             |
 | `state`          | ค่าของแต่ละ store: `key` (ค่าเริ่มต้น `id`) และ `limit` (ค่าเริ่มต้น `1000`)                             |             |
+| `resources`      | ค่าของแต่ละ resource: `prefix`, `newId` (`number` หรือ `uuid`) และ `persist` (ค่าเริ่มต้น `false`)    |             |
 | `proxy`          | API จริง: `target`, `headers` และ `record`                                                      |             |
 
 ## routes/&lt;id&gt;.yaml
@@ -85,15 +87,16 @@ matchers:
 
 ### Response
 
-| Key       | ความหมาย                                                                  |
-| --------- | ------------------------------------------------------------------------- |
-| `label`   | ชื่อที่แสดงในแอป แยก `th` กับ `en`                                             |
-| `status`  | HTTP status ค่าเริ่มต้น 200                                                   |
-| `headers` | ข้อความ หรือรายการข้อความ ของแต่ละ header                                     |
-| `body`    | JSON หรือข้อความ ใส่ [template](responses.md#ใช้ค่าจาก-request) ได้             |
-| `delayMs` | รอก่อนตอบ                                                                  |
-| `fault`   | `timeout`, `reset` หรือ `empty`                                            |
-| `state`   | หนึ่งอย่างจาก `add`, `update` (`key` กับ `value`), `remove` หรือ `clear: true` |
+| Key        | ความหมาย                                                                          |
+| ---------- | --------------------------------------------------------------------------------- |
+| `label`    | ชื่อที่แสดงในแอป แยก `th` กับ `en`                                                     |
+| `status`   | HTTP status ค่าเริ่มต้น 200                                                           |
+| `headers`  | ข้อความ หรือรายการข้อความ ของแต่ละ header                                             |
+| `body`     | JSON หรือข้อความ ใส่ [template](responses.md#ใช้ค่าจาก-request) ได้                     |
+| `resource` | ตอบจากข้อมูลของ [resource](resources.md) นี้ ใช้พร้อม `status`, `body` และ `state` ไม่ได้ |
+| `delayMs`  | รอก่อนตอบ                                                                          |
+| `fault`    | `timeout`, `reset` หรือ `empty`                                                    |
+| `state`    | หนึ่งอย่างจาก `add`, `update` (`key` กับ `value`), `remove` หรือ `clear: true`         |
 
 ### Matcher
 
@@ -124,6 +127,10 @@ matchers:
 `off: true` ปิดข้อนั้น และ `note` คือคำอธิบาย Mockvia เขียน `schemaVersion: 2` เมื่อบันทึก mock ที่ใช้ `groups` หรือ `not` เพื่อให้ Mockvia รุ่นเก่าบอกให้อัปเดตแทนการอ่านไฟล์ผิด ไฟล์ที่ไม่ใช้สองอย่างนี้ยังเป็นเวอร์ชัน 1
 
 แอปยังเขียน `off` สำหรับแถวที่ปิดไว้ และ `notes` สำหรับคำอธิบาย ทั้งสองอย่างไม่มีผลกับการเลือก response
+
+## resources/&lt;name&gt;.json
+
+object แบบ json-server แต่ละ key เป็นรายการหรือ object ค่าต่างๆ ใส่ใต้ `resources` ใน `mockvia.yaml` จะไม่ใส่ก็ได้ ดู [สร้าง API จาก db.json](resources.md) mock ที่ใช้ `resource` ถูกบันทึกเป็น `schemaVersion: 2` ด้วย
 
 ## ให้ editor ช่วย
 

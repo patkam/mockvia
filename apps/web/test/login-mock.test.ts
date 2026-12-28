@@ -34,6 +34,8 @@ function engineWith(language: Language): MockEngine {
     project: { name: "website" },
     mocks: [mock],
     stores: [],
+    resources: [],
+    generated: [],
     warnings: [],
   });
 }

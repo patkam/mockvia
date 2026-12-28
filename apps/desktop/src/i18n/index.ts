@@ -13,6 +13,7 @@ import enMocks from "./en/mocks.json";
 import enPresets from "./en/presets.json";
 import enProjects from "./en/projects.json";
 import enRecord from "./en/record.json";
+import enResources from "./en/resources.json";
 import enServers from "./en/servers.json";
 import enSessions from "./en/sessions.json";
 import enSettings from "./en/settings.json";
@@ -30,6 +31,7 @@ import thMocks from "./th/mocks.json";
 import thPresets from "./th/presets.json";
 import thProjects from "./th/projects.json";
 import thRecord from "./th/record.json";
+import thResources from "./th/resources.json";
 import thServers from "./th/servers.json";
 import thSessions from "./th/sessions.json";
 import thSettings from "./th/settings.json";
@@ -49,6 +51,7 @@ const th = {
   presets: thPresets,
   projects: thProjects,
   record: thRecord,
+  resources: thResources,
   servers: thServers,
   sessions: thSessions,
   settings: thSettings,
@@ -69,6 +72,7 @@ const en = {
   presets: enPresets,
   projects: enProjects,
   record: enRecord,
+  resources: enResources,
   servers: enServers,
   sessions: enSessions,
   settings: enSettings,

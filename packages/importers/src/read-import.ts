@@ -1,4 +1,5 @@
 import {
+  endpointKey,
   freeId,
   type MockFile,
   MockviaError,
@@ -9,7 +10,6 @@ import { type ImportProblem, readDocument } from "./api-document.js";
 import { mocksOfDocument } from "./api-mocks.js";
 import { openSource, type SourceKind } from "./open-source.js";
 import { mocksOfCollection } from "./postman.js";
-import { endpointKey } from "./url.js";
 
 export interface ImportedMock {
   mock: MockFile;

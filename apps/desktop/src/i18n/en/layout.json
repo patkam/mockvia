@@ -4,6 +4,7 @@
   "general": "General",
   "project": "Project",
   "mocks": "Mocks",
+  "resources": "Resources",
   "drift": "Outdated mocks",
   "presets": "Presets",
   "record": "Record",

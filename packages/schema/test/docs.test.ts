@@ -31,7 +31,7 @@ describe.each(["en", "th"])("the docs in %s", (language) => {
     );
     const mocks = examples.filter((yaml) => /^method:/m.test(yaml));
     const projects = examples.filter((yaml) => /^name:/m.test(yaml));
-    expect(mocks).toHaveLength(1);
+    expect(mocks).toHaveLength(2);
     expect(projects).toHaveLength(3);
     for (const yaml of mocks) {
       expect(parseMock("users-search.yaml", yaml).warnings).toEqual([]);

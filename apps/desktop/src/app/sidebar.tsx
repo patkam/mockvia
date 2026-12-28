@@ -9,6 +9,7 @@ import {
   ScrollText,
   Settings,
   Split,
+  Table2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { classNames } from "../components/ui/class-names.js";
@@ -21,6 +22,7 @@ import { ThemeToggle } from "./theme-toggle.js";
 const links = [
   { name: "project", icon: FolderOpen, screens: ["project"] },
   { name: "mocks", icon: Route, screens: ["mocks", "mock", "import"] },
+  { name: "resources", icon: Table2, screens: ["resources"] },
   { name: "drift", icon: FileDiff, screens: ["drift"] },
   { name: "presets", icon: Layers, screens: ["presets"] },
   { name: "record", icon: CircleDot, screens: ["record"] },

@@ -16,6 +16,7 @@
 - [บังคับ response ด้วย override และ preset](overrides-and-presets.md)
 - [อ่าน request log](request-log.md)
 - [อัด mock จาก API จริง](record.md)
+- [สร้าง API จาก db.json](resources.md)
 - [นำเข้า mock และหา mock ที่เก่าแล้ว](import.md)
 - [ใช้ Mockvia คู่กับ Probevia](probevia.md)
 

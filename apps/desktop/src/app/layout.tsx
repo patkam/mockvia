@@ -15,6 +15,7 @@ import { ProjectPage } from "../features/projects/project-page.js";
 import { ProjectStatePage } from "../features/projects/project-state.js";
 import { WelcomePage } from "../features/projects/welcome-page.js";
 import { RecordPage } from "../features/record/record-page.js";
+import { ResourcesPage } from "../features/resources/resources-page.js";
 import { ConnectServerProvider } from "../features/servers/connect-server.js";
 import { ServerMocksPage } from "../features/servers/server-mocks-page.js";
 import { ServerPage } from "../features/servers/server-page.js";
@@ -34,6 +35,8 @@ function ProjectScreen({ screen }: { screen: Screen }) {
       return <ProjectPage />;
     case "mocks":
       return <MocksPage />;
+    case "resources":
+      return <ResourcesPage />;
     case "mock":
       return <MockPage key={screen.draft} id={screen.draft} />;
     case "import":

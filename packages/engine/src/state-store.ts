@@ -8,17 +8,24 @@ import {
 import type { StateStoreFile } from "@mockvia/schema/project-folder";
 import { EngineError } from "./engine-error.js";
 
+const noChange = () => {};
+
 export class StateStore {
   readonly name: string;
   readonly rules: StateRules;
-  readonly #seed: readonly StateItem[];
+  readonly #changed: () => void;
+  #seed: readonly StateItem[];
   #items = new Map<string, StateItem>();
 
-  constructor({ name, key, limit, seed }: StateStoreFile) {
+  constructor(
+    { name, key, limit, seed }: StateStoreFile,
+    changed: () => void = noChange,
+  ) {
     this.name = name;
     this.rules = { key, limit };
     this.#seed = seed;
-    this.reset();
+    this.#fill(seed);
+    this.#changed = changed;
   }
 
   get count(): number {
@@ -53,6 +60,11 @@ export class StateStore {
 
   reset(): void {
     this.#fill(this.#seed);
+    this.#changed();
+  }
+
+  startFrom(seed: readonly StateItem[]): void {
+    this.#seed = seed;
   }
 
   replace(items: unknown): void {
@@ -64,6 +76,7 @@ export class StateStore {
       );
     }
     this.#fill(structuredClone(items as StateItem[]));
+    this.#changed();
   }
 
   add(item: unknown, newKey: () => string): string {
@@ -95,6 +108,7 @@ export class StateStore {
       );
     }
     this.#items.set(id, given === undefined ? { ...item, [key]: id } : item);
+    this.#changed();
     return id;
   }
 
@@ -107,17 +121,31 @@ export class StateStore {
     }
     const item = this.#items.get(id);
     if (!item) return false;
-    const { key } = this.rules;
-    this.#items.set(id, { ...item, ...changes, [key]: item[key] });
+    this.#put(id, { ...item, ...changes });
+    return true;
+  }
+
+  exchange(id: string, item: StateItem): boolean {
+    if (!this.#items.has(id)) return false;
+    this.#put(id, item);
     return true;
   }
 
   remove(id: string): boolean {
-    return this.#items.delete(id);
+    const isRemoved = this.#items.delete(id);
+    if (isRemoved) this.#changed();
+    return isRemoved;
   }
 
   clear(): void {
     this.#items.clear();
+    this.#changed();
+  }
+
+  #put(id: string, item: StateItem): void {
+    const { key } = this.rules;
+    this.#items.set(id, { ...item, [key]: this.#items.get(id)?.[key] });
+    this.#changed();
   }
 
   #fill(items: readonly StateItem[]): void {

@@ -1,5 +1,6 @@
 import { isAbsolute, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { nameOfSource, readText } from "@mockvia/importers";
 import { HostError, type ParamsOf, type SavedMock } from "@mockvia/protocol";
 import { saveVariable, variableFor } from "@mockvia/proxy";
 import {
@@ -10,14 +11,23 @@ import {
   MockviaError,
   type ProjectFile,
   presetsAfter,
+  presetsFor,
+  type ResourceData,
   type StateItem,
+  sampleResourceData,
   withPresets,
+  withRoutes,
+  writtenMocks,
 } from "@mockvia/schema";
 import {
   deleteMock,
+  deleteResource,
   deleteSeed,
   type LoadedProject,
   projectFileName,
+  putResource,
+  readResourceText,
+  resourcesFolderName,
   saveMock,
   saveProject,
   saveSeed,
@@ -26,17 +36,53 @@ import {
 
 type Proxy = NonNullable<ProjectFile["proxy"]>;
 
-async function followMock(
-  { folder, project }: LoadedProject,
-  previousId: string,
-  mock: MockFile | undefined,
-): Promise<string[]> {
-  const after = presetsAfter(project.presets ?? {}, previousId, mock);
-  await saveProject(folder, withPresets(project, after.presets));
-  return after.changed;
+export function mocksWith(
+  loaded: LoadedProject,
+  previousId: string | undefined,
+  mock?: MockFile,
+): MockFile[] {
+  const position = ({ order = 0 }: MockFile) => order;
+  const others = writtenMocks(loaded).filter(({ id }) => id !== previousId);
+  const written = [...others, ...(mock ? [mock] : [])].sort(
+    (left, right) =>
+      position(left) - position(right) || (left.id < right.id ? -1 : 1),
+  );
+  return withRoutes(loaded.resources, written).mocks;
 }
 
-function checkStore({ stores }: LoadedProject, { id, state }: MockFile): void {
+async function followMock(
+  loaded: LoadedProject,
+  previousId: string | undefined,
+  mock: MockFile | undefined,
+): Promise<string[]> {
+  const { folder, project } = loaded;
+  const { presets = {} } = project;
+  const moved =
+    previousId === undefined || mock === undefined
+      ? { presets, changed: [] }
+      : presetsAfter(presets, previousId, mock);
+  const after = presetsFor(moved.presets, mocksWith(loaded, previousId, mock));
+  const changed = [...new Set([...moved.changed, ...after.changed])];
+  if (previousId !== undefined || changed.length > 0) {
+    await saveProject(folder, withPresets(project, after.presets));
+  }
+  return changed;
+}
+
+export function checkNames(
+  { stores, resources }: LoadedProject,
+  { id, state, responses }: MockFile,
+): void {
+  const known = resources.map(({ name }) => name);
+  for (const { resource } of Object.values(responses)) {
+    if (resource === undefined || known.includes(resource)) continue;
+    throw new MockviaError([
+      {
+        file: `${id}.yaml`,
+        message: `ไม่มี resource "${resource}"${didYouMean(resource, known)} ให้สร้างไฟล์ ${resourcesFolderName}/${resource}.json หรือแก้ชื่อ`,
+      },
+    ]);
+  }
   const names = stores.map(({ name }) => name);
   if (state === undefined || names.includes(state)) return;
   throw new MockviaError([
@@ -59,16 +105,22 @@ export async function editMock(
   if (mock.id !== base?.id && find(mock.id)) {
     throw new HostError("refused", `มี mock "${mock.id}" แล้ว ใช้ชื่ออื่น`);
   }
-  checkStore(loaded, mock);
+  checkNames(loaded, mock);
   await saveMock(folder, mock, base?.id);
-  const changedPresets = base ? await followMock(loaded, base.id, mock) : [];
-  return { changedPresets };
+  return { changedPresets: await followMock(loaded, base?.id, mock) };
 }
 
 export async function removeMock(
   loaded: LoadedProject,
   id: string,
 ): Promise<SavedMock> {
+  const owner = loaded.generated.find(({ mock }) => mock.id === id)?.resource;
+  if (owner !== undefined) {
+    throw new HostError(
+      "refused",
+      `ลบ mock นี้ไม่ได้ เพราะสร้างจาก resource "${owner}" ให้ลบ resource แทน`,
+    );
+  }
   await deleteMock(loaded.folder, id);
   return { changedPresets: await followMock(loaded, id, undefined) };
 }
@@ -248,4 +300,61 @@ export async function removeStore(
     await saveProject(folder, { ...rest, ...left });
   }
   await deleteSeed(folder, name);
+}
+
+export async function createResource(
+  loaded: LoadedProject,
+  { name, prefix, from }: Omit<ParamsOf<"resource.create">, "path">,
+): Promise<void> {
+  if (loaded.resources.some((resource) => resource.name === name)) {
+    throw new HostError("refused", `มี resource "${name}" แล้ว ใช้ชื่ออื่น`);
+  }
+  const seed: ResourceData =
+    from === null
+      ? sampleResourceData
+      : readResourceText(nameOfSource(from), await readText(from));
+  await putResource(loaded, { name, seed, ...(prefix && { prefix }) });
+}
+
+function resourceOf({ resources }: LoadedProject, name: string) {
+  const resource = resources.find((other) => other.name === name);
+  if (!resource) throw new HostError("refused", `ไม่มี resource "${name}"`);
+  return resource;
+}
+
+export async function editResource(
+  loaded: LoadedProject,
+  { name, changes }: Omit<ParamsOf<"resource.update">, "path">,
+): Promise<SavedMock> {
+  const { prefix, ...others } = changes;
+  const { prefix: current, ...resource } = resourceOf(loaded, name);
+  const wanted = prefix === undefined ? current : prefix;
+  const next = { ...resource, ...others, ...(wanted && { prefix: wanted }) };
+  return { changedPresets: await putResource(loaded, next) };
+}
+
+export async function saveResourceSeed(
+  loaded: LoadedProject,
+  name: string,
+  seed: ResourceData,
+): Promise<void> {
+  await putResource(loaded, { ...resourceOf(loaded, name), seed });
+}
+
+export async function removeResource(
+  loaded: LoadedProject,
+  name: string,
+): Promise<SavedMock> {
+  const users = writtenMocks(loaded)
+    .filter(({ responses }) =>
+      Object.values(responses).some(({ resource }) => resource === name),
+    )
+    .map(({ id }) => id);
+  if (users.length > 0) {
+    throw new HostError(
+      "refused",
+      `ลบ resource "${name}" ไม่ได้ เพราะ mock เหล่านี้ใช้อยู่: ${users.join(", ")}`,
+    );
+  }
+  return { changedPresets: await deleteResource(loaded, name) };
 }

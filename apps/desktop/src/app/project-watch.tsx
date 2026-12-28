@@ -80,6 +80,7 @@ export function ProjectWatch() {
         }
         if (type === "stateChanged") {
           void refresh(JSON.stringify([path, "mock.test"]));
+          void refresh(JSON.stringify([path, "state.counts"]));
         }
       }),
     [onEvent, queries, refresh],
