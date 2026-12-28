@@ -2,9 +2,10 @@ import type { MockFile } from "@mockvia/schema";
 import { Send } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCall, useProjectQuery } from "../../app/engine.js";
+import { useCall } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { useLanguage } from "../../app/language.js";
+import { useLog } from "../../app/log.js";
 import { useProject, useReadOnly } from "../../app/project.js";
 import { Button } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
@@ -97,7 +98,7 @@ export function SendCard({ mock }: { mock: MockFile }) {
   const { path } = useProject();
   const language = useLanguage();
   const [chosen, setChosen] = useState(everyOne);
-  const { data: entries = [] } = useProjectQuery("log.read", { path });
+  const { data: entries = [] } = useLog(path);
   const open = entries.filter(
     (entry) => entry.mock === mock.id && isOpenSocket(entry),
   );

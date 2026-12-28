@@ -1,7 +1,7 @@
 import type { LogEntry } from "@mockvia/engine";
 import type { SocketMessage } from "@mockvia/schema";
 import { expect, test } from "vitest";
-import { withLogEvent } from "../src/app/project-watch.js";
+import { withLogEvent } from "../src/app/log.js";
 import {
   matcherOfMessage,
   mockOf,
