@@ -23,7 +23,7 @@ Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่�
 - ดูทุก request ที่เข้ามา และเปลี่ยนเป็น mock หรือ matcher ได้
 - แก้รายการที่ mock จำไว้ระหว่าง request
 - ส่งต่อ request ที่ไม่มี mock ไป API จริง และอัดคำตอบเป็น mock
-- นำเข้า mock จาก OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1
+- นำเข้า mock จาก OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือไฟล์ HAR จาก DevTools
 - เปลี่ยนไฟล์ `db.json` เป็น API ที่เพิ่ม แก้ ลบ กรอง และแบ่งหน้าได้ แบบ json-server
 - ใส่ชื่อ ที่อยู่ และรายการที่ดูเหมือนของจริงใน response ทั้งภาษาไทยและอังกฤษ และได้ค่าเดิมทุกครั้งที่ run ได้
 - หา mock ที่ไม่ตรงกับ OpenAPI หรือ API จริงแล้ว และแก้จากตรงนั้น

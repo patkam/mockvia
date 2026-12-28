@@ -12,12 +12,7 @@ import { Card, Notice } from "../../components/ui/card.js";
 import { Dialog } from "../../components/ui/dialog.js";
 import { Field } from "../../components/ui/field.js";
 import { Input, SavedInput } from "../../components/ui/input.js";
-
-const pathsIn = (text: string) =>
-  text
-    .split(",")
-    .map((path) => path.trim())
-    .filter(Boolean);
+import { pathsIn } from "../../model/paths.js";
 
 function AddHeaderDialog({ onClose }: { onClose(): void }) {
   const { t } = useTranslation(["record", "common"]);

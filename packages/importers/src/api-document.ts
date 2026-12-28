@@ -141,11 +141,11 @@ function placeOf(path: readonly (string | number)[]): string {
 
 export function readDocument(source: OpenedSource): ApiDocument {
   const { kind, content, brokenRefs, location } = source;
-  if (kind === "postman") {
+  if (kind === "postman" || kind === "har") {
     throw new MockviaError([
       {
         file: location,
-        message: "ไฟล์นี้เป็น Postman Collection ให้ใช้ไฟล์ OpenAPI หรือ Swagger",
+        message: `ไฟล์นี้เป็น ${kind === "har" ? "HAR" : "Postman Collection"} ให้ใช้ไฟล์ OpenAPI หรือ Swagger`,
       },
     ]);
   }

@@ -1,8 +1,8 @@
 {
   "title": "Import mocks",
   "source": "File or URL",
-  "sourceHelp": "Works with OpenAPI 3, Swagger 2.0 and Postman Collection v2.1",
-  "pickTitle": "Choose an OpenAPI file or a Postman Collection",
+  "sourceHelp": "Works with OpenAPI 3, Swagger 2.0, Postman Collection v2.1 and HAR from DevTools or Probevia",
+  "pickTitle": "Choose an OpenAPI, Postman or HAR file",
   "pick": "Choose a file",
   "read": "Read the file",
   "reading": "Reading the file",
@@ -10,7 +10,8 @@
   "kinds": {
     "openapi": "OpenAPI 3",
     "swagger": "Swagger 2.0",
-    "postman": "Postman Collection"
+    "postman": "Postman Collection",
+    "har": "HAR"
   },
   "found_one": "{{count}} endpoint found",
   "found_other": "{{count}} endpoints found",
@@ -18,6 +19,12 @@
   "basePath": "Start every URL with {{path}}",
   "existing_one": "{{count}} endpoint is already here",
   "existing_other": "{{count}} endpoints are already here",
+  "hosts": "Import only these hosts",
+  "paths": "Import only these paths",
+  "pathsHelp": "Such as /api, separated by commas. Leave empty to import every path.",
+  "mergeIds": "Join paths that differ only by id: {{urls}}. Every id then gets the latest answer.",
+  "pageFiles_one": "{{count}} request for a page file was left out, such as HTML, CSS or an image",
+  "pageFiles_other": "{{count}} requests for page files were left out, such as HTML, CSS and images",
   "existingAction": "Endpoints that are already here",
   "skip": "Skip",
   "overwrite": "Overwrite",

@@ -1,4 +1,4 @@
-import type { MethodResults } from "@mockvia/protocol";
+import type { MethodResults, ParamsOf } from "@mockvia/protocol";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCall } from "../../app/engine.js";
@@ -10,18 +10,26 @@ import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
 import { Field } from "../../components/ui/field.js";
-import { Input } from "../../components/ui/input.js";
+import { Input, SavedInput } from "../../components/ui/input.js";
 import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { Cell, Table } from "../../components/ui/table.js";
 import { Tick } from "../../components/ui/tick.js";
+import { pathsIn } from "../../model/paths.js";
 
 type Preview = MethodResults["import.read"];
+type HarChoices = NonNullable<ParamsOf<"import.read">["har"]>;
 type ImportedMock = Preview["mocks"][number];
+
+interface Choices {
+  usesBasePath?: boolean;
+  har?: HarChoices;
+}
 
 interface Opened {
   location: string;
+  choices: Choices;
   preview: Preview;
 }
 
@@ -91,7 +99,9 @@ function Summary({ result }: { result: Result }) {
     ({ mock, notes }) => chosen.has(mock.id) && notes.length > 0,
   );
   const canUse =
-    preview.kind !== "postman" && project.openapi !== location && !isSource;
+    ["openapi", "swagger"].includes(preview.kind) &&
+    project.openapi !== location &&
+    !isSource;
   return (
     <>
       <Notice tone="passed" title={t("done")}>
@@ -139,6 +149,65 @@ function Summary({ result }: { result: Result }) {
       )}
       <Problems problems={preview.problems} />
     </>
+  );
+}
+
+function HarFilters({
+  summary: { hosts, pageFiles, mergeable, mergesIds },
+  paths,
+  onChange,
+}: {
+  summary: NonNullable<Preview["har"]>;
+  paths: readonly string[];
+  onChange(changes: HarChoices): Promise<boolean>;
+}) {
+  const { t } = useTranslation("import");
+  const wanted = hosts.filter(({ isChosen }) => isChosen);
+  return (
+    <Card className="flex flex-col gap-3 p-3.5">
+      {hosts.length > 1 && (
+        <Field label={t("hosts")}>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {hosts.map(({ name, count, isChosen }) => (
+              <Tick
+                key={name}
+                label={`${name} (${count})`}
+                checked={isChosen}
+                onChange={(isAdded) => {
+                  const names = wanted.map((host) => host.name);
+                  onChange({
+                    hosts: isAdded
+                      ? [...names, name]
+                      : names.filter((other) => other !== name),
+                  });
+                }}
+              />
+            ))}
+          </div>
+        </Field>
+      )}
+      <Field label={t("paths")} help={t("pathsHelp")}>
+        <SavedInput
+          aria-label={t("paths")}
+          className="max-w-[320px] font-mono"
+          placeholder="/api"
+          value={paths.join(", ")}
+          onSave={(text) => onChange({ paths: pathsIn(text) })}
+        />
+      </Field>
+      {mergeable.length > 0 && (
+        <Tick
+          label={t("mergeIds", { urls: mergeable.join(", ") })}
+          checked={mergesIds}
+          onChange={(merges) => onChange({ mergesIds: merges })}
+        />
+      )}
+      {pageFiles > 0 && (
+        <span className="text-muted text-xs">
+          {t("pageFiles", { count: pageFiles })}
+        </span>
+      )}
+    </Card>
   );
 }
 
@@ -216,23 +285,26 @@ export function ImportPage() {
   const [result, setResult] = useState<Result>();
   const [working, setWorking] = useState<"reading" | "importing">();
 
-  const read = async (location: string, usesBasePath?: boolean) => {
+  const read = async (location: string, choices: Choices = {}) => {
     setWorking("reading");
+    let isRead = true;
     setFailure(undefined);
     setResult(undefined);
     try {
       const preview = await call("import.read", {
         path,
         location,
-        usesBasePath,
+        ...choices,
       });
-      setOpened({ location, preview });
+      setOpened({ location, choices, preview });
       setChosen(new Set(idsOf(preview.mocks.filter(isNew))));
     } catch (error) {
       setOpened(undefined);
       setFailure({ error });
+      isRead = false;
     }
     setWorking(undefined);
+    return isRead;
   };
   const pick = async () => {
     const file = await pickFile(t("pickTitle"));
@@ -240,14 +312,14 @@ export function ImportPage() {
     setSource(file);
     await read(file);
   };
-  const save = async ({ preview, location }: Opened) => {
+  const save = async (read: Opened) => {
     setWorking("importing");
     await attempt(async () => {
-      const mocks = preview.mocks
+      const mocks = read.preview.mocks
         .map(({ mock }) => mock)
         .filter((mock) => chosen.has(mock.id));
       const saved = await call("import.save", { path, mocks });
-      setResult({ saved, opened: { preview, location }, chosen });
+      setResult({ saved, opened: read, chosen });
       setOpened(undefined);
     });
     setWorking(undefined);
@@ -334,7 +406,19 @@ export function ImportPage() {
             <Tick
               label={t("basePath", { path: basePath })}
               checked={opened.preview.usesBasePath}
-              onChange={(usesBase) => read(opened.location, usesBase)}
+              onChange={(usesBasePath) =>
+                read(opened.location, { usesBasePath })
+              }
+            />
+          )}
+          {opened.preview.har && (
+            <HarFilters
+              summary={opened.preview.har}
+              paths={opened.choices.har?.paths ?? []}
+              onChange={(changes) => {
+                const har = { ...opened.choices.har, ...changes };
+                return read(opened.location, { har });
+              }}
             />
           )}
           {existing.length > 0 && (

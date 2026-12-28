@@ -5,6 +5,8 @@ import {
   fieldPathProblem,
   fieldsFromJson,
   freeId,
+  hiddenValue,
+  isPasswordName,
   isSecretName,
   type Matcher,
   type MockFile,
@@ -40,7 +42,10 @@ export interface Proposal {
 export interface ProposalChoices {
   merge: readonly string[];
   keepSecrets: readonly string[];
+  matchPasswords?: boolean;
 }
+
+type IsHidden = (name: string, value?: ConditionValue) => boolean;
 
 interface Group {
   key: string;
@@ -55,6 +60,7 @@ export type MatcherConditions = Pick<Matcher, "query" | "body">;
 interface Conditions {
   query: Record<string, ConditionValue>;
   fields: Record<string, ConditionValue>;
+  sent: Record<string, string>;
   body: unknown;
 }
 
@@ -191,18 +197,26 @@ function readRequestBody({ requestType, requestBody }: Exchange): unknown {
   }
 }
 
+const hiddenNames = (hide: boolean): IsHidden =>
+  hide ? isSecretName : () => false;
+
+const maskedValues: readonly unknown[] = [hiddenValue, "••••"];
+const isPlainSecret: IsHidden = (name, value) =>
+  maskedValues.includes(value) || (isSecretName(name) && !isPasswordName(name));
+
 function withoutSecrets(
   values: Record<string, ConditionValue>,
-  hide: boolean,
+  isHidden: IsHidden,
 ): Record<string, ConditionValue> {
   return Object.fromEntries(
     Object.entries(values).filter(
-      ([name]) => !hide || !name.split(/[.[\]]+/).some(isSecretName),
+      ([name, value]) =>
+        !name.split(/[.[\]]+/).some((part) => isHidden(part, value)),
     ),
   );
 }
 
-function conditionsOf(exchange: Exchange, hide: boolean): Conditions {
+function conditionsOf(exchange: Exchange, isHidden: IsHidden): Conditions {
   const body = readRequestBody(exchange);
   const fields =
     body !== null && typeof body === "object"
@@ -211,17 +225,22 @@ function conditionsOf(exchange: Exchange, hide: boolean): Conditions {
   const usable = Object.fromEntries(
     Object.entries(fields).filter(([name]) => !fieldPathProblem(name)),
   );
+  const sent = firstValues(exchange.search);
   return {
-    query: withoutSecrets(firstValues(exchange.search), hide),
-    fields: withoutSecrets(usable, hide),
+    query: withoutSecrets(sent, isHidden),
+    fields: withoutSecrets(usable, isHidden),
+    sent,
     body,
   };
 }
 
-function variantsOf(exchanges: readonly Exchange[], hide: boolean): Variant[] {
+function variantsOf(
+  exchanges: readonly Exchange[],
+  isHidden: IsHidden,
+): Variant[] {
   const variants = new Map<string, Variant>();
   for (const exchange of exchanges) {
-    const conditions = conditionsOf(exchange, hide);
+    const conditions = conditionsOf(exchange, isHidden);
     const { query, fields } = conditions;
     const key = JSON.stringify(
       [query, fields].map((values) => Object.entries(values).sort()),
@@ -272,8 +291,12 @@ function matcherConditions(
     all.map(({ fields }) => fields),
     onlyDifferent,
   );
-  return all.map(({ query, fields, body }) => {
-    const wantedQuery = pick(queryNames, query, () => true);
+  return all.map(({ query, fields, sent, body }) => {
+    const wantedQuery = pick(
+      queryNames,
+      query,
+      (name) => !Object.hasOwn(sent, name),
+    );
     const wantedFields = pick(
       fieldNames,
       fields,
@@ -292,7 +315,7 @@ export function distinguish(
   exchanges: readonly Exchange[],
   hide: boolean,
 ): { conditions: MatcherConditions; exchanges: Exchange[] }[] {
-  const variants = variantsOf(exchanges, hide);
+  const variants = variantsOf(exchanges, hiddenNames(hide));
   const conditions = matcherConditions(variants, true);
   return variants.map(({ exchanges: same }, index) => ({
     conditions: conditions[index] as MatcherConditions,
@@ -312,10 +335,27 @@ export function responseId(status: number, taken: readonly string[]): string {
   return freeId(slug(STATUS_CODES[status] ?? `status-${status}`), taken);
 }
 
+function isMixed({ exchanges }: Variant): boolean {
+  return exchanges.some(
+    ({ status, body }) =>
+      status !== exchanges[0]?.status || body !== exchanges[0]?.body,
+  );
+}
+
+function variantsWithPasswords(exchanges: readonly Exchange[]): Variant[] {
+  const variants = variantsOf(
+    exchanges,
+    (name, value) => isPlainSecret(name, value) || isPasswordName(name),
+  );
+  return variants.some(isMixed)
+    ? variantsOf(exchanges, isPlainSecret)
+    : variants;
+}
+
 function buildMock(
   group: Group,
   takenIds: readonly string[],
-  hide: boolean,
+  { hide, matchPasswords }: { hide: boolean; matchPasswords: boolean },
 ): RecordedMock {
   const { key, url, isMerged, existing, exchanges } = group;
   const [{ method } = { method: "GET" as const }] = exchanges;
@@ -336,7 +376,10 @@ function buildMock(
     return id;
   };
 
-  const variants = variantsOf(exchanges, hide);
+  const variants =
+    hide && matchPasswords
+      ? variantsWithPasswords(exchanges)
+      : variantsOf(exchanges, hiddenNames(hide));
   const wired = variants.map((variant) => {
     const byStatus = new Map(
       variant.exchanges.map((exchange) => [exchange.status, exchange]),
@@ -394,12 +437,15 @@ function buildMock(
 export function proposeMocks(
   exchanges: readonly Exchange[],
   mocks: readonly MockFile[],
-  { merge, keepSecrets }: ProposalChoices,
+  { merge, keepSecrets, matchPasswords = false }: ProposalChoices,
 ): Proposal & { exchangesOf: ReadonlyMap<string, Exchange[]> } {
   const { groups, suggestions } = groupExchanges(exchanges, mocks, merge);
   const takenIds = mocks.map(({ id }) => id);
   const recorded = groups.map((group) => {
-    const built = buildMock(group, takenIds, !keepSecrets.includes(group.key));
+    const built = buildMock(group, takenIds, {
+      hide: !keepSecrets.includes(group.key),
+      matchPasswords,
+    });
     takenIds.push(built.mock.id);
     return built;
   });

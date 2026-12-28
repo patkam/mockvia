@@ -159,6 +159,13 @@ export const methodParams = {
     path,
     location: nonEmptyString,
     usesBasePath: z.boolean().optional(),
+    har: z
+      .strictObject({
+        hosts: z.array(z.string()).optional(),
+        paths: z.array(z.string()).optional(),
+        mergesIds: z.boolean().optional(),
+      })
+      .optional(),
   }),
   "import.save": z.strictObject({ path, mocks: z.array(editedMock).min(1) }),
   "drift.read": z.strictObject({ path }),

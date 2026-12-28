@@ -2,12 +2,12 @@
 
 **English** · [ไทย](../th/import.md)
 
-If your team has an OpenAPI file or a Postman collection, Mockvia can make the mocks from it, and later tell you which ones no longer match.
+If your team has an OpenAPI file, a Postman collection or a HAR file, Mockvia can make the mocks from it, and later tell you which ones no longer match.
 
 ## Import
 
 1. Open **Mocks** and choose **Import a file**.
-2. Choose a file, or paste a URL. It reads OpenAPI 3.0 and 3.1, Swagger 2.0, and Postman Collection v2.1.
+2. Choose a file, or paste a URL. It reads OpenAPI 3.0 and 3.1, Swagger 2.0, Postman Collection v2.1, and HAR.
 3. Pick the endpoints you want and import them.
 
 Endpoints you already have are skipped unless you choose **Overwrite**, which replaces all of their responses and matchers. Bodies come from the examples in the file, or are made from the schema when there are none. The page lists anything that could not be imported.
@@ -17,6 +17,23 @@ From the command line, look first and then import:
 ```sh
 mockvia import openapi.yaml --dry-run
 mockvia import openapi.yaml
+```
+
+## Import a HAR file
+
+A HAR file holds the requests that a page really sent, with their answers. Save one from the **Network** tab of DevTools (**Export HAR**, with content), or with **Save HAR** on a test result in Probevia, then import it as above.
+
+- Requests with the same method and path become one mock. Different answers become separate responses, with matchers from the query and body that differ.
+- Page files such as HTML, CSS and images are left out.
+- Choose the hosts to import, or enter paths such as `/api`. You can also join paths that differ only by id, such as `/orders/101` and `/orders/102`. Every id then gets the latest answer.
+- `Authorization`, `Cookie` and `Set-Cookie` headers are never saved, and secrets such as tokens in the answers are replaced with `***`.
+
+**Check passwords before you commit.** When only the password tells two answers apart, as on a login page, the matchers need its value, so it is saved in the mock file. The page says which mocks do this. Change the value if it is a real password.
+
+HAR files from Probevia already have passwords masked, so both logins look the same. Both responses are imported, but you add the matchers yourself. The same happens whenever one request got different answers: the page names the response that no matcher leads to. If the status is the same too, only the latest answer is kept.
+
+```sh
+mockvia import shop.har --host api.example.com --path /api --dry-run
 ```
 
 ## Find outdated mocks

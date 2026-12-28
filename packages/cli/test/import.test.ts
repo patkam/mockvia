@@ -1,5 +1,6 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { startProject } from "@mockvia/engine";
 import { expect, it } from "vitest";
 import { cliIn, shopCopy } from "./open-cli.js";
 
@@ -75,5 +76,73 @@ it("fails when the file has nothing to import", async () => {
   expect(await mockvia("import", "none.json")).toMatchObject({
     code: 2,
     errors: expect.stringContaining("none.json"),
+  });
+});
+
+it("imports a HAR file and answers as the real API did", async () => {
+  const { mockvia, folder } = await openImport();
+  const sent = (url: string, password?: string) => ({
+    request: {
+      method: password ? "POST" : "GET",
+      url,
+      headers: [],
+      ...(password && {
+        postData: {
+          mimeType: "application/json",
+          text: JSON.stringify({ user: "ann", password }),
+        },
+      }),
+    },
+    response: {
+      status: password === "bad" ? 401 : 200,
+      headers: [{ name: "Content-Type", value: "application/json" }],
+      content: { size: 2, mimeType: "application/json", text: "{}" },
+    },
+  });
+  const har = {
+    log: {
+      entries: [
+        sent("https://a.test/api/sign-in", "good"),
+        sent("https://a.test/api/sign-in", "bad"),
+        sent("https://a.test/api/things/1"),
+        sent("https://a.test/api/things/2"),
+        sent("https://b.test/hit"),
+        { ...sent("https://a.test/"), _resourceType: "document" },
+      ],
+    },
+  };
+  await writeFile(join(folder, "shop.har"), JSON.stringify(har));
+  const seen = await mockvia("import", "shop.har", "--dry-run");
+  expect(seen.out).toContain("a.test (4), b.test (1)");
+  expect(seen.out).toContain("ข้าม 1 request");
+  expect(seen.out).toContain("--merge-ids ได้: GET /api/things/:id");
+
+  const { code, out } = await mockvia(
+    ...["import", "shop.har", "--host", "a.test", "--path", "/api"],
+    "--merge-ids",
+  );
+  expect(code).toBe(0);
+  expect(out).toContain("สร้าง 2 mock, 3 response, 2 matcher");
+  const server = await startProject(folder, {
+    settings: { port: 0 },
+    isWatched: false,
+  });
+  const answer = async (password: string) => {
+    const { status } = await fetch(`${server.url}/api/sign-in`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user: "ann", password }),
+    });
+    return status;
+  };
+  expect([await answer("good"), await answer("bad")]).toEqual([200, 401]);
+  await server.close();
+});
+
+it("refuses the HAR options for other files", async () => {
+  const { mockvia } = await openImport();
+  expect(await mockvia("import", "api.json", "--host", "a")).toMatchObject({
+    code: 2,
+    errors: expect.stringContaining("HAR"),
   });
 });

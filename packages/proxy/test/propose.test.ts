@@ -421,3 +421,45 @@ test("the recorder says when it changes and stops when it is full", async () => 
   recorder.start();
   expect(changes).toBe(3);
 });
+
+test("passwords become conditions only when asked and when nothing else tells the answers apart", async () => {
+  const signIn = (sent: object, status: number): Sample => ({
+    method: "POST",
+    url: "/login",
+    sent,
+    status,
+    body: {},
+  });
+  const { exchanges } = await record(
+    signIn({ user: "ann", password: "1234", token: "a" }, 200),
+    signIn({ user: "ann", password: "12345", token: "b" }, 401),
+  );
+  const matchersOf = (matchPasswords?: boolean) =>
+    proposeMocks(exchanges, [], {
+      merge: [],
+      keepSecrets: [],
+      ...(matchPasswords !== undefined && { matchPasswords }),
+    }).mocks[0]?.mock.matchers;
+  expect(matchersOf()).toBeUndefined();
+  expect(matchersOf(true)).toEqual([
+    { id: "matcher-1", body: { fields: { password: "1234" } }, response: "ok" },
+    {
+      id: "matcher-2",
+      body: { fields: { password: "12345" } },
+      response: "unauthorized",
+    },
+  ]);
+  const different = await record(
+    signIn({ user: "ann", password: "1234" }, 200),
+    signIn({ user: "bob", password: "••••" }, 401),
+  );
+  const [only] = proposeMocks(different.exchanges, [], {
+    merge: [],
+    keepSecrets: [],
+    matchPasswords: true,
+  }).mocks;
+  expect(only?.mock.matchers).toMatchObject([
+    { body: { fields: { user: "ann" } } },
+    { body: { fields: { user: "bob" } } },
+  ]);
+});

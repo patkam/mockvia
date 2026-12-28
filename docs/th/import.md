@@ -2,12 +2,12 @@
 
 [English](../en/import.md) · **ไทย**
 
-ถ้าทีมมีไฟล์ OpenAPI หรือ Postman Collection อยู่แล้ว Mockvia สร้าง mock จากไฟล์นั้นได้ และบอกได้ภายหลังว่า mock ไหนไม่ตรงแล้ว
+ถ้าทีมมีไฟล์ OpenAPI, Postman Collection หรือ HAR อยู่แล้ว Mockvia สร้าง mock จากไฟล์นั้นได้ และบอกได้ภายหลังว่า mock ไหนไม่ตรงแล้ว
 
 ## นำเข้า
 
 1. เปิด **Mock ทั้งหมด** แล้วกด **นำเข้าจากไฟล์**
-2. เลือกไฟล์หรือวาง URL อ่านได้ทั้ง OpenAPI 3.0 และ 3.1, Swagger 2.0 และ Postman Collection v2.1
+2. เลือกไฟล์หรือวาง URL อ่านได้ทั้ง OpenAPI 3.0 และ 3.1, Swagger 2.0, Postman Collection v2.1 และ HAR
 3. เลือก endpoint ที่ต้องการแล้วกดนำเข้า
 
 endpoint ที่มีอยู่แล้วจะถูกข้าม ถ้าเลือก **เขียนทับ** จะแทน response และ matcher ทั้งหมดของ endpoint นั้น body มาจากตัวอย่างในไฟล์ ถ้าไม่มีจะสร้างจาก schema ส่วนที่นำเข้าไม่ได้จะแสดงในหน้านั้น
@@ -17,6 +17,23 @@ endpoint ที่มีอยู่แล้วจะถูกข้าม ถ�
 ```sh
 mockvia import openapi.yaml --dry-run
 mockvia import openapi.yaml
+```
+
+## นำเข้าไฟล์ HAR
+
+ไฟล์ HAR เก็บ request ที่หน้าเว็บส่งจริงพร้อมคำตอบ บันทึกได้จากแท็บ **Network** ใน DevTools (**Export HAR** แบบมีเนื้อหา) หรือกด **Save HAR** ในผล test ของ Probevia แล้วนำเข้าตามขั้นตอนข้างบน
+
+- request ที่ method และ path เดียวกันรวมเป็น mock เดียว คำตอบที่ต่างกันเป็น response แยก พร้อม matcher จาก query และ body ที่ต่างกัน
+- ไฟล์ของหน้าเว็บ เช่น HTML, CSS และรูป ถูกข้าม
+- เลือก host ที่จะนำเข้า หรือใส่ path เช่น `/api` ได้ และรวม path ที่ต่างกันแค่ id เช่น `/orders/101` กับ `/orders/102` ได้ รวมแล้วทุก id จะได้คำตอบล่าสุดแบบเดียวกัน
+- header `Authorization`, `Cookie` และ `Set-Cookie` ไม่ถูกบันทึก และค่าลับในคำตอบ เช่น token ถูกแทนด้วย `***`
+
+**ตรวจรหัสผ่านก่อนใส่ git** ถ้ามีแค่รหัสผ่านที่แยกสองคำตอบออกจากกัน เช่นหน้า login matcher ต้องใช้ค่านั้น จึงถูกบันทึกในไฟล์ mock หน้านำเข้าจะบอกว่า mock ไหนเป็นแบบนี้ ถ้าเป็นรหัสจริงให้แก้ค่าก่อน
+
+HAR จาก Probevia ปิดบังรหัสผ่านไว้แล้ว login สองแบบจึงดูเหมือนกัน ได้ response ครบทั้งสองแต่ต้องเพิ่ม matcher เอง กรณีอื่นที่ request เดียวกันได้คำตอบต่างกันก็เช่นกัน หน้านำเข้าจะบอกชื่อ response ที่ยังไม่มี matcher ไปหา ถ้า status เหมือนกันด้วยจะเก็บเฉพาะคำตอบล่าสุด
+
+```sh
+mockvia import shop.har --host api.example.com --path /api --dry-run
 ```
 
 ## หา mock ที่เก่าแล้ว
