@@ -228,11 +228,17 @@ it("explains what it cannot import", async () => {
     { url: "/huge", type: "text/plain", body: "x".repeat(2 ** 21 + 1) },
     { url: "/text", content: base64([123, 125]) },
     { url: "/lost", content: { size: 5 } },
+    { url: "/unread", content: { size: -1 } },
+    { url: "/moved", status: 302, content: { size: -1 } },
+    { url: "/empty", status: 204, content: { size: -1 } },
   ]);
   expect(mocks.map(({ mock, notes }) => [mock.url, notes.length])).toEqual([
     ["/cached", 0],
     ["/text", 0],
     ["/lost", 1],
+    ["/unread", 1],
+    ["/moved", 0],
+    ["/empty", 0],
   ]);
   expect(problems.map(({ place }) => place)).toEqual([
     "GET /live",

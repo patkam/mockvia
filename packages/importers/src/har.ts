@@ -48,6 +48,9 @@ type ReadEntry = { exchange: Exchange; lacksBody: boolean } | string;
 const pageFileType =
   /^(text\/(html|css|javascript|x-component)|application\/(x-)?(javascript|ecmascript|font.*|wasm|manifest\+json)|(image|font|audio|video)\/.*)$/i;
 
+const mayHaveBody = (method: string, status: number) =>
+  method !== "HEAD" && status !== 204 && (status < 300 || status >= 400);
+
 const noAnswer = "request นี้ไม่ได้คำตอบ";
 const cachedAnswer =
   "browser ใช้คำตอบจาก cache ให้ปิด cache ใน DevTools แล้ว export ใหม่";
@@ -145,7 +148,10 @@ async function readRequest({
     ([name]) => name.toLowerCase() !== "content-type",
   );
   return {
-    lacksBody: content.text === undefined && Number(content.size) > 0,
+    lacksBody:
+      content.text === undefined &&
+      (Number(content.size) > 0 ||
+        (Number(content.size) < 0 && mayHaveBody(method, status))),
     exchange: {
       method: method as Method,
       path: pathname,
