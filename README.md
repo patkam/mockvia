@@ -8,7 +8,7 @@ Mockvia lets QA set up mock APIs without code: write a URL, add conditions on th
 
 ## Install
 
-Download the installer for Windows or macOS from [Releases](https://github.com/patkam/mockvia/releases). It includes everything the app needs. If the page is empty, the first version is not out yet: build from source as described under Develop. The installers are not signed, so [the install page](docs/en/install.md) shows how to open them.
+Download the installer for Windows or macOS from [Releases](https://github.com/patkam/mockvia/releases). It includes everything the app needs. The installers are not signed, so [the install page](docs/en/install.md) shows how to open them.
 
 Then follow the [quick start](docs/en/quick-start.md) to mock a login. All the pages are in [the docs](docs/en/README.md).
 
@@ -30,7 +30,7 @@ The app is in Thai and English. It runs only on your computer, with no account a
 
 ## Command line and control API
 
-`mockvia serve` runs the same server without the app, for example in CI, and other commands control it while it runs:
+Install the command with `npm install --global @mockvia/cli`. `mockvia serve` runs the same server without the app, for example in CI, and other commands control it while it runs:
 
 ```sh
 mockvia serve examples/shop-demo

@@ -1,16 +1,38 @@
 {
-  "name": "mockvia",
-  "private": true,
+  "name": "@mockvia/cli",
   "version": "0.1.0",
-  "description": "Command line for Mockvia",
+  "description": "Mock API server for QA and CI: serve, check and control Mockvia projects from the command line",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/patkam/mockvia.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/patkam/mockvia#readme",
+  "bugs": "https://github.com/patkam/mockvia/issues",
+  "keywords": [
+    "mock",
+    "mock-api",
+    "mock-server",
+    "api",
+    "testing",
+    "qa",
+    "openapi",
+    "cli"
+  ],
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
   "bin": {
     "mockvia": "./dist/main.js"
   },
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsup src/main.ts --format esm --clean",
     "typecheck": "tsc --noEmit",

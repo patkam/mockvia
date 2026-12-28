@@ -22,7 +22,7 @@ QA ต้องติดตั้งแอปได้จากไฟล์เ�
 3. กด Run workflow ของ `release` บน main ได้ draft ใน GitHub Releases พร้อมตัวติดตั้ง, CLI, `shop-demo.zip` และ checksum
 4. คนตรวจ draft แล้วกด Publish ถึงตอนนั้น GitHub จึงสร้าง tag
 
-workflow ไม่ publish เอง และไม่แก้ release ที่ publish แล้ว CLI แจกเป็นไฟล์ `.tgz` ใน release จนกว่าจะตัดสินใจขึ้น npm
+workflow ไม่ publish เอง และไม่แก้ release ที่ publish แล้ว การขึ้น npm อยู่ใน [ADR 0010](0010-npm.md)
 
 ### เอกสาร
 

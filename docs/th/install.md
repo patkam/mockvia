@@ -6,7 +6,7 @@
 
 ## ดาวน์โหลด
 
-เปิดหน้า [Releases](https://github.com/patkam/mockvia/releases) แล้วดาวน์โหลดไฟล์ที่ตรงกับเครื่อง ถ้าหน้านั้นยังว่าง แปลว่าเวอร์ชันแรกยังไม่ออก ระหว่างนี้ [build แอปจาก source](../../README.th.md#พัฒนา) ได้
+เปิดหน้า [Releases](https://github.com/patkam/mockvia/releases) แล้วดาวน์โหลดไฟล์ที่ตรงกับเครื่อง หรือ [build แอปจาก source](../../README.th.md#พัฒนา) เองก็ได้
 
 | เครื่อง                                | ไฟล์                               |
 | ------------------------------------ | --------------------------------- |
@@ -45,10 +45,10 @@
 
 ## ติดตั้งคำสั่ง mockvia
 
-คำสั่ง `mockvia` มีไว้สำหรับ dev และ CI แอปไม่ต้องใช้คำสั่งนี้ ต้องมี Node.js 22.18 ขึ้นไป ดาวน์โหลด `mockvia-<version>.tgz` จากหน้า Releases แล้วสั่ง:
+คำสั่ง `mockvia` มีไว้สำหรับ dev และ CI แอปไม่ต้องใช้คำสั่งนี้ ต้องมี Node.js 22.18 ขึ้นไป ติดตั้งจาก [npm](https://www.npmjs.com/package/@mockvia/cli):
 
 ```sh
-npm install --global ./mockvia-0.1.0.tgz
+npm install --global @mockvia/cli
 mockvia --help
 ```
 

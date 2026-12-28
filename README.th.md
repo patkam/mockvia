@@ -8,7 +8,7 @@ Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่�
 
 ## ติดตั้ง
 
-ดาวน์โหลดตัวติดตั้งของ Windows หรือ macOS จาก [Releases](https://github.com/patkam/mockvia/releases) มีทุกอย่างที่แอปต้องใช้อยู่แล้ว ถ้าหน้านั้นยังว่าง แปลว่าเวอร์ชันแรกยังไม่ออก ให้ build จาก source ตามหัวข้อพัฒนา ตัวติดตั้งยังไม่ได้ sign ดูวิธีเปิดได้ใน [หน้าติดตั้ง](docs/th/install.md)
+ดาวน์โหลดตัวติดตั้งของ Windows หรือ macOS จาก [Releases](https://github.com/patkam/mockvia/releases) มีทุกอย่างที่แอปต้องใช้อยู่แล้ว ตัวติดตั้งยังไม่ได้ sign ดูวิธีเปิดได้ใน [หน้าติดตั้ง](docs/th/install.md)
 
 จากนั้นทำตาม [เริ่มใช้](docs/th/quick-start.md) เพื่อ mock หน้า login ส่วนหน้าอื่นอยู่ใน [เอกสาร](docs/th/README.md)
 
@@ -30,7 +30,7 @@ Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่�
 
 ## Command line และ control API
 
-`mockvia serve` เปิด server ตัวเดียวกันโดยไม่ใช้แอป เช่นใน CI และคำสั่งอื่นใช้สั่ง server ระหว่างที่ทำงานอยู่:
+ติดตั้งคำสั่งด้วย `npm install --global @mockvia/cli` แล้ว `mockvia serve` จะเปิด server ตัวเดียวกันโดยไม่ใช้แอป เช่นใน CI และคำสั่งอื่นใช้สั่ง server ระหว่างที่ทำงานอยู่:
 
 ```sh
 mockvia serve examples/shop-demo
