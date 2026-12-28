@@ -1,4 +1,5 @@
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   type Diagnostic,
   MockviaError,
@@ -30,9 +31,11 @@ export type Rest<Values extends unknown[]> = Values extends [
 ]
   ? Others
   : never;
+type Outcome = { loaded: LoadedProject } | { errors: Diagnostic[] };
 export type InTurn = (reload: () => Promise<void>) => Promise<void>;
 
 const settleMs = 100;
+const missedMs = 400;
 const watched = new Set([
   projectFileName,
   routesFolderName,
@@ -90,20 +93,28 @@ export async function watchSource(
   let running = Promise.resolve();
   let closed = false;
 
-  const reload = async (): Promise<void> => {
-    if (closed) return;
+  const read = async (): Promise<Outcome> => {
     try {
-      const loaded = await load();
-      if (!closed) onLoad(loaded);
+      return { loaded: await load() };
     } catch (error) {
-      if (!closed) onFail(toDiagnostics(error, place));
+      return { errors: toDiagnostics(error, place) };
     }
+  };
+  let latest = await read();
+  const reload = async (isSure: boolean): Promise<void> => {
+    if (closed) return;
+    const outcome = await read();
+    if (closed || (!isSure && isDeepStrictEqual(outcome, latest))) return;
+    latest = outcome;
+    if ("loaded" in outcome) onLoad(outcome.loaded);
+    else onFail(outcome.errors);
+  };
+  const queue = (isSure: boolean) => {
+    running = running.then(() => inTurn(() => reload(isSure)));
   };
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      running = running.then(() => inTurn(reload));
-    }, settleMs);
+    timer = setTimeout(queue, settleMs, true);
   };
 
   const watcher = watch(folder, {
@@ -116,11 +127,13 @@ export async function watchSource(
   watcher.on("all", schedule);
   watcher.on("error", (error) => onFail(toDiagnostics(error, place)));
   await new Promise<void>((resolve) => watcher.once("ready", resolve));
+  const missed = setTimeout(queue, missedMs, false);
 
   return {
     async close() {
       closed = true;
       clearTimeout(timer);
+      clearTimeout(missed);
       await watcher.close();
       await running;
     },
