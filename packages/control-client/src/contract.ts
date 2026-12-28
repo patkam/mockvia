@@ -4,9 +4,16 @@ import type {
   CoverageReport,
   LogEntry,
   MatchResult,
+  OpenConnection,
   SessionInfo,
+  SocketMoment,
 } from "@mockvia/engine";
-import type { Diagnostic, MockFile, StateItem } from "@mockvia/schema";
+import type {
+  Diagnostic,
+  MockFile,
+  SocketMessage,
+  StateItem,
+} from "@mockvia/schema";
 
 export type {
   ActivePreset,
@@ -16,6 +23,7 @@ export type {
   LogEntry,
   MatchResult,
   MockFile,
+  OpenConnection,
   ResponseDrift,
   SessionInfo,
   StateItem,
@@ -61,6 +69,7 @@ export interface OverridesAnswer {
 
 export interface LogFilter {
   after?: number;
+  before?: number;
   route?: string;
 }
 
@@ -71,6 +80,7 @@ export interface LogAnswer {
 }
 
 export interface SampleRequest {
+  websocket?: SocketMoment;
   method: string;
   url: string;
   headers?: Record<string, string>;
@@ -79,6 +89,19 @@ export interface SampleRequest {
 
 export interface MatchAnswer extends MatchResult {
   forwarded: boolean;
+}
+
+export interface ConnectionsAnswer {
+  connections: OpenConnection[];
+}
+
+export interface SocketSend extends Omit<SocketMessage, "delayMs"> {
+  connection?: number | undefined;
+  response?: string | undefined;
+}
+
+export interface SentAnswer {
+  sent: number[];
 }
 
 export interface StateAnswer {
@@ -104,6 +127,7 @@ export type ControlErrorCode =
   | "RESPONSE_NOT_FOUND"
   | "PRESET_NOT_FOUND"
   | "STATE_NOT_FOUND"
+  | "CONNECTION_NOT_FOUND"
   | "STATE_ITEM_INVALID"
   | "ENDPOINT_NOT_FOUND"
   | "INVALID_REQUEST"

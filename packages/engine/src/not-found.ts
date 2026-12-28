@@ -10,7 +10,8 @@ export function notFound(
     | "MOCK_NOT_FOUND"
     | "RESPONSE_NOT_FOUND"
     | "PRESET_NOT_FOUND"
-    | "STATE_NOT_FOUND",
+    | "STATE_NOT_FOUND"
+    | "CONNECTION_NOT_FOUND",
   subject: string,
   name: string,
   known: readonly string[],

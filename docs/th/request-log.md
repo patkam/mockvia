@@ -2,25 +2,29 @@
 
 [English](../en/request-log.md) · **ไทย**
 
-**Request log** แสดงทุก request ทันทีที่เข้ามา พร้อมบอกว่าอะไรเป็นตัวตอบ เก็บ 1,000 รายการล่าสุดใน memory
+**Request log** แสดงทุก request ทันทีที่เข้ามา พร้อมบอกว่าอะไรเป็นตัวตอบ เก็บ 1,000 รายการล่าสุดใน memory การล้าง log ไม่ลบการเชื่อมต่อที่ยังเปิดอยู่ แต่ลบข้อความของมัน
 
 ![request log ที่มีสี่ request](../images/th/request-log.png)
 
 ## อะไรเป็นตัวตอบ
 
-| ผลการเลือก       | ความหมาย                                   |
-| --------------- | ------------------------------------------ |
-| Matcher ตรง     | matcher ที่ชื่ออยู่ด้านซ้ายเป็นตัวเลือก response      |
-| Default         | ไม่มี matcher ไหนตรง                         |
-| บังคับ            | ถูกบังคับ response จึงไม่ได้ตรวจ matcher         |
-| ไม่มี matcher ตรง | ไม่มี matcher ไหนตรงและไม่มี default จึงตอบ 404 |
-| ไม่มี mock        | ไม่มี mock ที่ method และ URL ตรง จึงตอบ 404    |
-| ส่งต่อ API จริง    | ไม่มี mock จึง [ส่งต่อ](record.md)              |
-| CORS preflight  | browser ถามมาก่อน และ Mockvia ตอบให้         |
+| ผลการเลือก       | ความหมาย                                           |
+| --------------- | -------------------------------------------------- |
+| Matcher ตรง     | matcher ที่ชื่ออยู่ด้านซ้ายเป็นตัวเลือก response              |
+| Default         | ไม่มี matcher ไหนตรง                                 |
+| บังคับ            | ถูกบังคับ response จึงไม่ได้ตรวจ matcher                 |
+| ไม่มี matcher ตรง | ไม่มี matcher ไหนตรงและไม่มี default จึงตอบ 404         |
+| ไม่มี mock        | ไม่มี mock ที่ method และ URL ตรง จึงตอบ 404            |
+| ส่งต่อ API จริง    | ไม่มี mock จึง [ส่งต่อ](record.md)                      |
+| CORS preflight  | browser ถามมาก่อน และ Mockvia ตอบให้                 |
+| เชื่อมต่อแล้ว       | [WebSocket](websocket.md) ต่อเข้ามา แต่ไม่ได้ตั้งข้อความไว้ |
+| ส่งเอง           | มีคนส่งข้อความ WebSocket นี้จากแอปหรือ control API       |
 
 ถ้ามี request จาก [session](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) จะกรองตาม session ได้ ทุก session ใช้ 1,000 รายการนี้ร่วมกัน
 
 เลือก request เพื่อดู header, body และเหตุผลที่ matcher แต่ละตัวไม่ตรง
+
+[WebSocket](websocket.md) ใช้หนึ่งแถวตลอดเวลาที่ต่ออยู่ เลือกแล้วจะเห็นข้อความทั้งสองทาง
 
 ## สร้าง mock จาก request
 

@@ -10,6 +10,7 @@ import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
 import { Tabs } from "../../components/ui/tabs.js";
 import { Tick } from "../../components/ui/tick.js";
+import type { MockKind } from "../../model/changes.js";
 import {
   type BodyMode,
   conditionsInJson,
@@ -17,17 +18,23 @@ import {
   type MatcherDraft,
   withBodyMode,
   withJson,
+  withWhen,
 } from "../../model/draft.js";
 import { isNamed, type Row } from "../../model/rows.js";
 import { fieldCheck, headerNames, regexCheck } from "./checks.js";
-import { useIsGraphql } from "./graphql-context.js";
 import { GroupEditor } from "./group-editor.js";
 import { KeyValueTable } from "./key-value-table.js";
+import { useKind } from "./kind-context.js";
 
-const bodyModes = ["none", "json", "fields", "form", "regex"] as const;
-const variableModes = ["none", "json", "fields"] as const;
+const modesOf: Readonly<Record<MockKind, readonly BodyMode[]>> = {
+  rest: ["none", "json", "fields", "form", "regex"],
+  graphql: ["none", "json", "fields"],
+  websocket: ["none", "json", "fields", "regex"],
+};
 const tabNames = ["params", "headers", "body", "state"] as const;
-const graphqlTabs = ["body", "headers", "params", "state"] as const;
+const bodyFirstTabs = ["body", "headers", "params", "state"] as const;
+const connectTabs = ["params", "headers", "state"] as const;
+const moments = ["message", "connect"] as const;
 const emptiness = ["any", "empty", "filled"] as const;
 
 type Tab = "params" | "headers" | "body" | "state";
@@ -42,7 +49,7 @@ const countOf = (rows: readonly Row[]) =>
 
 function JsonConditions({ matcher, onChange }: EditorProps) {
   const { t } = useTranslation("editor");
-  const isGraphql = useIsGraphql();
+  const isGraphql = useKind() === "graphql";
   const read = conditionsInJson(matcher.json);
   const { left } = jsonOfFields(matcher.fields);
   return (
@@ -108,26 +115,31 @@ function RegexBody({ matcher, onChange }: EditorProps) {
 
 function BodyTab({ matcher, onChange }: EditorProps) {
   const { t } = useTranslation("editor");
-  const isGraphql = useIsGraphql();
+  const kind = useKind();
+  const isGraphql = kind === "graphql";
+  const isWebsocket = kind === "websocket";
   const { bodyMode } = matcher;
-  const isListed = (variableModes as readonly BodyMode[]).includes(bodyMode);
-  const modes: readonly BodyMode[] = !isGraphql
-    ? bodyModes
-    : isListed
-      ? variableModes
-      : [...variableModes, bodyMode];
+  const modes = [...new Set<BodyMode>([...modesOf[kind], bodyMode])];
   return (
     <>
       <div>
         <Segmented<BodyMode>
-          label={t(isGraphql ? "variablesMode" : "bodyMode")}
+          label={t(
+            isGraphql
+              ? "variablesMode"
+              : isWebsocket
+                ? "messageMode"
+                : "bodyMode",
+          )}
           value={bodyMode}
           options={modes.map((value) => ({
             value,
             label: t(
               isGraphql && value === "none"
                 ? "anyVariables"
-                : `bodyModes.${value}`,
+                : isWebsocket && value === "none"
+                  ? "anyMessage"
+                  : `bodyModes.${value}`,
             ),
           }))}
           onChange={(mode) => onChange(withBodyMode(matcher, mode))}
@@ -211,8 +223,14 @@ export function MatcherTabs({
   onChange,
 }: EditorProps & { store: string }) {
   const { t } = useTranslation("editor");
-  const isGraphql = useIsGraphql();
-  const names = isGraphql ? graphqlTabs : tabNames;
+  const kind = useKind();
+  const isGraphql = kind === "graphql";
+  const isWebsocket = kind === "websocket";
+  const names: readonly Tab[] = matcher.when
+    ? connectTabs
+    : isGraphql || isWebsocket
+      ? bodyFirstTabs
+      : tabNames;
   const { query, headers, bodyMode, fields, state } = matcher;
   const counts: Record<Tab, number> = {
     params: countOf(query),
@@ -224,23 +242,48 @@ export function MatcherTabs({
       Number(state.missing !== ""),
   };
   const [tab, setTab] = useState<Tab>(
-    () => names.find((name) => counts[name] > 0) ?? names[0],
+    () => names.find((name) => counts[name] > 0) ?? (names[0] as Tab),
   );
+  const shown = names.includes(tab) ? tab : (names[0] as Tab);
   return (
     <>
+      {isWebsocket && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label={t("moment")}
+            value={matcher.when ?? "message"}
+            options={moments.map((value) => ({
+              value,
+              label: t(`moments.${value}`),
+            }))}
+            onChange={(value) =>
+              onChange(
+                withWhen(matcher, value === "connect" ? value : undefined),
+              )
+            }
+          />
+          <span className="text-muted text-xs">
+            {t(`momentHelp.${matcher.when ?? "message"}`)}
+          </span>
+        </div>
+      )}
       <Tabs
         label={t("conditions")}
-        value={tab}
+        value={shown}
         tabs={names.map((value) => ({
           value,
           label: t(
-            isGraphql && value === "body" ? "tabs.variables" : `tabs.${value}`,
+            value === "body" && isGraphql
+              ? "tabs.variables"
+              : value === "body" && isWebsocket
+                ? "tabs.messages"
+                : `tabs.${value}`,
           ),
           count: counts[value],
         }))}
         onChange={setTab}
       >
-        {tab === "params" && (
+        {shown === "params" && (
           <KeyValueTable
             label={t("tabs.params")}
             conditions
@@ -256,7 +299,7 @@ export function MatcherTabs({
             onChange={(rows) => onChange({ ...matcher, query: rows })}
           />
         )}
-        {tab === "headers" && (
+        {shown === "headers" && (
           <KeyValueTable
             label={t("tabs.headers")}
             conditions
@@ -266,8 +309,8 @@ export function MatcherTabs({
             onChange={(rows) => onChange({ ...matcher, headers: rows })}
           />
         )}
-        {tab === "body" && <BodyTab matcher={matcher} onChange={onChange} />}
-        {tab === "state" && (
+        {shown === "body" && <BodyTab matcher={matcher} onChange={onChange} />}
+        {shown === "state" && (
           <StateTab matcher={matcher} store={store} onChange={onChange} />
         )}
       </Tabs>

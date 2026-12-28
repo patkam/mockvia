@@ -182,7 +182,7 @@ export function fromBulk(text: string, before: readonly Row[]): Row[] {
 
 export function splitUrl(url: string): { path: string; query: Row[] } {
   const [before = "", search = ""] = url.split(/\?(.*)/s);
-  const path = before.replace(/^https?:\/\/[^/]*/i, "") || "/";
+  const path = before.replace(/^(?:https?|wss?):\/\/[^/]*/i, "") || "/";
   const query = [...new URLSearchParams(search.replace(/#.*$/s, ""))].map(
     ([name, value]) => newRow({ name, value }),
   );

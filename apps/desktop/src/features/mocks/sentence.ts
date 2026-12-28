@@ -13,6 +13,10 @@ export function useWords(): Words {
 }
 
 export function useSentence(): (matcher: MatcherDraft) => string {
+  const { t } = useTranslation("flow");
   const words = useWords();
-  return (matcher) => sentenceOf(conditionsOfMatcher(matcher), words);
+  return (matcher) => {
+    const conditions = sentenceOf(conditionsOfMatcher(matcher), words);
+    return matcher.when ? t("whenConnect", { conditions }) : conditions;
+  };
 }

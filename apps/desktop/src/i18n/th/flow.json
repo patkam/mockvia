@@ -15,7 +15,12 @@
     "slow": "ช้า 5 วินาที",
     "errors": "error ใน errors (200)",
     "partial": "data พร้อม errors (200)",
-    "unauthenticated": "ยังไม่เข้าสู่ระบบ (200)"
+    "unauthenticated": "ยังไม่เข้าสู่ระบบ (200)",
+    "message": "ส่งหนึ่งข้อความ",
+    "updates": "ส่งข้อความทุก 2 วินาที",
+    "closed": "ปิดการเชื่อมต่อ (1011)",
+    "lost": "ตัดการเชื่อมต่อ",
+    "silent": "หยุดตอบ"
   },
   "dragHint": "ลากเพื่อเปลี่ยนลำดับ",
   "matched": "ตรง",
@@ -53,5 +58,11 @@
     "filled": "store มีรายการ",
     "has": "store มี key {{key}}",
     "lacks": "store ไม่มี key {{key}}"
-  }
+  },
+  "connect": "เมื่อเชื่อมต่อ",
+  "connectHelp": "เมื่อแอปเชื่อมต่อ และไม่มี matcher ไหนตรง",
+  "noConnect": "ยังไม่ได้โยง ต่อได้แต่ไม่ส่งอะไร",
+  "messageHelp": "เมื่อได้รับข้อความที่ไม่ตรง matcher ไหน",
+  "noMessage": "ยังไม่ได้โยง จะไม่ตอบข้อความอื่น",
+  "whenConnect": "ตอนเชื่อมต่อ {{conditions}}"
 }

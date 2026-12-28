@@ -24,6 +24,7 @@ Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่�
 - แก้รายการที่ mock จำไว้ระหว่าง request
 - ส่งต่อ request ที่ไม่มี mock ไป API จริง และอัดคำตอบเป็น mock
 - mock query และ mutation ของ GraphQL แยกทีละตัว ตอบตาม variables ได้
+- mock WebSocket: ส่งข้อความตามลำดับ ตอบข้อความที่ได้รับ ส่งเองด้วยมือ หรือตัดการเชื่อมต่อ
 - นำเข้า mock จาก OpenAPI 3, Swagger 2.0, GraphQL schema, Postman Collection v2.1 หรือไฟล์ HAR จาก DevTools
 - เปลี่ยนไฟล์ `db.json` เป็น API ที่เพิ่ม แก้ ลบ กรอง และแบ่งหน้าได้ แบบ json-server
 - ใส่ชื่อ ที่อยู่ และรายการที่ดูเหมือนของจริงใน response ทั้งภาษาไทยและอังกฤษ และได้ค่าเดิมทุกครั้งที่ run ได้
@@ -45,7 +46,7 @@ mockvia drift examples/shop-demo
 
 `mockvia mcp` ให้ [Claude](docs/th/claude.md) ดู สร้าง และแก้ mock ได้ เครื่องมือเทสต์ทำแบบเดียวกับคำสั่งเหล่านี้ผ่าน HTTP ได้ ดู [คำสั่ง mockvia](docs/th/reference-cli.md), [control API](docs/th/reference-control-api.md) และ [ไฟล์ของ project](docs/th/reference-files.md)
 
-ถ้าอยากเห็น mock ในหน้าเว็บ ให้รัน `node examples/shop-demo/web/serve.mjs` คู่กับ `mockvia serve examples/shop-demo` แล้วเปิด `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000` และ login ด้วย `user` กับ `1234`
+ถ้าอยากเห็น mock ในหน้าเว็บ ให้รัน `node examples/shop-demo/web/serve.mjs` คู่กับ `mockvia serve examples/shop-demo` แล้วเปิด `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000` และ login ด้วย `user` กับ `1234` ส่วนหน้า `/orders/1001` ที่ใส่ `?api=` เดียวกัน แสดงสถานะคำสั่งซื้อที่เปลี่ยนผ่าน WebSocket
 
 ## พัฒนา
 

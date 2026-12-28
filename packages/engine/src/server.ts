@@ -25,6 +25,7 @@ import { RequestBody } from "./request-body.js";
 import { errorResponse } from "./response.js";
 import { sessionIn } from "./session-name.js";
 import { mockTokenHeader, sameToken } from "./token.js";
+import { acceptWebSockets } from "./upgrade.js";
 
 const preflightOutcome = "cors-preflight";
 const corsMethods = [
@@ -227,6 +228,8 @@ async function buildApp(
     exposeHeadRoutes: false,
     rewriteUrl: () => "/",
   });
+  acceptWebSockets(app.server, engine, token);
+  app.addHook("preClose", () => engine.sockets.closeAll());
   app.addHook("onClose", () => forwarder.close());
   await app.register(fastifyCors, {
     delegator: (request, done) => done(null, corsFor(engine, request)),

@@ -67,7 +67,8 @@
   "kinds": {
     "all": "All",
     "rest": "REST",
-    "graphql": "GraphQL"
+    "graphql": "GraphQL",
+    "websocket": "WebSocket"
   },
   "operationKind": "Type",
   "operationKinds": {
@@ -81,5 +82,8 @@
   "fieldHint": "Such as user",
   "operationHelp": "Answers only requests with this operation name. If you do not know the name, use a field that the query asks for at the top level. Leave both empty to answer every operation.",
   "nameProblem": "Must be a GraphQL name, such as GetUser",
-  "sameOperation": "Mock {{mock}} has the same URL and operation, so only one of them is used"
+  "sameOperation": "Mock {{mock}} has the same URL and operation, so only one of them is used",
+  "newWebsocket": "New WebSocket mock",
+  "connect": "On connect",
+  "websocketHelp": "The app opens a WebSocket at this URL. The mock sends messages when it connects and replies to messages it receives."
 }

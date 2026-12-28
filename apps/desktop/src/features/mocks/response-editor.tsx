@@ -16,16 +16,14 @@ import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
 import { Tabs } from "../../components/ui/tabs.js";
 import { languageNames } from "../../i18n/index.js";
-import {
-  type BodyType,
-  isDelay,
-  isStatus,
-  type ResponseDraft,
-} from "../../model/draft.js";
+import type { BodyType, ResponseDraft } from "../../model/draft.js";
+import { isDelay, isStatus } from "../../model/numbers.js";
 import { isNamed } from "../../model/rows.js";
 import { type Suggestion, suggestionsWith } from "../../model/suggestions.js";
 import { headerNames, templateCheck } from "./checks.js";
 import { KeyValueTable } from "./key-value-table.js";
+import { useKind } from "./kind-context.js";
+import { MessageList } from "./message-editor.js";
 
 const bodyTypes = ["json", "text", "none"] as const;
 const actions = ["none", "add", "update", "remove", "clear"] as const;
@@ -37,7 +35,10 @@ const knownStatuses = [
 ] as const;
 
 type KnownStatus = (typeof knownStatuses)[number];
-type Tab = "body" | "headers" | "settings";
+type Tab = "body" | "messages" | "headers" | "settings";
+
+const httpTabs = ["body", "headers", "settings"] as const;
+const socketTabs = ["messages", "settings"] as const;
 
 interface EditorProps {
   response: ResponseDraft;
@@ -131,21 +132,24 @@ function BodyTab({ response, suggestions, onChange }: EditorProps) {
 
 function SettingsTab({ response, store, suggestions, onChange }: EditorProps) {
   const { t } = useTranslation("editor");
+  const isWebsocket = useKind() === "websocket";
   const { fault, fakeLocale, action, actionKey, actionValue } = response;
   return (
     <div className="flex flex-col gap-2.5">
-      <Field label={t("fault")} help={t(`faultHelp.${fault}`)}>
-        <Select
-          label={t("fault")}
-          className="w-[260px]"
-          value={fault}
-          options={faultKinds.map((value) => ({
-            value,
-            label: t(`faults.${value}`),
-          }))}
-          onChange={(next) => onChange({ fault: next })}
-        />
-      </Field>
+      {!isWebsocket && (
+        <Field label={t("fault")} help={t(`faultHelp.${fault}`)}>
+          <Select
+            label={t("fault")}
+            className="w-[260px]"
+            value={fault}
+            options={faultKinds.map((value) => ({
+              value,
+              label: t(`faults.${value}`),
+            }))}
+            onChange={(next) => onChange({ fault: next })}
+          />
+        </Field>
+      )}
       <Field label={t("fakeLocale")} help={t("fakeLocaleHelp")}>
         <Select
           label={t("fakeLocale")}
@@ -223,11 +227,12 @@ export function ResponseTop({
 }: Pick<EditorProps, "response" | "onChange">) {
   const { t } = useTranslation("editor");
   const language = useLanguage();
+  const isWebsocket = useKind() === "websocket";
   const { label, status, delayMs } = response;
   const known = knownStatuses.find((code) => String(code) === status.trim());
   return (
     <div className="flex flex-wrap items-start gap-3">
-      {response.resource === "" && (
+      {response.resource === "" && !isWebsocket && (
         <TopField label={t("status")} className="w-[92px]">
           {(fieldId) => (
             <>
@@ -252,21 +257,23 @@ export function ResponseTop({
           )}
         </TopField>
       )}
-      <TopField label={t("delay")} className="w-[110px]">
-        {(fieldId) => (
-          <>
-            <Input
-              id={fieldId}
-              className="font-mono"
-              inputMode="numeric"
-              placeholder="0"
-              value={delayMs}
-              aria-invalid={!isDelay(delayMs)}
-              onChange={({ target }) => onChange({ delayMs: target.value })}
-            />
-          </>
-        )}
-      </TopField>
+      {!isWebsocket && (
+        <TopField label={t("delay")} className="w-[110px]">
+          {(fieldId) => (
+            <>
+              <Input
+                id={fieldId}
+                className="font-mono"
+                inputMode="numeric"
+                placeholder="0"
+                value={delayMs}
+                aria-invalid={!isDelay(delayMs)}
+                onChange={({ target }) => onChange({ delayMs: target.value })}
+              />
+            </>
+          )}
+        </TopField>
+      )}
       <TopField label={t("displayName")} className="min-w-[180px] flex-1">
         {(fieldId) => (
           <>
@@ -287,22 +294,24 @@ export function ResponseTop({
           </>
         )}
       </TopField>
-      <p className="basis-full text-soft text-xs">
-        {isStatus(status) ? (
-          known && t(`statuses.${known as KnownStatus}`)
-        ) : (
-          <FieldProblem>{t("problems.status")}</FieldProblem>
-        )}
-        {!isDelay(delayMs) && (
-          <FieldProblem>{t("problems.delay")}</FieldProblem>
-        )}
-      </p>
+      {!isWebsocket && (
+        <p className="basis-full text-soft text-xs">
+          {isStatus(status) ? (
+            known && t(`statuses.${known as KnownStatus}`)
+          ) : (
+            <FieldProblem>{t("problems.status")}</FieldProblem>
+          )}
+          {!isDelay(delayMs) && (
+            <FieldProblem>{t("problems.delay")}</FieldProblem>
+          )}
+        </p>
+      )}
     </div>
   );
 }
 
 export function ResponseTabs({
-  names,
+  names: templateNames,
   ...given
 }: Omit<EditorProps, "suggestions"> & { names: readonly string[] }) {
   const { t } = useTranslation("editor");
@@ -313,13 +322,16 @@ export function ResponseTabs({
       ? (project.fake?.locale ?? defaultFakeLocale)
       : response.fakeLocale;
   const suggestions = useMemo(
-    () => suggestionsWith(names, locale),
-    [names, locale],
+    () => suggestionsWith(templateNames, locale),
+    [templateNames, locale],
   );
   const props = { ...given, suggestions };
-  const [tab, setTab] = useState<Tab>("body");
+  const names: readonly Tab[] =
+    useKind() === "websocket" ? socketTabs : httpTabs;
+  const [tab, setTab] = useState<Tab>(names[0] as Tab);
   const counts: Record<Tab, number> = {
     body: 0,
+    messages: response.messages.length,
     headers: response.headers.filter((row) => row.on && isNamed(row)).length,
     settings:
       Number(response.fault !== "none") +
@@ -330,7 +342,7 @@ export function ResponseTabs({
     <Tabs
       label={t("response")}
       value={tab}
-      tabs={(["body", "headers", "settings"] as const).map((value) => ({
+      tabs={names.map((value) => ({
         value,
         label: t(`tabs.${value}`),
         count: counts[value],
@@ -338,6 +350,13 @@ export function ResponseTabs({
       onChange={setTab}
     >
       {tab === "body" && <BodyTab {...props} />}
+      {tab === "messages" && (
+        <MessageList
+          messages={response.messages}
+          suggestions={suggestions}
+          onChange={(messages) => onChange({ messages })}
+        />
+      )}
       {tab === "headers" && (
         <KeyValueTable
           label={t("tabs.headers")}

@@ -2,14 +2,15 @@ import { graphqlName } from "./graphql-request.js";
 import type { MockFile } from "./mock-file.js";
 import { slug } from "./names.js";
 
-type Endpoint = Pick<MockFile, "method" | "url" | "graphql">;
+type Endpoint = Pick<MockFile, "method" | "url" | "graphql" | "websocket">;
 
 const urlText = ({ url }: Endpoint) =>
   typeof url === "string" ? url : url.regex;
 
 export function endpointText(endpoint: Endpoint): string {
-  const { method, graphql } = endpoint;
-  return `${graphql ? graphqlName(graphql) : method} ${urlText(endpoint)}`;
+  const { method, graphql, websocket } = endpoint;
+  const kind = websocket ? "WS" : method;
+  return `${graphql ? graphqlName(graphql) : kind} ${urlText(endpoint)}`;
 }
 
 export function endpointId(endpoint: Endpoint): string {

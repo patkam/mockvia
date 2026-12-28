@@ -8,7 +8,6 @@ const tones: Readonly<Record<string, Tone>> = {
 };
 
 export function StatusChip({ status }: { status: number | string }) {
-  return (
-    <Chip tone={tones[String(status)[0] ?? ""] ?? "neutral"}>{status}</Chip>
-  );
+  const [, group = ""] = /^(\d)\d\d$/.exec(String(status)) ?? [];
+  return <Chip tone={tones[group] ?? "neutral"}>{status}</Chip>;
 }

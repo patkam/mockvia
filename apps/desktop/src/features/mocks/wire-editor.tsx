@@ -19,6 +19,7 @@ import { classNames } from "../../components/ui/class-names.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
 import type { MatcherDraft, ResponseDraft } from "../../model/draft.js";
 import {
+  endsOf,
   type FlowProps,
   isDefaultChosen,
   isResponseUsed,
@@ -26,6 +27,7 @@ import {
   type TryState,
   timesUsed,
   tryStateOf,
+  type WireSource,
   warningOf,
 } from "./flow-parts.js";
 import { useResponseName, useStatusOf } from "./response-name.js";
@@ -49,7 +51,10 @@ type MatcherNode = Node<
   },
   "matcher"
 >;
-type DefaultNode = Node<{ chosen: boolean; wired: boolean }, "fallback">;
+type DefaultNode = Node<
+  { title: string; help: string; warned: boolean; chosen: boolean },
+  "fallback"
+>;
 type ResponseNode = Node<
   {
     response: ResponseDraft;
@@ -146,20 +151,19 @@ function MatcherBox({ data }: NodeProps<MatcherNode>) {
 }
 
 function DefaultBox({ data }: NodeProps<DefaultNode>) {
-  const { t } = useTranslation("flow");
-  const { chosen, wired } = data;
+  const { title, help, warned, chosen } = data;
   return (
     <div
       className={classNames(
         box,
         "border-dashed",
-        lookOf(false, chosen, !wired),
+        lookOf(false, chosen, warned),
       )}
     >
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{t("default")}</span>
-        <span className="block truncate text-[11px] text-muted">
-          {t(wired ? "defaultHelp" : "noDefault")}
+        <span className="block font-semibold">{title}</span>
+        <span title={help} className="block truncate text-[11px] text-muted">
+          {help}
         </span>
       </span>
       <Out />
@@ -278,8 +282,11 @@ const matcherId = (key: number) => `matcher:${key}`;
 const responseId = (key: number) => `response:${key}`;
 const keyIn = (id: string) => Number(id.split(":")[1]);
 
+const sourceIn = (id: string): WireSource =>
+  id === "default" || id === "connect" ? id : keyIn(id);
+
 export const wireOf = ({ source, target }: Connection) => ({
-  matcher: source === "default" ? ("default" as const) : keyIn(source),
+  matcher: sourceIn(source),
   response: keyIn(target),
 });
 
@@ -311,13 +318,14 @@ export function WireEditor({
   const { t } = useTranslation("flow");
   const { holder, width } = useWidth();
   const [dragged, setDragged] = useState<{ id: string; y: number }>();
-  const { matchers, responses, fallback } = draft;
+  const { matchers, responses } = draft;
+  const ends = endsOf(draft);
   const nodeWidth = Math.min(
     widest,
     Math.max(150, (width - wireRoom - 2 * edgeRoom) / 2),
   );
   const farSide = Math.max(nodeWidth + wireRoom, width - nodeWidth - edgeRoom);
-  const rows = Math.max(matchers.length + 1, responses.length);
+  const rows = Math.max(matchers.length + ends.length, responses.length);
   const box = { width: nodeWidth, height: nodeHeight };
   const size = { ...box, measured: box };
   const outHandle = {
@@ -356,18 +364,25 @@ export function WireEditor({
         },
       };
     }),
-    {
-      id: "default",
-      type: "fallback",
-      ...size,
-      position: { x: edgeRoom, y: top + matchers.length * rowHeight },
-      handles: [outHandle],
-      draggable: false,
-      data: {
-        chosen: isDefaultChosen(reply),
-        wired: fallback !== undefined,
-      },
-    },
+    ...ends.map(
+      ({ source, title, wired, unwired, response }, index): DefaultNode => ({
+        id: source,
+        type: "fallback",
+        ...size,
+        position: {
+          x: edgeRoom,
+          y: top + (matchers.length + index) * rowHeight,
+        },
+        handles: [outHandle],
+        draggable: false,
+        data: {
+          title: t(title),
+          help: t(response === undefined ? unwired : wired),
+          warned: response === undefined && !draft.websocket,
+          chosen: isDefaultChosen(reply, source),
+        },
+      }),
+    ),
     ...responses.map(
       (response, index): ResponseNode => ({
         id: responseId(response.key),
@@ -393,6 +408,7 @@ export function WireEditor({
     source: string,
     response: number,
     matcher: string | null,
+    name: string,
     chosen: boolean,
   ): Wire => ({
     id: source,
@@ -402,14 +418,14 @@ export function WireEditor({
     zIndex: chosen ? 1 : 0,
     data: {
       chosen,
-      label: t("removeWire", { name: matcher ?? t("default") }),
+      label: t("removeWire", { name }),
       times: timesUsed(
         coverage,
         matcher,
         responses.find(({ key }) => key === response)?.id,
+        source === "connect",
       ),
-      onRemove: () =>
-        onWire(source === "default" ? "default" : keyIn(source), undefined),
+      onRemove: () => onWire(sourceIn(source), undefined),
     },
   });
   const edges = [
@@ -421,13 +437,24 @@ export function WireEditor({
               matcherId(matcher.key),
               matcher.response,
               matcher.id,
+              matcher.id,
               tryStateOf(reply, matcher) === "matched",
             ),
           ],
     ),
-    ...(fallback === undefined
-      ? []
-      : [wire("default", fallback, null, isDefaultChosen(reply))]),
+    ...ends.flatMap(({ source, title, response }) =>
+      response === undefined
+        ? []
+        : [
+            wire(
+              source,
+              response,
+              null,
+              t(title),
+              isDefaultChosen(reply, source),
+            ),
+          ],
+    ),
   ];
 
   return (

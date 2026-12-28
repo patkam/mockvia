@@ -7,11 +7,13 @@ import { Select } from "../../components/ui/select.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
 import {
+  endsOf,
   type FlowProps,
   isDefaultChosen,
   isResponseUsed,
   timesUsed,
   tryStateOf,
+  type WireSource,
   warningOf,
 } from "./flow-parts.js";
 import { useResponseName, useStatusOf } from "./response-name.js";
@@ -32,11 +34,15 @@ export function MatcherList({
   const nameOf = useResponseName();
   const statusOf = useStatusOf();
   const sentenceOf = useSentence();
-  const { matchers, responses, fallback } = draft;
+  const { matchers, responses } = draft;
   const idOf = (key: number | undefined) =>
     responses.find((response) => response.key === key)?.id;
-  const uses = (matcher: string | null, response: number | undefined) => {
-    const count = timesUsed(coverage, matcher, idOf(response));
+  const uses = (
+    matcher: string | null,
+    response: number | undefined,
+    isConnect = false,
+  ) => {
+    const count = timesUsed(coverage, matcher, idOf(response), isConnect);
     return (
       count !== undefined && (
         <span className="text-[11px] text-muted">
@@ -46,7 +52,7 @@ export function MatcherList({
     );
   };
   const choose = (
-    matcher: number | "default",
+    matcher: WireSource,
     label: string,
     response: number | undefined,
   ) => (
@@ -145,18 +151,21 @@ export function MatcherList({
               </tr>
             );
           })}
-          <tr className={isDefaultChosen(reply) ? "bg-accent-soft" : undefined}>
-            <Cell />
-            <Cell>{t("defaultHelp")}</Cell>
-            <Cell>
-              {choose(
-                "default",
-                t("respondTo", { name: t("default") }),
-                fallback,
-              )}
-              {uses(null, fallback)}
-            </Cell>
-          </tr>
+          {endsOf(draft).map(({ source, title, wired, response }) => (
+            <tr
+              key={source}
+              className={
+                isDefaultChosen(reply, source) ? "bg-accent-soft" : undefined
+              }
+            >
+              <Cell />
+              <Cell>{t(wired)}</Cell>
+              <Cell>
+                {choose(source, t("respondTo", { name: t(title) }), response)}
+                {uses(null, response, source === "connect")}
+              </Cell>
+            </tr>
+          ))}
         </tbody>
       </Table>
       <ul aria-label={t("responses")} className="flex flex-wrap gap-2">

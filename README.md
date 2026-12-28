@@ -24,6 +24,7 @@ Create or open a project, press Start, and point the app under test at `http://1
 - edit the items that mocks remember between requests
 - send requests that have no mock on to the real API, and record its answers as mocks
 - mock GraphQL queries and mutations one by one, by their variables
+- mock a WebSocket: send messages in order, reply to messages, send one by hand, or cut the connection
 - import mocks from OpenAPI 3, Swagger 2.0, a GraphQL schema, a Postman Collection v2.1 or a HAR file from DevTools
 - turn a `db.json` into an API that adds, edits, deletes, filters and pages, as json-server does
 - fill responses with realistic Thai or English names, addresses and lists, the same on every run if you want
@@ -45,7 +46,7 @@ mockvia drift examples/shop-demo
 
 `mockvia mcp` lets [Claude](docs/en/claude.md) read, create and change the mocks. Test tools can do the same as the commands over HTTP. See the [command line](docs/en/reference-cli.md), the [control API](docs/en/reference-control-api.md) and the [project files](docs/en/reference-files.md).
 
-To see mocks in a web page, run `node examples/shop-demo/web/serve.mjs` next to `mockvia serve examples/shop-demo`, and open `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000`. Sign in with `user` and `1234`.
+To see mocks in a web page, run `node examples/shop-demo/web/serve.mjs` next to `mockvia serve examples/shop-demo`, and open `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000`. Sign in with `user` and `1234`. The page `/orders/1001` with the same `?api=` shows an order status that changes over a WebSocket.
 
 ## Develop
 

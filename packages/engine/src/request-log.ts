@@ -7,9 +7,15 @@ import {
 import type { Outcome, Reply, TriedMatcher } from "./engine.js";
 import { type HarLog, toHar } from "./har.js";
 import type { HeaderList, StateChange } from "./response.js";
+import {
+  type LoggedMessage,
+  type LoggedSocket,
+  withMessage,
+} from "./socket-log.js";
 
 export const mostLogEntries = 1000;
 export const longestLoggedBody = 64 * 1024;
+const messageEventsEveryMs = 100;
 
 export interface LoggedHeader {
   name: string;
@@ -33,6 +39,7 @@ export interface LogEntry {
   headers: LoggedHeader[];
   body: LoggedBody;
   graphql?: GraphqlOperation;
+  websocket?: LoggedSocket;
   outcome: Outcome | "proxy" | "cors-preflight";
   mock?: string;
   matcher?: string;
@@ -63,7 +70,12 @@ export interface ReceivedRequest {
 export type LoggedReply = Pick<
   Reply,
   "status" | "body" | "fault" | "warnings" | "stateChange"
-> & { headers: HeaderList; match?: Reply["match"]; forwarded?: boolean };
+> & {
+  headers: HeaderList;
+  match?: Reply["match"];
+  forwarded?: boolean;
+  websocket?: boolean;
+};
 
 export interface ReceivedBody {
   bytes: Uint8Array;
@@ -82,7 +94,7 @@ function hideSecrets(headers: readonly [string, string][]): LoggedHeader[] {
   }));
 }
 
-function logBody(bytes: Uint8Array, size: number): LoggedBody {
+export function logBody(bytes: Uint8Array, size: number): LoggedBody {
   return {
     text: new TextDecoder().decode(bytes.subarray(0, longestLoggedBody)),
     size,
@@ -90,10 +102,14 @@ function logBody(bytes: Uint8Array, size: number): LoggedBody {
   };
 }
 
+const isOpen = ({ status, websocket }: LogEntry) =>
+  websocket !== undefined && websocket.closed === undefined && status === 101;
+
 export class RequestLog {
   #entries: LogEntry[] = [];
   #lastId = 0;
   #id = randomUUID();
+  readonly #waiting = new Map<number, NodeJS.Timeout>();
   readonly #listeners = new Set<(event: LogEvent) => void>();
 
   get entries(): readonly LogEntry[] {
@@ -128,6 +144,7 @@ export class RequestLog {
       headers: hideSecrets(request.headers),
       body: logBody(request.body, request.bodySize),
       graphql: match?.graphql,
+      ...(reply.websocket && { websocket: { messages: [], count: 0 } }),
       outcome: reply.forwarded ? "proxy" : (match?.outcome ?? "cors-preflight"),
       mock: match?.mock,
       matcher: match?.matcher,
@@ -146,7 +163,10 @@ export class RequestLog {
       warnings,
     };
     this.#entries.push(entry);
-    if (this.#entries.length > mostLogEntries) this.#entries.shift();
+    if (this.#entries.length > mostLogEntries) {
+      const oldest = this.#entries.findIndex((kept) => !isOpen(kept));
+      this.#entries.splice(Math.max(oldest, 0), 1);
+    }
     this.#emit({ type: "added", entry });
     return entry.id;
   }
@@ -161,10 +181,7 @@ export class RequestLog {
       warnings?: string[];
     },
   ): void {
-    const index = this.#entries.findLastIndex((entry) => entry.id === id);
-    const current = this.#entries[index];
-    if (!current) return;
-    const entry = {
+    this.#change(id, (current) => ({
       ...current,
       ...result,
       ...(forwarded && {
@@ -174,18 +191,49 @@ export class RequestLog {
           forwarded.response.size,
         ),
       }),
-    };
-    this.#entries[index] = entry;
-    this.#emit({ type: "updated", entry });
+    }));
+    this.#emitUpdated(id);
+  }
+
+  addMessage(id: number, message: LoggedMessage): void {
+    this.#change(id, (entry) => ({
+      ...entry,
+      websocket: withMessage(entry.websocket as LoggedSocket, message),
+    }));
+    if (this.#waiting.has(id)) return;
+    const timer = setTimeout(() => this.#emitUpdated(id), messageEventsEveryMs);
+    this.#waiting.set(id, timer.unref());
+  }
+
+  closeSocket(
+    id: number,
+    {
+      closed,
+      durationMs,
+    }: { closed: LoggedSocket["closed"] & object; durationMs: number },
+  ): void {
+    this.#change(id, (entry) => ({
+      ...entry,
+      websocket: { ...(entry.websocket as LoggedSocket), closed },
+      durationMs,
+    }));
+    this.#emitUpdated(id);
   }
 
   clear(session?: string): void {
     this.#id = randomUUID();
-    this.#entries =
-      session === undefined
-        ? []
-        : this.#entries.filter((entry) => entry.session !== session);
+    const isCleared = (entry: LogEntry) =>
+      session === undefined || entry.session === session;
+    this.#entries = this.#entries.flatMap((entry) => {
+      if (!isCleared(entry)) return [entry];
+      return isOpen(entry)
+        ? [{ ...entry, websocket: { messages: [], count: 0 } }]
+        : [];
+    });
     this.#emit({ type: "cleared", session });
+    for (const entry of this.#entries.filter(isCleared)) {
+      this.#emit({ type: "added", entry });
+    }
   }
 
   subscribe(listener: (event: LogEvent) => void): () => void {
@@ -197,6 +245,19 @@ export class RequestLog {
 
   toHar(): HarLog {
     return toHar(this.#entries);
+  }
+
+  #change(id: number, change: (entry: LogEntry) => LogEntry): void {
+    const index = this.#entries.findLastIndex((entry) => entry.id === id);
+    const current = this.#entries[index];
+    if (current) this.#entries[index] = change(current);
+  }
+
+  #emitUpdated(id: number): void {
+    clearTimeout(this.#waiting.get(id));
+    this.#waiting.delete(id);
+    const entry = this.#entries.findLast((kept) => kept.id === id);
+    if (entry) this.#emit({ type: "updated", entry });
   }
 
   #emit(event: LogEvent): void {

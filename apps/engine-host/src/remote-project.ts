@@ -84,8 +84,9 @@ export class RemoteProject {
   }
 
   async readLog(): Promise<LogEntry[]> {
+    const isUnfinished = ({ durationMs }: LogEntry) => durationMs === undefined;
     const unfinished = this.#entries.find(
-      ({ durationMs }) => durationMs === undefined,
+      (entry) => isUnfinished(entry) && !entry.websocket,
     );
     const after = unfinished
       ? unfinished.id - 1
@@ -96,11 +97,20 @@ export class RemoteProject {
       return this.readLog();
     }
     this.#logId = answer.logId;
-    this.#entries = [
-      ...this.#entries.filter(({ id }) => id <= after),
-      ...answer.entries,
-    ].slice(-mostEntries);
+    const known = await Promise.all(
+      this.#entries
+        .filter(({ id }) => id <= after)
+        .map((entry) => (isUnfinished(entry) ? this.#readAgain(entry) : entry)),
+    );
+    this.#entries = [...known.flat(), ...answer.entries].slice(-mostEntries);
     return this.#entries;
+  }
+
+  async #readAgain({ id }: LogEntry): Promise<LogEntry[]> {
+    const { entries } = await this.ask((client) =>
+      client.log({ after: id - 1, before: id + 1 }),
+    );
+    return entries;
   }
 
   async clearLog(): Promise<void> {

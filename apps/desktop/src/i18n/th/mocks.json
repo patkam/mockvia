@@ -63,7 +63,8 @@
   "kinds": {
     "all": "ทั้งหมด",
     "rest": "REST",
-    "graphql": "GraphQL"
+    "graphql": "GraphQL",
+    "websocket": "WebSocket"
   },
   "operationKind": "ชนิด",
   "operationKinds": {
@@ -77,5 +78,8 @@
   "fieldHint": "เช่น user",
   "operationHelp": "ตอบเฉพาะ request ที่มีชื่อ operation นี้ ถ้าไม่รู้ชื่อให้ใช้ field ชั้นบนสุดที่ query ขอ เว้นว่างทั้งคู่คือตอบทุก operation",
   "nameProblem": "ต้องเป็นชื่อใน GraphQL เช่น GetUser",
-  "sameOperation": "mock {{mock}} มี URL และ operation เดียวกัน จึงใช้ได้แค่ตัวเดียว"
+  "sameOperation": "mock {{mock}} มี URL และ operation เดียวกัน จึงใช้ได้แค่ตัวเดียว",
+  "newWebsocket": "WebSocket mock ใหม่",
+  "connect": "เมื่อเชื่อมต่อ",
+  "websocketHelp": "แอปต่อ WebSocket มาที่ URL นี้ แล้ว mock ส่งข้อความตอนเชื่อมต่อ และตอบข้อความที่ได้รับ"
 }

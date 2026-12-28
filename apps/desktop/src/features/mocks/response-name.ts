@@ -1,7 +1,9 @@
-import type { MockFile } from "@mockvia/schema";
+import type { MockFile, MockResponse } from "@mockvia/schema";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../../app/language.js";
 import type { ResponseDraft } from "../../model/draft.js";
+import { messageFile, messagesSummary } from "../../model/messages.js";
+import { useKind } from "./kind-context.js";
 
 export function useResponseName() {
   const language = useLanguage();
@@ -9,20 +11,41 @@ export function useResponseName() {
     label[language] ?? label.th ?? label.en ?? id;
 }
 
+function useMessagesText() {
+  const { t } = useTranslation("editor");
+  return (messages: NonNullable<MockResponse["messages"]>) => {
+    const { kind, count } = messagesSummary(messages);
+    return t(`messagesSummary.${kind}`, { count });
+  };
+}
+
 export function useStatusOf() {
   const { t } = useTranslation("editor");
-  return ({ status, resource }: Pick<ResponseDraft, "status" | "resource">) =>
-    resource === "" ? status || "200" : t("resourceData");
+  const isWebsocket = useKind() === "websocket";
+  const messagesText = useMessagesText();
+  return ({
+    status,
+    resource,
+    messages,
+  }: Pick<ResponseDraft, "status" | "resource" | "messages">) => {
+    if (isWebsocket) return messagesText(messages.map(messageFile));
+    return resource === "" ? status || "200" : t("resourceData");
+  };
 }
 
 export function useResponseNames() {
   const nameOf = useResponseName();
-  const statusOf = useStatusOf();
-  return ({ responses }: MockFile) =>
+  const { t } = useTranslation("editor");
+  const messagesText = useMessagesText();
+  return ({ websocket, responses }: MockFile) =>
     Object.entries(responses).map(
-      ([id, { label = {}, status = 200, resource = "" }]) => ({
+      ([id, { label = {}, status = 200, resource, messages = [] }]) => ({
         id,
-        status: statusOf({ status: String(status), resource }),
+        status: websocket
+          ? messagesText(messages)
+          : resource
+            ? t("resourceData")
+            : String(status),
         name: nameOf({ id, label }),
       }),
     );

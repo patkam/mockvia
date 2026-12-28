@@ -19,6 +19,30 @@ async function call(method, path, body) {
   return answer;
 }
 
+const statusNames = {
+  received: "รับคำสั่งซื้อแล้ว",
+  packing: "กำลังแพ็กของ",
+  shipped: "ส่งของแล้ว",
+  delivered: "ถึงผู้รับแล้ว",
+  cancelled: "ยกเลิกแล้ว",
+};
+
+function track(orderId) {
+  const address = new URL(`/orders/${orderId}/status`, api);
+  address.protocol = address.protocol.replace("http", "ws");
+  const socket = new WebSocket(address);
+  socket.addEventListener("message", ({ data }) => {
+    const { status: name } = JSON.parse(data);
+    say(statusNames[name] ?? name);
+  });
+  socket.addEventListener("close", () => {
+    say("การเชื่อมต่อหลุด กำลังต่อใหม่…");
+    setTimeout(track, 2000, orderId);
+  });
+  document.querySelector("#cancel").onclick = () =>
+    socket.send(JSON.stringify({ type: "cancel" }));
+}
+
 function show(id) {
   for (const page of document.querySelectorAll("main")) {
     page.hidden = page.id !== id;
@@ -72,13 +96,22 @@ for (const button of document.querySelectorAll("[data-id]")) {
 document.querySelector("#order").addEventListener("click", () =>
   busy(async () => {
     const { orderId } = await call("POST", "/orders", {});
+    const link = document.querySelector("#track");
+    link.href = `/orders/${orderId}${location.search}`;
+    link.hidden = false;
     return `ขอบคุณสำหรับคำสั่งซื้อ ${orderId}`;
   }),
 );
 
 document.querySelector("#home a").search = location.search;
 
-if (location.pathname === "/checkout") {
+const [, orderId] = /^\/orders\/([^/]+)$/.exec(location.pathname) ?? [];
+
+if (orderId) {
+  show("tracking");
+  say("กำลังโหลด…");
+  track(orderId);
+} else if (location.pathname === "/checkout") {
   show("checkout");
   busy(showCart);
 } else {

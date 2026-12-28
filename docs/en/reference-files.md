@@ -81,6 +81,7 @@ matchers:
 | `method`    | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` or `ANY`                                               |
 | `url`       | a path, or `{ regex: "...", ignoreCase: true }`                                                                   |
 | `graphql`   | answer only this [GraphQL](graphql.md) operation, see below                                                       |
+| `websocket` | accept [WebSocket](websocket.md) connections instead of requests, see below                                       |
 | `order`     | decides between regex URLs; lower wins, default 0                                                                 |
 | `state`     | the store this mock uses                                                                                          |
 | `default`   | response id when no matcher matches                                                                               |
@@ -98,6 +99,14 @@ The mock then answers a GraphQL operation instead of every request at the URL. `
 | `operation` | the operation name that the app sends                              |
 | `field`     | a field asked for at the top level, for when the name is not known |
 
+### websocket
+
+The mock then accepts WebSocket connections at the URL. `method` must be `GET`. The key `default` is the reply to a message that no matcher matches.
+
+| Key       | Meaning                                                                          |
+| --------- | -------------------------------------------------------------------------------- |
+| `connect` | id of the response sent on connect, when no matcher with `when: connect` matches |
+
 ### A response
 
 | Key        | Meaning                                                                                     |
@@ -110,21 +119,32 @@ The mock then answers a GraphQL operation instead of every request at the URL. `
 | `delayMs`  | wait before answering                                                                       |
 | `fault`    | `timeout`, `reset` or `empty`                                                               |
 | `state`    | one of `add`, `update` (`key` and `value`), `remove` or `clear: true`                       |
+| `messages` | WebSocket mocks only: a list of messages, see below                                         |
 | `fake`     | `locale` of [made-up data](responses.md#make-up-realistic-data): `th` or `en`               |
+
+A response of a WebSocket mock has only `label`, `messages`, `state` and `fake`. Each message has one of `body`, `close` and `fault`. The last two end the list.
+
+| Key in a message | Meaning                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `body`           | JSON or text to send, with templates                                                |
+| `close`          | close the connection: `{ code: 4001, reason: "..." }`; `code` is 1000 when left out |
+| `fault`          | `reset` cuts the connection, `timeout` stops replying                               |
+| `delayMs`        | wait before this message                                                            |
 
 ### A matcher
 
-| Key          | Meaning                                                         |
-| ------------ | --------------------------------------------------------------- |
-| `id`         | name of the matcher                                             |
-| `query`      | params that must match                                          |
-| `exactQuery` | `true` refuses other params                                     |
-| `headers`    | headers that must match                                         |
-| `body`       | `{ fields: { ... } }`, or `{ regex: "..." }` for the whole body |
-| `groups`     | groups of conditions, see below                                 |
-| `state`      | `empty`, `has` or `missing`                                     |
-| `response`   | id of a response in this mock                                   |
-| `check`      | sample request of this matcher                                  |
+| Key          | Meaning                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| `id`         | name of the matcher                                                                           |
+| `when`       | WebSocket mocks only: `connect` checks the connection, and leaving it out checks each message |
+| `query`      | params that must match                                                                        |
+| `exactQuery` | `true` refuses other params                                                                   |
+| `headers`    | headers that must match                                                                       |
+| `body`       | `{ fields: { ... } }`, or `{ regex: "..." }` for the whole body                               |
+| `groups`     | groups of conditions, see below                                                               |
+| `state`      | `empty`, `has` or `missing`                                                                   |
+| `response`   | id of a response in this mock                                                                 |
+| `check`      | sample request of this matcher                                                                |
 
 A condition is a value, `{ regex: "..." }`, `{ exists: true }` for any value, `{ exists: false }` for absent, or `{ not: ... }` around a value or a regex.
 
@@ -144,7 +164,7 @@ The app also writes `off` for rows that are turned off and `notes` for descripti
 
 ## resources/&lt;name&gt;.json
 
-An object in the style of json-server, where each key is a list or an object. Its settings go under `resources` in `mockvia.yaml`, and are optional. See [Create an API from a db.json](resources.md). A mock that uses `resource` or `graphql` is also saved as `schemaVersion: 2`.
+An object in the style of json-server, where each key is a list or an object. Its settings go under `resources` in `mockvia.yaml`, and are optional. See [Create an API from a db.json](resources.md). A mock that uses `resource`, `graphql` or `websocket` is also saved as `schemaVersion: 2`.
 
 ## Editor help
 

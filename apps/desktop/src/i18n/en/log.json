@@ -27,7 +27,9 @@
     "no-matcher": "No matcher",
     "no-mock": "No mock",
     "proxy": "Real API",
-    "cors-preflight": "CORS preflight"
+    "cors-preflight": "CORS preflight",
+    "connected": "Connected",
+    "manual": "By hand"
   },
   "outcomeHelp": {
     "matcher": "The first matcher that matched answered",
@@ -36,7 +38,9 @@
     "no-matcher": "No matcher matched and there is no default, so the answer was 404",
     "no-mock": "No mock has this method and URL, so the answer was 404. You can create a mock from this request.",
     "proxy": "No mock answered, so this went to the real API set on the Record page",
-    "cors-preflight": "The browser asks before a cross-domain call. Mockvia answered it."
+    "cors-preflight": "The browser asks before a cross-domain call. Mockvia answered it.",
+    "connected": "Connected, but no message is set to be sent on connect",
+    "manual": "Sent by hand from the app or the control API"
   },
   "count_other": "{{count}} requests",
   "count_one": "{{count}} request",
@@ -51,7 +55,8 @@
   "tabs": {
     "match": "Match",
     "request": "Request",
-    "response": "Response"
+    "response": "Response",
+    "messages": "Messages"
   },
   "copyCurl": "Copy cURL",
   "createMock": "Create a mock from this",
@@ -64,5 +69,22 @@
   "noBody": "No body",
   "truncated": "Showing the start only. The full size is {{size}} bytes.",
   "noStatus": "No answer",
-  "duration": "{{ms}} ms"
+  "duration": "{{ms}} ms",
+  "open": "Open",
+  "closed": "Closed",
+  "fromApp": "From the app under test",
+  "fromMock": "From the mock",
+  "emptyMessage": "(empty message)",
+  "socketActions": {
+    "close": "Closed the connection",
+    "reset": "Dropped the connection",
+    "silent": "Stopped replying"
+  },
+  "olderMessages_one": "{{count}} earlier message was not kept",
+  "olderMessages_other": "{{count}} earlier messages were not kept",
+  "noMessages": "No messages yet",
+  "closedByApp": "The app under test closed the connection: {{code}} {{reason}}",
+  "closedByMock": "The mock closed the connection: {{code}} {{reason}}",
+  "onConnect": "On connect",
+  "onConnectHelp": "No matcher for connecting matched, so the response set for connecting was sent"
 }

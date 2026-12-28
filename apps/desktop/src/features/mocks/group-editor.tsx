@@ -23,7 +23,7 @@ import {
   withSource,
 } from "../../model/groups.js";
 import { fieldCheck, headerNames, regexCheck } from "./checks.js";
-import { useIsGraphql } from "./graphql-context.js";
+import { useKind } from "./kind-context.js";
 import { useSentence } from "./sentence.js";
 
 type FocusKey = RefObject<number | undefined>;
@@ -44,7 +44,7 @@ function ConditionRow({
   onRemove(): void;
 }) {
   const { t } = useTranslation(["editor", "common"]);
-  const isGraphql = useIsGraphql();
+  const isGraphql = useKind() === "graphql";
   const { source, row } = item;
   const operator = operatorOf(row);
   const problem = (source === "body" ? fieldCheck : regexCheck)(row);

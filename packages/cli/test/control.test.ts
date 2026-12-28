@@ -6,7 +6,7 @@ import { cliIn, freePort, serveShop, shopCopy } from "./open-cli.js";
 it("serves the example, reads edits by itself and closes both ports", async () => {
   const { folder, url, control, server, send, stop, running } =
     await serveShop();
-  expect(server.out[0]).toBe("shop-demo: 5 mock");
+  expect(server.out[0]).toBe("shop-demo: 6 mock");
   const login = { username: "user", password: "1234" };
   expect((await send("/login", login)).status).toBe(200);
   expect((await send("/login", { ...login, password: "x" })).status).toBe(401);

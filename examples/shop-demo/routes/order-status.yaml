@@ -1,0 +1,28 @@
+schemaVersion: 2
+id: order-status
+method: GET
+url: /orders/:id/status
+websocket: { connect: on-the-way }
+responses:
+  on-the-way:
+    label: { th: ส่งสถานะทุก 2 วินาที, en: A new status every 2 seconds }
+    messages:
+      - body: { orderId: "{{params.id}}", status: received }
+      - body: { orderId: "{{params.id}}", status: packing }
+        delayMs: 2000
+      - body: { orderId: "{{params.id}}", status: shipped }
+        delayMs: 2000
+      - body: { orderId: "{{params.id}}", status: delivered }
+        delayMs: 2000
+  cancelled:
+    label: { th: ยกเลิกแล้ว, en: Cancelled }
+    messages:
+      - body: { orderId: "{{params.id}}", status: cancelled }
+  cut:
+    label: { th: ตัดการเชื่อมต่อ, en: Drop the connection }
+    messages:
+      - fault: reset
+matchers:
+  - id: cancel
+    body: { fields: { type: cancel } }
+    response: cancelled

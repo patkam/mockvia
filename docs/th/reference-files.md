@@ -81,6 +81,7 @@ matchers:
 | `method`    | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` หรือ `ANY`                           |
 | `url`       | path หรือ `{ regex: "...", ignoreCase: true }`                                                  |
 | `graphql`   | ตอบเฉพาะ operation ของ [GraphQL](graphql.md) ที่ระบุ ดูด้านล่าง                                      |
+| `websocket` | รับการเชื่อมต่อ [WebSocket](websocket.md) แทน request ทั่วไป ดูด้านล่าง                                 |
 | `order`     | ใช้ตัดสินระหว่าง URL แบบ regex น้อยมาก่อน ค่าเริ่มต้น 0                                                  |
 | `state`     | store ที่ mock นี้ใช้                                                                               |
 | `default`   | id ของ response เมื่อไม่มี matcher ไหนตรง                                                          |
@@ -98,6 +99,14 @@ mock จะตอบ operation ของ GraphQL แทนทุก request ท�
 | `operation` | ชื่อ operation ที่แอปส่งมา            |
 | `field`     | field ที่ขอในชั้นบนสุด ใช้เมื่อไม่รู้ชื่อ     |
 
+### websocket
+
+mock จะรับการเชื่อมต่อ WebSocket ที่ URL นั้น `method` ต้องเป็น `GET` ส่วน `default` คือคำตอบของข้อความที่ไม่ตรง matcher ไหน
+
+| Key       | ความหมาย                                                           |
+| --------- | ------------------------------------------------------------------ |
+| `connect` | id ของ response ที่ส่งตอนเชื่อมต่อ เมื่อไม่มี matcher ที่มี `when: connect` ตรง |
+
 ### Response
 
 | Key        | ความหมาย                                                                          |
@@ -110,21 +119,32 @@ mock จะตอบ operation ของ GraphQL แทนทุก request ท�
 | `delayMs`  | รอก่อนตอบ                                                                          |
 | `fault`    | `timeout`, `reset` หรือ `empty`                                                    |
 | `state`    | หนึ่งอย่างจาก `add`, `update` (`key` กับ `value`), `remove` หรือ `clear: true`         |
+| `messages` | เฉพาะ mock ของ WebSocket: รายการข้อความ ดูด้านล่าง                                    |
 | `fake`     | `locale` ของ[ข้อมูลปลอม](responses.md#สร้างข้อมูลปลอมที่ดูจริง): `th` หรือ `en`             |
+
+response ของ mock แบบ WebSocket มีได้แค่ `label`, `messages`, `state` และ `fake` แต่ละข้อความมีหนึ่งอย่างจาก `body`, `close` และ `fault` สองอย่างหลังต้องอยู่ท้ายรายการ
+
+| Key ในข้อความ | ความหมาย                                                         |
+| ------------ | ---------------------------------------------------------------- |
+| `body`       | JSON หรือข้อความที่ส่ง ใส่ template ได้                                 |
+| `close`      | ปิดการเชื่อมต่อ: `{ code: 4001, reason: "..." }` ไม่ใส่ `code` คือ 1000 |
+| `fault`      | `reset` ตัดการเชื่อมต่อ, `timeout` หยุดตอบ                            |
+| `delayMs`    | รอก่อนข้อความนี้                                                     |
 
 ### Matcher
 
-| Key          | ความหมาย                                                      |
-| ------------ | ------------------------------------------------------------- |
-| `id`         | ชื่อของ matcher                                                 |
-| `query`      | param ที่ต้องตรง                                                 |
-| `exactQuery` | `true` คือห้ามมี param อื่น                                        |
-| `headers`    | header ที่ต้องตรง                                                |
-| `body`       | `{ fields: { ... } }` หรือ `{ regex: "..." }` สำหรับ body ทั้งก้อน |
-| `groups`     | กลุ่มเงื่อนไข ดูด้านล่าง                                             |
-| `state`      | `empty`, `has` หรือ `missing`                                  |
-| `response`   | id ของ response ใน mock นี้                                     |
-| `check`      | request ตัวอย่างของ matcher นี้                                   |
+| Key          | ความหมาย                                                                 |
+| ------------ | ------------------------------------------------------------------------ |
+| `id`         | ชื่อของ matcher                                                            |
+| `when`       | เฉพาะ mock ของ WebSocket: `connect` คือตรวจตอนเชื่อมต่อ ไม่ใส่คือตรวจแต่ละข้อความ |
+| `query`      | param ที่ต้องตรง                                                            |
+| `exactQuery` | `true` คือห้ามมี param อื่น                                                   |
+| `headers`    | header ที่ต้องตรง                                                           |
+| `body`       | `{ fields: { ... } }` หรือ `{ regex: "..." }` สำหรับ body ทั้งก้อน            |
+| `groups`     | กลุ่มเงื่อนไข ดูด้านล่าง                                                        |
+| `state`      | `empty`, `has` หรือ `missing`                                             |
+| `response`   | id ของ response ใน mock นี้                                                |
+| `check`      | request ตัวอย่างของ matcher นี้                                              |
 
 เงื่อนไขหนึ่งข้อเป็นค่าตรงๆ, `{ regex: "..." }`, `{ exists: true }` คือมีค่าอะไรก็ได้, `{ exists: false }` คือต้องไม่มี หรือ `{ not: ... }` ครอบค่าหรือ regex ที่ต้องไม่ตรง
 
@@ -144,7 +164,7 @@ mock จะตอบ operation ของ GraphQL แทนทุก request ท�
 
 ## resources/&lt;name&gt;.json
 
-object แบบ json-server แต่ละ key เป็นรายการหรือ object ค่าต่างๆ ใส่ใต้ `resources` ใน `mockvia.yaml` จะไม่ใส่ก็ได้ ดู [สร้าง API จาก db.json](resources.md) mock ที่ใช้ `resource` หรือ `graphql` ถูกบันทึกเป็น `schemaVersion: 2` ด้วย
+object แบบ json-server แต่ละ key เป็นรายการหรือ object ค่าต่างๆ ใส่ใต้ `resources` ใน `mockvia.yaml` จะไม่ใส่ก็ได้ ดู [สร้าง API จาก db.json](resources.md) mock ที่ใช้ `resource`, `graphql` หรือ `websocket` ถูกบันทึกเป็น `schemaVersion: 2` ด้วย
 
 ## ให้ editor ช่วย
 

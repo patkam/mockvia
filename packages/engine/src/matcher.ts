@@ -50,6 +50,7 @@ export interface Checked {
 
 export interface CompiledMatcher {
   id: string;
+  when: Matcher["when"];
   response: string;
   check(context: RenderContext): Checked;
 }
@@ -272,6 +273,7 @@ export function compileMatchers(
     const checks = conditionsIn(matcher).map(compileNode);
     return {
       id: matcher.id,
+      when: matcher.when,
       response: matcher.response as string,
       check(context) {
         const conditions = checks.map((check) => check(context));

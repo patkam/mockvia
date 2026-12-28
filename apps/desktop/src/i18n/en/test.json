@@ -32,7 +32,10 @@
     "override": "Overridden to answer {{response}}",
     "no-matcher": "No matcher matched and there is no default",
     "no-mock": "The method or URL does not match this mock",
-    "other-mock": "Mock {{mock}} answers instead because it fits this URL better"
+    "other-mock": "Mock {{mock}} answers instead because it fits this URL better",
+    "connected": "Connects and sends no message",
+    "manual": "Sent by hand from the app",
+    "on-connect": "On connect, sends {{response}}"
   },
   "faults": {
     "timeout": "No answer",
@@ -55,5 +58,32 @@
   "notGraphql": "This is not a valid GraphQL query",
   "notVariables": "The variables must be a JSON object",
   "keep": "Keep as the sample query",
-  "keepHelp": "Kept in the mock file when you save. It is used here and to find outdated mocks. Do not put secrets here."
+  "keepHelp": "Kept in the mock file when you save. It is used here and to find outdated mocks. Do not put secrets here.",
+  "socketHelp": "See what the mock sends when the app connects, or when it receives a message. The result follows your edits, even before you save.",
+  "moment": "Test when",
+  "moments": {
+    "connect": "Connecting",
+    "message": "A message arrives"
+  },
+  "message": "Message from the app",
+  "messages": "Messages to send",
+  "after": "After {{ms}} ms",
+  "actions": {
+    "close": "Closes the connection",
+    "reset": "Drops the connection",
+    "silent": "Stops replying"
+  },
+  "send": {
+    "title": "Send a message by hand",
+    "none": "No app is connected yet. Once one is, you can send messages from here. Uses the mock as last saved.",
+    "to": "Send to",
+    "all_one": "Every open connection ({{count}})",
+    "all_other": "Every open connection ({{count}})",
+    "what": "What to send",
+    "written": "Write it myself",
+    "message": "Message to send by hand",
+    "action": "Send",
+    "sent_one": "Sent to {{count}} connection",
+    "sent_other": "Sent to {{count}} connections"
+  }
 }

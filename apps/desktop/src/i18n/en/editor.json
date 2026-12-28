@@ -9,7 +9,8 @@
     "body": "Body",
     "state": "State",
     "settings": "Settings",
-    "variables": "Variables"
+    "variables": "Variables",
+    "messages": "Messages"
   },
   "key": "Key",
   "note": "Description",
@@ -116,7 +117,10 @@
     "matcherJson": "{{matcher}}: the body JSON is not valid",
     "duplicateRow": "{{matcher}}: {{name}} is on more than one row",
     "duplicateId": "The name {{id}} is used twice",
-    "order": "The order must be a whole number"
+    "order": "The order must be a whole number",
+    "closeCode": "Close codes can be 1000-1003, 1007-1014 and 3000-4999",
+    "closeReason": "The reason can be at most 123 bytes. Thai letters take 3 bytes each.",
+    "afterEnd": "Comes after an item that ends sending, so it is never sent. Move it up or remove it."
   },
   "statuses": {
     "200": "OK",
@@ -187,5 +191,48 @@
   "variablesNoneHelp": "The variables can be anything",
   "variablesHelp": "Include only the variables that must match. Others are ignored. A value can be { \"regex\": \"...\" }.",
   "variablesJson": "Variables to match",
-  "variableFieldsHelp": "for example id or input.items[*].id"
+  "variableFieldsHelp": "for example id or input.items[*].id",
+  "moment": "Check when",
+  "moments": {
+    "message": "A message arrives",
+    "connect": "Connecting"
+  },
+  "momentHelp": {
+    "message": "Checks every message the app sends",
+    "connect": "Checks params and headers when the app connects"
+  },
+  "messageMode": "How to compare the message",
+  "anyMessage": "Ignore message",
+  "messagesHelp": "Sent in order from top to bottom. Type {{open}} to insert values from the received message or the URL.",
+  "message": "Message {{position}}",
+  "addMessage": "Add message",
+  "messageKindOf": "Kind of {{message}}",
+  "messageKinds": {
+    "json": "Send JSON",
+    "text": "Send plain text",
+    "close": "Close with a close code",
+    "reset": "Drop the connection",
+    "timeout": "Stop replying"
+  },
+  "messageHelp": {
+    "close": "Closes the connection properly, with the code and reason that the app receives",
+    "reset": "Drops it at once without notice, like a lost network",
+    "timeout": "Stays connected but sends and answers nothing more"
+  },
+  "closeCodeOf": "Close code of {{message}}",
+  "closeReasonOf": "Reason of {{message}}",
+  "closeReasonHint": "Reason (optional)",
+  "wait": "Wait",
+  "waitOf": "Wait before {{message}} (ms)",
+  "thenSend": "ms, then",
+  "moveMessageUp": "Move {{message}} up",
+  "moveMessageDown": "Move {{message}} down",
+  "removeMessage": "Remove {{message}}",
+  "messagesSummary": {
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages",
+    "close": "close",
+    "reset": "drop",
+    "timeout": "silent"
+  }
 }

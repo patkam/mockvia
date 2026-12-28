@@ -1,3 +1,4 @@
+import type { MockFile } from "@mockvia/schema";
 import { describe, expect, it } from "vitest";
 import { type Against, checkProject, checkUnasked } from "../src/index.js";
 import {
@@ -123,5 +124,26 @@ describe("checking without being asked", () => {
     await Promise.all([isNews("openapi"), isNews("live"), isNews("openapi")]);
     const { mocks } = JSON.parse(await read(".mockvia/drift.json"));
     expect(Object.keys(mocks.user.ok).sort()).toEqual(["live", "openapi"]);
+  });
+
+  it("leaves out WebSocket mocks, and says why when asked for one", async () => {
+    const chat: MockFile = {
+      id: "chat",
+      method: "GET",
+      url: "/chat",
+      websocket: {},
+      responses: { hi: { messages: [{ body: "hi" }] } },
+    };
+    const { isNews, load } = await openChecked(
+      [chat],
+      { openapi: "api.json" },
+      { "api.json": apiWith(userSchema) },
+    );
+    expect(await isNews("openapi")).toBe(false);
+    const against = "openapi";
+    expect(await checkProject(await load(), { against })).toEqual([]);
+    expect(
+      await checkProject(await load(), { against, mock: "chat" }),
+    ).toMatchObject([{ check: { result: "unchecked" } }]);
   });
 });

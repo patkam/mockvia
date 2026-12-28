@@ -17,10 +17,10 @@ import { EndpointMethod, nameText, urlText } from "../mocks/endpoint.js";
 import { OverrideChips, OverridesNotice } from "../mocks/mocks-page.js";
 
 function UseCounts({ coverage }: { coverage: MockCoverage }) {
-  const { t } = useTranslation("servers");
+  const { t } = useTranslation(["servers", "mocks"]);
   const uses = [
-    ...coverage.wires.map(({ matcher, response, count }) => ({
-      way: matcher ?? t("default"),
+    ...coverage.wires.map(({ matcher, when, response, count }) => ({
+      way: matcher ?? t(when ? "mocks:connect" : "default"),
       response,
       count,
     })),

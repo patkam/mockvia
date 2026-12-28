@@ -11,10 +11,15 @@ import { classNames } from "../../components/ui/class-names.js";
 import { TopField } from "../../components/ui/field.js";
 import { FieldProblem, Input, TextArea } from "../../components/ui/input.js";
 import { JsonEditor } from "../../components/ui/json-editor.js";
+import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
 import { Tabs } from "../../components/ui/tabs.js";
-import { type TestRequest, testRequestOf } from "../../model/changes.js";
+import {
+  kindOf,
+  type TestRequest,
+  testRequestOf,
+} from "../../model/changes.js";
 import {
   bodyOfTest,
   type GraphqlTest,
@@ -28,6 +33,7 @@ import { CurlDialog } from "./curl-dialog.js";
 import { KeyValueTable } from "./key-value-table.js";
 import { useWords } from "./sentence.js";
 
+const moments = ["connect", "message"] as const;
 const testMethods = methods.filter(
   (method): method is Exclude<Method, "ANY"> => method !== "ANY",
 );
@@ -136,18 +142,55 @@ export function BodyText({ label, text }: { label: string; text: string }) {
   );
 }
 
+function MessagesView({
+  messages,
+}: {
+  messages: NonNullable<Reply["messages"]>;
+}) {
+  const { t } = useTranslation("test");
+  if (messages.length === 0) return null;
+  return (
+    <ol aria-label={t("messages")} className="flex flex-col gap-1.5">
+      {[...messages.entries()].map(([position, message]) => (
+        <li key={position}>
+          <span className="text-muted text-xs">
+            {t("after", { ms: message.delayMs })}
+          </span>
+          {message.kind === "message" ? (
+            <pre className="max-h-[180px] select-text overflow-auto whitespace-pre-wrap font-mono text-xs [overflow-wrap:anywhere]">
+              {message.text}
+            </pre>
+          ) : (
+            <span className="block">
+              <Chip tone="failed">{t(`actions.${message.kind}`)}</Chip>
+              {message.kind === "close" && ` ${message.code} ${message.reason}`}
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function ReplyView({ reply, mock }: { reply: Reply; mock: string }) {
   const { t } = useTranslation("test");
   const { match, status, body, headers, fault, warnings, stateChange } = reply;
+  const { messages } = reply;
   const isOther = match.mock !== undefined && match.mock !== mock;
-  const outcome = isOther ? "other-mock" : match.outcome;
+  const isOnConnect =
+    match.websocket === "connect" && match.outcome === "default";
+  const outcome = isOther
+    ? "other-mock"
+    : isOnConnect
+      ? "on-connect"
+      : match.outcome;
   const params = Object.entries(match.params);
   return (
     <div className="flex flex-col gap-2.5">
       <p className="flex flex-wrap items-center gap-1.5">
         {fault ? (
           <Chip tone="failed">{t(`faults.${fault}`)}</Chip>
-        ) : (
+        ) : messages ? null : (
           <StatusChip status={status} />
         )}
         <span>
@@ -179,7 +222,8 @@ function ReplyView({ reply, mock }: { reply: Reply; mock: string }) {
           })}
         </p>
       )}
-      {!fault && (
+      {messages && <MessagesView messages={messages} />}
+      {!fault && !messages && (
         <>
           <ul className="select-text font-mono text-muted text-xs">
             {headers.map(([name, value]) => (
@@ -280,7 +324,9 @@ export function TestPanel({
   const [pasting, setPasting] = useState(false);
   const change = (next: Partial<TestRequest>) =>
     onChange({ ...request, ...next });
-  const { graphql } = request;
+  const { graphql, websocket } = request;
+  const isConnect = websocket === "connect";
+  const shown = isConnect ? "headers" : tab;
   const formatted = formatJson(request.body);
   const result = (): ReactNode => {
     if (blocked) return <p className="text-soft">{t("fixFirst")}</p>;
@@ -306,9 +352,22 @@ export function TestPanel({
           {t("fill")}
         </Button>
       </div>
-      <p className="text-muted text-xs">{t("help")}</p>
+      <p className="text-muted text-xs">
+        {t(websocket ? "socketHelp" : "help")}
+      </p>
+      {websocket && (
+        <Segmented
+          label={t("moment")}
+          value={websocket}
+          options={moments.map((value) => ({
+            value,
+            label: t(`moments.${value}`),
+          }))}
+          onChange={(next) => change({ websocket: next })}
+        />
+      )}
       <div className="flex gap-1.5">
-        {!graphql && (
+        {!graphql && !websocket && (
           <Select
             label={t("method")}
             className="w-[104px] font-mono"
@@ -328,27 +387,36 @@ export function TestPanel({
       </div>
       <Tabs
         label={t("request")}
-        value={tab}
+        value={shown}
         tabs={[
-          { value: "body", label: t(graphql ? "graphql" : "body") },
+          ...(isConnect
+            ? []
+            : [
+                {
+                  value: "body" as const,
+                  label: t(
+                    graphql ? "graphql" : websocket ? "message" : "body",
+                  ),
+                },
+              ]),
           {
-            value: "headers",
+            value: "headers" as const,
             label: t("headers"),
             count: request.headers.filter(({ on }) => on).length,
           },
         ]}
         onChange={setTab}
       >
-        {tab === "body" && graphql ? (
+        {shown === "body" && graphql ? (
           <GraphqlRequest
             test={graphql}
             onChange={(next) => change({ graphql: next })}
             onKeep={onKeep}
           />
-        ) : tab === "body" ? (
+        ) : shown === "body" ? (
           <>
             <TextArea
-              aria-label={t("requestBody")}
+              aria-label={t(websocket ? "message" : "requestBody")}
               rows={5}
               className="font-mono"
               value={request.body}
@@ -390,7 +458,15 @@ export function TestPanel({
           action={t("use")}
           onClose={() => setPasting(false)}
           onRead={(read) =>
-            onChange(testRequestOf(read, graphql !== undefined))
+            onChange(
+              testRequestOf(
+                read,
+                kindOf({
+                  graphql,
+                  websocket: websocket && {},
+                }),
+              ),
+            )
           }
         />
       )}

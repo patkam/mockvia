@@ -9,6 +9,7 @@ export {
   MockEngine,
   matchHeader,
   type Outcome,
+  type PreviewedMessage,
   type Reply,
   type TriedMatcher,
 } from "./engine.js";
@@ -36,7 +37,7 @@ export {
   type ProjectSettings,
   startProject,
 } from "./project-server.js";
-export type { MockRequest } from "./request.js";
+export type { MockRequest, SocketMoment } from "./request.js";
 export {
   type LogEntry,
   type LogEvent,
@@ -54,6 +55,12 @@ export {
 export type { ActivePreset, MockSession } from "./session.js";
 export { sessionIn } from "./session-name.js";
 export type { SessionInfo } from "./sessions.js";
+export type { OpenConnection, SendByHand } from "./socket-hub.js";
+export type {
+  LoggedClose,
+  LoggedMessage,
+  LoggedSocket,
+} from "./socket-log.js";
 export { sameToken } from "./token.js";
 export { matchUrl, type Params } from "./url-pattern.js";
 export {

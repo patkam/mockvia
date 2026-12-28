@@ -243,3 +243,39 @@ it("creates a GraphQL mock and changes which operation it answers", async () => 
     ]),
   });
 });
+
+it("makes, checks and shows a WebSocket mock", async () => {
+  const { call, read, refusal } = await openMcp(await shopCopy());
+  const made = await call("create_mock", {
+    id: "parcel-status",
+    method: "GET",
+    url: "/ws/orders/:id",
+    websocket: { connect: "pending" },
+    responses: {
+      pending: { messages: [{ body: { status: "pending" } }] },
+      pong: { messages: [{ body: "pong" }, { close: {} }] },
+    },
+    matchers: [{ id: "ping", body: { regex: "ping" }, response: "pong" }],
+  });
+  expect(made).toContain("+schemaVersion: 2");
+  expect(await read("list_mocks", {})).toMatchObject({
+    mocks: expect.arrayContaining([
+      expect.objectContaining({
+        id: "parcel-status",
+        websocket: { connect: "pending" },
+        responses: [
+          { id: "pending", messages: 1 },
+          { id: "pong", messages: 2 },
+        ],
+      }),
+    ]),
+  });
+  const request = { method: "GET", url: "/ws/orders/1", websocket: "message" };
+  expect(
+    await read("match_request", { ...request, body: "ping" }),
+  ).toMatchObject({ matcher: "ping", response: "pong" });
+  const gone = { mock: "parcel-status", response: "pending" };
+  expect(await refusal("delete_response", gone)).toContain("websocket.connect");
+  await call("update_mock", { mock: "parcel-status", websocket: {} });
+  await call("delete_response", gone);
+});
