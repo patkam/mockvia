@@ -146,7 +146,7 @@ export function useProjectQuery<Name extends ProjectMethod>(
   params: ParamsOf<Name> & { path: string },
   options: Pick<
     UseQueryOptions<MethodResults[Name]>,
-    "enabled" | "placeholderData" | "refetchInterval"
+    "enabled" | "placeholderData" | "queryFn" | "refetchInterval"
   > = {},
 ) {
   const call = useCall();

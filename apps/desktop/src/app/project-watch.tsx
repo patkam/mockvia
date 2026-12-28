@@ -1,20 +1,12 @@
-import type { LogEntry, LogEvent } from "@mockvia/engine";
+import type { LogEntry } from "@mockvia/engine";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { isOpenSocket } from "../model/sockets.js";
 import { useAppState } from "./app-state.js";
 import { useEngine } from "./engine.js";
+import { logKey, withLogEvent } from "./log.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { usePlatform } from "./platform.js";
-
-const mostEntries = 1000;
-
-function withoutOldest(entries: readonly LogEntry[]): LogEntry[] {
-  if (entries.length <= mostEntries) return [...entries];
-  const oldest = entries.findIndex((entry) => !isOpenSocket(entry));
-  return entries.toSpliced(Math.max(oldest, 0), 1);
-}
 
 const changedBy = {
   projectChanged: "project.read",
@@ -24,26 +16,6 @@ const changedBy = {
   sessionsChanged: "sessions.read",
   driftChecked: "drift.read",
 } as const;
-
-export const logKey = (path: string) => [path, "log.read", { path }];
-
-export function withLogEvent(
-  entries: readonly LogEntry[],
-  event: LogEvent,
-): LogEntry[] {
-  if (event.type === "cleared") {
-    const { session } = event;
-    return session === undefined
-      ? []
-      : entries.filter((entry) => entry.session !== session);
-  }
-  const { entry } = event;
-  const at = entries.findLastIndex(({ id }) => id === entry.id);
-  if (at >= 0) return entries.with(at, entry);
-  return event.type === "added"
-    ? withoutOldest([...entries, entry])
-    : [...entries];
-}
 
 export function ProjectWatch() {
   const { t } = useTranslation("layout");
