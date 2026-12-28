@@ -23,7 +23,7 @@ mockvia preset apply ระบบล่ม
 mockvia reset
 ```
 
-Run the tests between the two commands. An override affects the whole server, so do not run other tests at the same time. When mocks remember data, run `mockvia state reset` before each run.
+Run the tests between the two commands. These affect every request without a [session](overrides-and-presets.md#run-tests-at-the-same-time-with-sessions), so do not run other tests at the same time. When mocks remember data, run `mockvia state reset` before each run.
 
 ## Check what the page sent
 

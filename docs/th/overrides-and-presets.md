@@ -42,4 +42,20 @@ mockvia preset apply ระบบล่ม
 mockvia reset
 ```
 
-คำสั่งเหล่านี้สั่ง server ที่กำลังทำงาน ทั้งในแอปและที่เปิดด้วย `mockvia serve` override มีผลกับ server ทั้งตัว เทสต์ที่ใช้ override จึงต้อง run ทีละตัว ส่วนเทสต์ที่ใช้แค่ matcher run พร้อมกันได้
+คำสั่งเหล่านี้สั่ง server ที่กำลังทำงาน ทั้งในแอปและที่เปิดด้วย `mockvia serve` เทสต์ที่ใช้แค่ matcher run พร้อมกันได้ ส่วนเทสต์ที่บังคับ response หรือใช้ state ต้องมี session ของตัวเอง ไม่อย่างนั้นต้อง run ทีละตัว
+
+## run เทสต์พร้อมกันด้วย session
+
+session มี override, preset, state และ coverage ของตัวเอง ให้ตั้งชื่อไม่ซ้ำกันต่อเทสต์ แล้วส่งไปกับทุก request:
+
+```sh
+mockvia override post-orders error-500 --session test-1
+curl -X POST http://127.0.0.1:4000/orders -H 'X-Mockvia-Session: test-1'
+```
+
+- หน้าเว็บที่เพิ่ม header ไม่ได้ ใช้ cookie ชื่อ `mockvia_session` แทน ถ้ามีทั้งสองอย่างจะใช้ header
+- session ใหม่เริ่มจาก matcher และค่าตั้งต้น ไม่รับ override หรือข้อมูลจากค่ากลางมา
+- request ที่ไม่มี session ใช้ override และข้อมูลจากค่ากลางเหมือนเดิม
+- session ที่ไม่มี request 30 นาทีจะถูกลบ มีพร้อมกันได้ 500 ตัว เกินจากนั้นตัวที่ไม่ถูกใช้นานที่สุดจะถูกลบก่อน
+
+หน้า **Session** ในแอปแสดงทุก session พร้อม override และข้อมูล กด **ดู request** เพื่อเปิด request log เฉพาะของ session นั้น

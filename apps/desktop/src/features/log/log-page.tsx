@@ -46,6 +46,9 @@ const outcomeFilters = [
 
 type StatusFilter = (typeof statusFilters)[number];
 type OutcomeFilter = (typeof outcomeFilters)[number];
+type SessionFilter = "all" | "none" | `in ${string}`;
+
+const filterOf = (session: string): SessionFilter => `in ${session}`;
 
 const outcomeTones: Readonly<Record<LogEntry["outcome"], Tone>> = {
   matcher: "passed",
@@ -63,7 +66,13 @@ export function isShown(
     path,
     status,
     outcome,
-  }: { path: string; status: StatusFilter; outcome: OutcomeFilter },
+    session,
+  }: {
+    path: string;
+    status: StatusFilter;
+    outcome: OutcomeFilter;
+    session: SessionFilter;
+  },
 ): boolean {
   const text = path.trim().toLowerCase();
   const group = entry.status === null ? "none" : String(entry.status)[0];
@@ -72,7 +81,10 @@ export function isShown(
       .toLowerCase()
       .includes(text) &&
     (status === "all" || group === status) &&
-    (outcome === "all" || entry.outcome === outcome)
+    (outcome === "all" || entry.outcome === outcome) &&
+    (session === "all" ||
+      session ===
+        (entry.session === undefined ? "none" : filterOf(entry.session)))
   );
 }
 
@@ -162,6 +174,11 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
       <p className="select-text font-mono text-xs [overflow-wrap:anywhere]">
         <MethodName method={entry.method} /> {entry.url}
       </p>
+      {entry.session !== undefined && (
+        <p className="select-text text-soft text-xs [overflow-wrap:anywhere]">
+          {t("inSession", { session: entry.session })}
+        </p>
+      )}
       <div className="flex flex-wrap gap-1.5">
         <CopyButton label={t("copyCurl")} text={() => toCurl(entry, address)} />
         {file && (
@@ -241,7 +258,7 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
   );
 }
 
-export function LogPage() {
+export function LogPage({ session: opened }: { session?: string | undefined }) {
   const { t } = useTranslation(["log", "layout", "common"]);
   const { path, project, server } = useProject();
   const language = useLanguage();
@@ -252,6 +269,9 @@ export function LogPage() {
   const [wanted, setWanted] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [outcome, setOutcome] = useState<OutcomeFilter>("all");
+  const [session, setSession] = useState<SessionFilter>(
+    opened === undefined ? "all" : filterOf(opened),
+  );
   const [most, setMost] = useState(pageSize);
   const [selected, setSelected] = useState<number>();
   const answerText = useAnswerText();
@@ -259,8 +279,13 @@ export function LogPage() {
 
   if (!entries) return <p role="status">{t("common:loading")}</p>;
   const found = entries
-    .filter((entry) => isShown(entry, { path: wanted, status, outcome }))
+    .filter((entry) =>
+      isShown(entry, { path: wanted, status, outcome, session }),
+    )
     .reverse();
+  const sessions = [
+    ...new Set([opened, ...entries.map((entry) => entry.session)]),
+  ].filter((name) => name !== undefined);
   const current = entries.find(({ id }) => id === selected);
   const exportHar = () =>
     attempt(async () => {
@@ -319,6 +344,22 @@ export function LogPage() {
               }))}
               onChange={setOutcome}
             />
+            {sessions.length > 0 && (
+              <Select
+                label={t("session")}
+                className="w-[210px]"
+                value={session}
+                options={[
+                  { value: "all", label: t("allSessions") },
+                  { value: "none", label: t("noSession") },
+                  ...sessions.map((name) => ({
+                    value: filterOf(name),
+                    label: name,
+                  })),
+                ]}
+                onChange={setSession}
+              />
+            )}
             <span className="text-muted text-xs">
               {t("count", { count: found.length })}
             </span>

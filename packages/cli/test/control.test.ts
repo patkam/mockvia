@@ -72,6 +72,31 @@ it("forces a response, applies a preset and resets", async () => {
   expect(await order()).toBe(500);
 });
 
+it("controls one session and leaves the others alone", async () => {
+  const { mockvia, url } = await serveShop();
+  const order = async (headers = {}) =>
+    (await fetch(`${url}/orders`, { method: "POST", body: "{}", headers }))
+      .status;
+  const own = { "X-Mockvia-Session": "a" };
+  const session = ["--session", "a"];
+  const forced = await mockvia(
+    ...["override", "post-orders", "error-500", ...session],
+  );
+  expect(forced.out).toContain("session a: post-orders");
+  expect([await order(own), await order()]).toEqual([500, 200]);
+  expect((await mockvia("match", "POST", "/orders", ...session)).out).toContain(
+    "response: error-500 (override)",
+  );
+  await mockvia("reset");
+  expect(await order(own)).toBe(500);
+  await mockvia("reset", ...session);
+  expect(await order(own)).toBe(200);
+  expect(await mockvia("reset", "--session", "ก")).toMatchObject({
+    code: 2,
+    errors: expect.stringContaining("session"),
+  });
+});
+
 it("puts the state back", async () => {
   const { mockvia, send, url } = await serveShop();
   const count = async () => (await (await fetch(`${url}/cart`)).json()).count;

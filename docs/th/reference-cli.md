@@ -20,12 +20,12 @@ mockvia serve [folder] [--port <number>] [--control-port <number>]
 
 ## คำสั่งสำหรับ server ที่ทำงานอยู่
 
-คำสั่งกลุ่มนี้สั่ง server ในแอปหรือใน `mockvia serve` โดยใช้ `controlPort` จาก `mockvia.yaml` ในโฟลเดอร์ปัจจุบัน หรือ 4100 ถ้าต้องการ control API ตัวอื่นให้ใส่ `--url <URL>`
+คำสั่งกลุ่มนี้สั่ง server ในแอปหรือใน `mockvia serve` โดยใช้ `controlPort` จาก `mockvia.yaml` ในโฟลเดอร์ปัจจุบัน หรือ 4100 ถ้าต้องการ control API ตัวอื่นให้ใส่ `--url <URL>` ใส่ `--session <name>` เพื่อสั่งเฉพาะ [session](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) เดียว
 
 ### match
 
 ```sh
-mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--url <URL>]
+mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--session <name>] [--url <URL>]
 ```
 
 บอกว่า request จะได้ response ไหน และ matcher อื่นไม่ตรงเพราะอะไร โดยไม่ส่ง request จริง ใส่ `--header` ได้หลายครั้ง
@@ -33,7 +33,7 @@ mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--url <UR
 ### override
 
 ```sh
-mockvia override <mock> <response> [--url <URL>]
+mockvia override <mock> <response> [--session <name>] [--url <URL>]
 ```
 
 บังคับ response เดียวกับทุก request ของ mock นั้น
@@ -41,7 +41,7 @@ mockvia override <mock> <response> [--url <URL>]
 ### preset apply
 
 ```sh
-mockvia preset apply <name> [--url <URL>]
+mockvia preset apply <name> [--session <name>] [--url <URL>]
 ```
 
 ใช้ preset ส่วน mock ที่ไม่อยู่ใน preset กลับไปใช้ matcher
@@ -49,7 +49,7 @@ mockvia preset apply <name> [--url <URL>]
 ### reset
 
 ```sh
-mockvia reset [--url <URL>]
+mockvia reset [--session <name>] [--url <URL>]
 ```
 
 ยกเลิก override ทุกตัว
@@ -57,7 +57,7 @@ mockvia reset [--url <URL>]
 ### state reset
 
 ```sh
-mockvia state reset [store] [--url <URL>]
+mockvia state reset [store] [--session <name>] [--url <URL>]
 ```
 
 คืนค่าตั้งต้นของ store เดียว หรือทุก store

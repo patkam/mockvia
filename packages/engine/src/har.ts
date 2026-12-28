@@ -55,6 +55,7 @@ function toHarEntry(entry: LogEntry) {
     timings: { send: 0, wait: durationMs, receive: 0 },
     _mockvia: {
       outcome: entry.outcome,
+      session: entry.session,
       mock: entry.mock,
       matcher: entry.matcher,
       response: entry.response,

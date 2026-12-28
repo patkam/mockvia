@@ -5,7 +5,6 @@ export type {
   WireUse,
 } from "./coverage.js";
 export {
-  type ActivePreset,
   type MatchResult,
   MockEngine,
   matchHeader,
@@ -33,6 +32,9 @@ export {
 } from "./request-log.js";
 export type { HeaderList, StateChange } from "./response.js";
 export { type MockServer, startServer } from "./server.js";
+export type { ActivePreset, MockSession } from "./session.js";
+export { sessionIn } from "./session-name.js";
+export type { SessionInfo } from "./sessions.js";
 export { matchUrl, type Params } from "./url-pattern.js";
 export {
   type ProjectWatcher,

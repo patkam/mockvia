@@ -147,23 +147,23 @@ export function createHandlers(version: string, send: Send): Host {
     },
     "override.set": async ({ path, mock, response }) => {
       const { session, engine } = await engineOf(path);
-      if (response === null) engine.clearOverride(mock);
-      else engine.setOverride(mock, response);
+      if (response === null) engine.shared.clearOverride(mock);
+      else engine.shared.setOverride(mock, response);
       session.changed();
       return null;
     },
     "override.reset": async ({ path }) => {
       const { session, engine } = await engineOf(path);
-      engine.resetOverrides();
+      engine.shared.resetOverrides();
       session.changed();
       return null;
     },
     "preset.save": async ({ path, ...preset }) => {
       const { session, engine } = await engineOf(path);
-      const active = engine.activePreset?.name;
+      const active = engine.shared.activePreset?.name;
       await session.change((loaded) => editPreset(loaded, preset));
       if (active !== undefined && active === preset.previousName) {
-        engine.applyPreset(preset.name);
+        engine.shared.applyPreset(preset.name);
         session.changed();
       }
       return null;
@@ -176,7 +176,7 @@ export function createHandlers(version: string, send: Send): Host {
     },
     "preset.apply": async ({ path, name }) => {
       const { session, engine } = await engineOf(path);
-      engine.applyPreset(name);
+      engine.shared.applyPreset(name);
       session.changed();
       return null;
     },
@@ -192,25 +192,34 @@ export function createHandlers(version: string, send: Send): Host {
       await writeFile(to, `${JSON.stringify(har, undefined, 2)}\n`);
       return null;
     },
-    "coverage.read": async ({ path }) => (await engineOf(path)).engine.coverage,
+    "coverage.read": async ({ path }) =>
+      (await engineOf(path)).engine.shared.coverage,
     "coverage.start": async ({ path }) => {
       const { session, engine } = await engineOf(path);
-      engine.startCoverage();
+      engine.shared.startCoverage();
       session.coverageChanged();
       return null;
     },
-    "state.read": async ({ path, name }) =>
-      (await engineOf(path)).engine.readState(name),
+    "state.read": async ({ path, name, session }) =>
+      (await engineOf(path)).engine.peek(session).readState(name),
     "state.write": async ({ path, name, items }) => {
       const { session, engine } = await engineOf(path);
-      engine.writeState(name, items as unknown as StateItem[]);
+      engine.shared.writeState(name, items as unknown as StateItem[]);
       session.stateChanged();
       return null;
     },
     "state.reset": async ({ path, name }) => {
       const { session, engine } = await engineOf(path);
-      engine.resetState(name);
+      engine.shared.resetState(name);
       session.stateChanged();
+      return null;
+    },
+    "sessions.read": async ({ path }) =>
+      (await engineOf(path)).engine.sessions.list(),
+    "sessions.end": async ({ path, name }) => {
+      const { session, engine } = await engineOf(path);
+      engine.sessions.end(name);
+      session.sessionsChanged();
       return null;
     },
     "proxy.save": async ({ path, changes }) => {

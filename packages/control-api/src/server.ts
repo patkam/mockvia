@@ -5,6 +5,7 @@ import type {
   MatchAnswer,
   OverridesAnswer,
   RoutesAnswer,
+  SessionsAnswer,
   StateAnswer,
 } from "@mockvia/control-client";
 import { checkProject, currentDrifts, readReport } from "@mockvia/drift";
@@ -12,6 +13,7 @@ import {
   type LocalServer,
   listenLocally,
   type MockEngine,
+  type MockSession,
 } from "@mockvia/engine";
 import { defaultControlPort } from "@mockvia/schema";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
@@ -22,8 +24,10 @@ import {
   driftBody,
   logQuery,
   matchBody,
+  observedQuery,
   overrideBody,
   presetBody,
+  sessionQuery,
   stateBody,
   stateResetBody,
 } from "./requests.js";
@@ -47,13 +51,16 @@ function refusalOf({ headers }: FastifyRequest): Failure | undefined {
     : failureOf("NOT_ALLOWED", "เรียก control API ได้ที่ 127.0.0.1 เท่านั้น");
 }
 
-const overridesOf = (engine: MockEngine): OverridesAnswer => ({
-  overrides: engine.overrides,
-  activePreset: engine.activePreset ?? null,
+const sessionOf = ({ query }: FastifyRequest) =>
+  sessionQuery.parse(query).session;
+
+const overridesOf = (session: MockSession): OverridesAnswer => ({
+  overrides: session.overrides,
+  activePreset: session.activePreset ?? null,
 });
 
-function routesOf(engine: MockEngine): RoutesAnswer {
-  const { overrides, activePreset } = overridesOf(engine);
+function routesOf(engine: MockEngine, session: MockSession): RoutesAnswer {
+  const { overrides, activePreset } = overridesOf(session);
   return {
     routes: engine.mocks.map((mock) => ({
       ...mock,
@@ -84,83 +91,116 @@ function addReading(
     }),
   );
   app.get("/openapi.json", async () => openApiOf(version));
-  app.get("/routes", async () => routesOf(engine));
+  app.get("/routes", async (request) =>
+    routesOf(engine, engine.peek(sessionOf(request))),
+  );
   app.get("/log", async ({ query }): Promise<LogAnswer> => {
-    const { after = 0, route } = logQuery.parse(query);
+    const { after = 0, route, session } = logQuery.parse(query);
     const { entries, lastId } = engine.log;
     return {
       entries: entries.filter(
-        ({ id, mock }) => id > after && (route ?? mock) === mock,
+        (entry) =>
+          entry.id > after &&
+          (route ?? entry.mock) === entry.mock &&
+          (session ?? entry.session) === entry.session,
       ),
       lastId,
     };
   });
-  app.post("/match", async ({ body }): Promise<MatchAnswer> => {
-    const request = matchBody.parse(body);
+  app.post("/match", async (asked): Promise<MatchAnswer> => {
+    const request = matchBody.parse(asked.body);
+    const session = sessionOf(asked);
     return {
-      ...engine.match(request),
-      forwarded: engine.toForward(request) !== undefined,
+      ...engine.match(request, session),
+      forwarded: engine.toForward(request, session) !== undefined,
     };
   });
-  app.get("/coverage", async () => engine.coverage);
+  app.get(
+    "/coverage",
+    async ({ query }) =>
+      engine.peek(observedQuery.parse(query).session).coverage,
+  );
+  app.get(
+    "/sessions",
+    async (): Promise<SessionsAnswer> => ({ sessions: engine.sessions.list() }),
+  );
 }
 
 function addForcing(
   app: FastifyInstance,
   { engine, onChange }: ControlledProject,
 ): void {
-  const changed = (): OverridesAnswer => {
-    onChange?.("overrides");
-    return overridesOf(engine);
+  const change = (
+    request: FastifyRequest,
+    act: (session: MockSession) => void,
+  ): OverridesAnswer => {
+    const name = sessionOf(request);
+    const session = engine.use(name);
+    act(session);
+    onChange?.(name === undefined ? "overrides" : "sessions");
+    return overridesOf(session);
   };
   const override = "/routes/:route/override";
-  app.put<Named<"route">>(override, async ({ params, body }) => {
-    engine.setOverride(params.route, overrideBody.parse(body).response);
-    return changed();
+  app.put<Named<"route">>(override, async (request) => {
+    const { response } = overrideBody.parse(request.body);
+    return change(request, (session) =>
+      session.setOverride(request.params.route, response),
+    );
   });
-  app.delete<Named<"route">>(override, async ({ params }) => {
-    engine.clearOverride(params.route);
-    return changed();
+  app.delete<Named<"route">>(override, async (request) =>
+    change(request, (session) => session.clearOverride(request.params.route)),
+  );
+  app.put("/preset", async (request) => {
+    const { name } = presetBody.parse(request.body);
+    return change(request, (session) => session.applyPreset(name));
   });
-  app.put("/preset", async ({ body }) => {
-    engine.applyPreset(presetBody.parse(body).name);
-    return changed();
-  });
-  app.post("/reset", async () => {
-    engine.resetOverrides();
-    return changed();
-  });
+  app.post("/reset", async (request) =>
+    change(request, (session) => session.resetOverrides()),
+  );
 }
 
 function addMemory(
   app: FastifyInstance,
   { engine, onChange }: ControlledProject,
 ): void {
-  app.delete("/log", async (_request, reply) => {
-    engine.log.clear();
+  app.delete("/log", async ({ query }, reply) => {
+    engine.log.clear(observedQuery.parse(query).session);
     return reply.code(204).send();
   });
-  app.post("/coverage/start", async () => {
-    engine.startCoverage();
-    onChange?.("coverage");
-    return engine.coverage;
+  app.post("/coverage/start", async ({ query }) => {
+    const { session: name } = observedQuery.parse(query);
+    const session = engine.use(name);
+    session.startCoverage();
+    onChange?.(name === undefined ? "coverage" : "sessions");
+    return session.coverage;
   });
-  app.post("/state/reset", async ({ body }, reply) => {
-    engine.resetState(stateResetBody.parse(body ?? {}).name);
-    onChange?.("state");
+  const stateChanged = (name: string | undefined) =>
+    onChange?.(name === undefined ? "state" : "sessions");
+  app.post("/state/reset", async (request, reply) => {
+    const { name } = stateResetBody.parse(request.body ?? {});
+    const session = sessionOf(request);
+    engine.use(session).resetState(name);
+    stateChanged(session);
     return reply.code(204).send();
   });
-  const stateOf = (name: string): StateAnswer => ({
-    name,
-    items: engine.readState(name),
+  app.get<Named<"name">>("/state/:name", async (request) => {
+    const { name } = request.params;
+    const session = engine.peek(sessionOf(request));
+    return { name, items: session.readState(name) } satisfies StateAnswer;
   });
-  app.get<Named<"name">>("/state/:name", async ({ params }) =>
-    stateOf(params.name),
-  );
-  app.put<Named<"name">>("/state/:name", async ({ params, body }) => {
-    engine.writeState(params.name, stateBody.parse(body).items);
-    onChange?.("state");
-    return stateOf(params.name);
+  app.put<Named<"name">>("/state/:name", async (request) => {
+    const { name } = request.params;
+    const { items } = stateBody.parse(request.body);
+    const sessionName = sessionOf(request);
+    const session = engine.use(sessionName);
+    session.writeState(name, items);
+    stateChanged(sessionName);
+    return { name, items: session.readState(name) } satisfies StateAnswer;
+  });
+  app.delete<Named<"name">>("/sessions/:name", async ({ params }, reply) => {
+    engine.sessions.end(params.name);
+    onChange?.("sessions");
+    return reply.code(204).send();
   });
 }
 
@@ -176,7 +216,7 @@ function addDrift(
   );
   app.post("/drift", async ({ body }): Promise<DriftAnswer> => {
     const { against, route } = driftBody.parse(body ?? {});
-    if (route !== undefined) engine.requireMock(route);
+    if (route !== undefined) engine.shared.requireMock(route);
     const drifts = await checkProject(engine.loaded, { against, mock: route });
     onChange?.("drift");
     return { drifts };

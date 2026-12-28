@@ -105,11 +105,11 @@ test("a broken file is reported and the old mocks stay", async () => {
 
 test("an override stays after the files change", async () => {
   const { engine } = await start();
-  engine.setOverride("a", "other");
+  engine.shared.setOverride("a", "other");
   await write("routes/a.yaml", route("two"));
   await within(() => expect(events).toHaveLength(1));
   expect(await answer()).toBe("other");
-  engine.resetOverrides();
+  engine.shared.resetOverrides();
   expect(await answer()).toBe("two");
 });
 

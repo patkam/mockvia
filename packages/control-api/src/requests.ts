@@ -38,7 +38,20 @@ export const driftBody = z.strictObject({
   route: name.optional().describe("ตรวจเฉพาะ mock นี้"),
 });
 
+const session = name
+  .regex(/^[!-~]+$/, "ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และเครื่องหมาย ไม่มีเว้นวรรค")
+  .optional();
+
+export const sessionQuery = z.object({
+  session: session.describe("ใช้ override, preset และ state ของ session นี้"),
+});
+
+export const observedQuery = z.object({
+  session: session.describe("เฉพาะ request ของ session นี้ ไม่ใส่คือทุก request"),
+});
+
 export const logQuery = z.strictObject({
+  ...observedQuery.shape,
   after: z.coerce
     .number({ error: "ต้องเป็นตัวเลข" })
     .int("ต้องเป็นจำนวนเต็ม")

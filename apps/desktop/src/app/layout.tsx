@@ -14,6 +14,7 @@ import { ProjectPage } from "../features/projects/project-page.js";
 import { ProjectStatePage } from "../features/projects/project-state.js";
 import { WelcomePage } from "../features/projects/welcome-page.js";
 import { RecordPage } from "../features/record/record-page.js";
+import { SessionsPage } from "../features/sessions/sessions-page.js";
 import { SettingsPage } from "../features/settings/settings-page.js";
 import { StatePage } from "../features/state/state-page.js";
 import { useAppState } from "./app-state.js";
@@ -40,9 +41,11 @@ function ProjectScreen({ screen }: { screen: Screen }) {
     case "record":
       return <RecordPage />;
     case "log":
-      return <LogPage />;
+      return <LogPage session={screen.session} />;
     case "state":
       return <StatePage />;
+    case "sessions":
+      return <SessionsPage />;
     case "settings":
       return <SettingsPage inProject />;
   }

@@ -12,6 +12,7 @@ const components = {
   Match: answers.match,
   Coverage: answers.coverage,
   State: answers.state,
+  Sessions: answers.sessions,
   Drift: answers.drift,
   Failure: answers.failure,
 } as const;
@@ -38,6 +39,7 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
   "/routes": {
     get: {
       id: "routes",
+      query: requests.sessionQuery,
       summary: "ทุก mock พร้อม response, matcher, default, override และ preset",
       answer: "Routes",
     },
@@ -45,6 +47,7 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
   "/routes/{routeId}/override": {
     put: {
       id: "setOverride",
+      query: requests.sessionQuery,
       summary: "บังคับให้ mock ตอบ response นี้ทุก request",
       answer: "Overrides",
       params: ["routeId"],
@@ -53,6 +56,7 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
     },
     delete: {
       id: "clearOverride",
+      query: requests.sessionQuery,
       summary: "ยกเลิก override ของ mock นี้",
       answer: "Overrides",
       params: ["routeId"],
@@ -62,6 +66,7 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
   "/preset": {
     put: {
       id: "applyPreset",
+      query: requests.sessionQuery,
       summary: "ใช้ preset ส่วน mock ที่ไม่อยู่ใน preset กลับไปใช้ matcher",
       answer: "Overrides",
       body: requests.presetBody,
@@ -71,6 +76,7 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
   "/reset": {
     post: {
       id: "reset",
+      query: requests.sessionQuery,
       summary: "ยกเลิก override ทุก mock",
       answer: "Overrides",
     },
@@ -82,11 +88,17 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
       answer: "Log",
       query: requests.logQuery,
     },
-    delete: { id: "clearLog", summary: "ล้าง request log", answer: "none" },
+    delete: {
+      id: "clearLog",
+      query: requests.observedQuery,
+      summary: "ล้าง request log",
+      answer: "none",
+    },
   },
   "/match": {
     post: {
       id: "match",
+      query: requests.sessionQuery,
       summary: "บอกว่า request ตัวอย่างจะได้ response ไหน โดยไม่ส่งจริง",
       answer: "Match",
       body: requests.matchBody,
@@ -95,16 +107,23 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
   "/coverage": {
     get: {
       id: "coverage",
+      query: requests.observedQuery,
       summary: "ทุกเส้นของทุก mock พร้อมจำนวนครั้งที่ถูกใช้",
       answer: "Coverage",
     },
   },
   "/coverage/start": {
-    post: { id: "startCoverage", summary: "เริ่มนับใหม่", answer: "Coverage" },
+    post: {
+      id: "startCoverage",
+      query: requests.observedQuery,
+      summary: "เริ่มนับใหม่",
+      answer: "Coverage",
+    },
   },
   "/state/reset": {
     post: {
       id: "resetState",
+      query: requests.sessionQuery,
       summary: "คืนค่าตั้งต้นของทุก store หรือ store เดียว",
       answer: "none",
       body: requests.stateResetBody,
@@ -115,6 +134,7 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
   "/state/{name}": {
     get: {
       id: "readState",
+      query: requests.sessionQuery,
       summary: "รายการใน store ตอนนี้",
       answer: "State",
       params: ["name"],
@@ -122,11 +142,27 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
     },
     put: {
       id: "writeState",
+      query: requests.sessionQuery,
       summary: "แทนรายการทั้งหมดใน store ไฟล์ค่าตั้งต้นไม่เปลี่ยน",
       answer: "State",
       params: ["name"],
       body: requests.stateBody,
       failures: [404],
+    },
+  },
+  "/sessions": {
+    get: {
+      id: "sessions",
+      summary: "session ที่ยังอยู่ ตัวที่ใช้ล่าสุดมาก่อน",
+      answer: "Sessions",
+    },
+  },
+  "/sessions/{name}": {
+    delete: {
+      id: "endSession",
+      summary: "ลบ override, preset, state และ coverage ของ session นี้",
+      answer: "none",
+      params: ["name"],
     },
   },
   "/drift": {

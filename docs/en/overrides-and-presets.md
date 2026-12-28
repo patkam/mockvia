@@ -42,4 +42,20 @@ mockvia preset apply ระบบล่ม
 mockvia reset
 ```
 
-These control the server that is running, in the app or with `mockvia serve`. An override affects the whole server, so run tests that use one at a time. Tests that rely only on matchers can run together.
+These control the server that is running, in the app or with `mockvia serve`. Tests that rely only on matchers can run together. Tests that force responses or use state need a session each, or have to run one at a time.
+
+## Run tests at the same time with sessions
+
+A session has its own overrides, preset, state and coverage. Give each test a name of its own, and send it with every request:
+
+```sh
+mockvia override post-orders error-500 --session test-1
+curl -X POST http://127.0.0.1:4000/orders -H 'X-Mockvia-Session: test-1'
+```
+
+- A page that cannot add a header can use a cookie named `mockvia_session`. The header wins when both are there.
+- A new session starts from the matchers and the seed. It does not take over the shared overrides or data.
+- A request without a session uses the shared overrides and data, as before.
+- A session goes away after 30 minutes without a request. There can be 500 at once, and after that the one unused for longest makes room.
+
+**Sessions** in the app shows each one with its overrides and data. **Show requests** opens the request log for that session.

@@ -16,6 +16,10 @@
     "none": "No answer"
   },
   "allOutcomes": "Every outcome",
+  "session": "Session",
+  "allSessions": "Every session",
+  "noSession": "No session",
+  "inSession": "session {{session}}",
   "outcomes": {
     "matcher": "Matcher matched",
     "default": "Default",

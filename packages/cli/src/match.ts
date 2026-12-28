@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { MatchAnswer } from "@mockvia/control-client";
 import { type Command, exitCodes, readArgs, refuse } from "./command.js";
-import { clientOf, urlHelp, urlOption } from "./control.js";
+import { clientOf, controlHelp, controlOptions } from "./control.js";
 
 const help = `ใช้งาน: mockvia match <method> <url> [ตัวเลือก]
 
@@ -11,7 +11,7 @@ const help = `ใช้งาน: mockvia match <method> <url> [ตัวเล�
 ตัวเลือก:
   --body <ไฟล์>              body ของ request
   --header <"ชื่อ: ค่า">       header ของ request ใส่ได้หลายครั้ง
-${urlHelp}
+${controlHelp}
 
 ค่าที่คืน: 0 มี response ที่ตรง, 1 ไม่มี response ที่ตรง, 2 ทำไม่สำเร็จ`;
 
@@ -88,7 +88,7 @@ export const match: Command = {
       least: 2,
       most: 2,
       options: {
-        ...urlOption,
+        ...controlOptions,
         body: { type: "string" },
         header: { type: "string", multiple: true },
       },
@@ -99,7 +99,7 @@ export const match: Command = {
         ? undefined
         : await readBody(resolve(terminal.folder, values.body));
     const headers = headersOf(values.header ?? [], body);
-    const client = await clientOf(terminal, values.url);
+    const client = await clientOf(terminal, values);
     const answer = await client.match({
       method,
       url,

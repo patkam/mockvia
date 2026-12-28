@@ -14,6 +14,7 @@ const changedBy = {
   stateChanged: "state.read",
   recordChanged: "record.read",
   coverageChanged: "coverage.read",
+  sessionsChanged: "sessions.read",
 } as const;
 
 export const logKey = (path: string) => [path, "log.read", { path }];
@@ -22,7 +23,12 @@ export function withLogEvent(
   entries: readonly LogEntry[],
   event: LogEvent,
 ): LogEntry[] {
-  if (event.type === "cleared") return [];
+  if (event.type === "cleared") {
+    const { session } = event;
+    return session === undefined
+      ? []
+      : entries.filter((entry) => entry.session !== session);
+  }
   const { entry } = event;
   const at = entries.findLastIndex(({ id }) => id === entry.id);
   if (at >= 0) return entries.with(at, entry);
@@ -68,6 +74,9 @@ export function ProjectWatch() {
           void refresh(JSON.stringify([path, "record.read"]));
           void refresh(JSON.stringify([path, "drift.read"]));
           void refresh(JSON.stringify([path, "coverage.read"]));
+        }
+        if (type === "sessionsChanged") {
+          void refresh(JSON.stringify([path, "state.read"]));
         }
         if (type === "stateChanged") {
           void refresh(JSON.stringify([path, "mock.test"]));

@@ -16,6 +16,10 @@
     "none": "ไม่ได้ตอบ"
   },
   "allOutcomes": "ทุกผล",
+  "session": "Session",
+  "allSessions": "ทุก session",
+  "noSession": "ไม่มี session",
+  "inSession": "session {{session}}",
   "outcomes": {
     "matcher": "Matcher ตรง",
     "default": "Default",

@@ -4,6 +4,7 @@ import type {
   CoverageReport,
   LogEntry,
   MatchResult,
+  SessionInfo,
 } from "@mockvia/engine";
 import type { Diagnostic, MockFile, StateItem } from "@mockvia/schema";
 
@@ -16,6 +17,7 @@ export type {
   MatchResult,
   MockFile,
   ResponseDrift,
+  SessionInfo,
   StateItem,
 };
 
@@ -74,6 +76,10 @@ export interface MatchAnswer extends MatchResult {
 export interface StateAnswer {
   name: string;
   items: StateItem[];
+}
+
+export interface SessionsAnswer {
+  sessions: SessionInfo[];
 }
 
 export interface DriftRequest {

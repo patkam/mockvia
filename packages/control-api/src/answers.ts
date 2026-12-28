@@ -7,6 +7,7 @@ import type {
   MatchAnswer,
   OverridesAnswer,
   RoutesAnswer,
+  SessionsAnswer,
   StateAnswer,
 } from "@mockvia/control-client";
 import { mockFileSchema } from "@mockvia/schema";
@@ -108,6 +109,7 @@ export const log = z.strictObject({
       time: z.string(),
       method: z.string(),
       url: z.string(),
+      session: z.string().optional(),
       path: z.string(),
       query: pairs,
       headers: pairs,
@@ -157,6 +159,21 @@ export const state = z.strictObject({
   name: z.string(),
   items: z.array(z.record(z.string(), z.json())),
 }) satisfies z.ZodType<StateAnswer>;
+
+export const sessions = z.strictObject({
+  sessions: z.array(
+    z.strictObject({
+      name: z.string(),
+      startedAt: z.string(),
+      lastUsedAt: z.string(),
+      overrides,
+      activePreset,
+      state: z
+        .record(z.string(), count)
+        .describe("จำนวนรายการในแต่ละ store ของ session นี้"),
+    }),
+  ),
+}) satisfies z.ZodType<SessionsAnswer>;
 
 export const drift = z.strictObject({
   drifts: z.array(

@@ -104,6 +104,10 @@ test("log events change the list that is already loaded", () => {
   const gone = { type: "updated", entry: entry(9) } as const;
   expect(withLogEvent(added, gone)).toEqual(added);
   expect(withLogEvent(added, { type: "cleared" })).toEqual([]);
+  const own = { ...entry(3), session: "a" };
+  expect(
+    withLogEvent([...added, own], { type: "cleared", session: "a" }),
+  ).toEqual(added);
 });
 
 test("repeated refreshes of one thing wait for each other", async () => {

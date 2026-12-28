@@ -7,6 +7,7 @@ import {
   Route,
   ScrollText,
   Settings,
+  Split,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { classNames } from "../components/ui/class-names.js";
@@ -24,6 +25,7 @@ const links = [
   { name: "record", icon: CircleDot, screens: ["record"] },
   { name: "log", icon: ScrollText, screens: ["log"] },
   { name: "state", icon: Database, screens: ["state"] },
+  { name: "sessions", icon: Split, screens: ["sessions"] },
   { name: "settings", icon: Settings, screens: ["settings"] },
 ] as const satisfies readonly {
   name: Screen["name"];

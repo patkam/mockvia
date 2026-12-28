@@ -19,6 +19,7 @@ import { applyHeaders, headerPairs, sentHeaders } from "./http-headers.js";
 import type { RequestBody } from "./request-body.js";
 import type { ReceivedBody } from "./request-log.js";
 import { errorResponse, type HeaderList } from "./response.js";
+import { sessionIn, withoutSession } from "./session-name.js";
 
 type Proxy = NonNullable<ProjectFile["proxy"]>;
 
@@ -65,7 +66,7 @@ async function sendOn(
       {
         method: request.method,
         url: request.originalUrl,
-        headers: headerPairs(request.raw),
+        headers: withoutSession(headerPairs(request.raw)),
         body: body.toSend,
       },
       { target, headers: fillHeaders(headers, env), fresh, signal },
@@ -126,6 +127,8 @@ export async function answerByForwarding(
   const { engine, match, request, reply, body } = forwarding;
   const started = performance.now();
   const { method, originalUrl: url } = request;
+  const session = sessionIn(request.headers);
+  engine.use(session);
   const isRecorded = engine.records(url);
   const matched = matchHeader(match, true);
   const leaving = new AbortController();
@@ -137,6 +140,7 @@ export async function answerByForwarding(
       {
         method,
         url,
+        session,
         headers: headerPairs(request.raw),
         body: body.bytes,
         bodySize: body.size,

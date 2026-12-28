@@ -1,9 +1,20 @@
 // @vitest-environment jsdom
 import { once } from "node:events";
+import { appendFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { screen, waitFor } from "@testing-library/react";
+import { join } from "node:path";
+import { ControlClient } from "@mockvia/control-client";
+import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { button, folder, nav, openApp, region, shopFiles } from "./open-app.js";
+import {
+  button,
+  folder,
+  nav,
+  openApp,
+  pick,
+  region,
+  shopFiles,
+} from "./open-app.js";
 
 const portTaker = async () => {
   const server = createServer().listen(0, "127.0.0.1");
@@ -27,6 +38,7 @@ async function startShop(controlPort: number) {
     ...shopFiles,
     "mockvia.yaml": `name: shop\nport: ${port}\ncontrolPort: ${controlPort}\n`,
   });
+  const write = (more: string) => appendFile(join(path, "mockvia.yaml"), more);
   const app = await openApp({ projects: [path] });
   await app.user.click(await button("เริ่ม"));
   await screen.findByText(`Mock server ทำงานอยู่ที่ http://127.0.0.1:${port}`);
@@ -35,7 +47,7 @@ async function startShop(controlPort: number) {
       method: "POST",
       body: JSON.stringify({ user }),
     });
-  return { ...app, send };
+  return { ...app, send, write, url: `http://127.0.0.1:${port}` };
 }
 
 test("the control port is shown, changed and used after a restart", async () => {
@@ -81,4 +93,68 @@ test("wires show how often requests used them, and count again", async () => {
   await user.click(await button("นับใหม่"));
   await waitFor(() => expect(screen.queryByText("ใช้ 2 ครั้ง")).toBeNull());
   expect(screen.queryByText("ยังไม่เคยใช้")).toBeNull();
+});
+
+test("sessions show their overrides, data and requests", async () => {
+  const controlPort = await freePort();
+  const { user, url } = await startShop(controlPort);
+  await user.click(nav("Session"));
+  await screen.findByRole("heading", { name: "ยังไม่มี session" });
+  const api = new ControlClient(`http://127.0.0.1:${controlPort}`);
+  const post = (path: string, session?: string) =>
+    fetch(`${url}${path}`, {
+      method: "POST",
+      body: '{"id":"b"}',
+      headers: session === undefined ? {} : { "X-Mockvia-Session": session },
+    });
+  await post("/cart/1", "test-1");
+  await post("/login", "test-2");
+  await post("/login");
+  await api.withSession("test-1").setOverride("login", "ok");
+  await screen.findByText("2 session");
+  await user.click(await button("test-2"));
+  const details = async () => within(await region("รายละเอียดของ session"));
+  (await details()).getByText("ทุก mock ตอบตาม matcher");
+  await user.click(await button("test-1"));
+  (await details()).getByText("login → ok");
+  const store = await button("cart: 2 รายการ");
+  await user.click(store);
+  await screen.findByRole("textbox", { name: "ข้อมูลของ cart" });
+  await user.click(store);
+
+  await user.click(await button("ดู request"));
+  await screen.findByText("1 request");
+  await user.click(await button("/cart/1"));
+  await screen.findByText("session test-1");
+  await pick(user, "Session", "ไม่มี session");
+  await button("/login");
+  await pick(user, "Session", "ทุก session");
+  await screen.findByText("3 request");
+
+  await user.click(nav("Session"));
+  await user.click(await button("test-1"));
+  await user.click(await button("ลบ session"));
+  await screen.findByText("1 session");
+  await screen.findByText("เลือก session เพื่อดูรายละเอียด");
+});
+
+test("presets of a session are named, and a long list is shown in parts", async () => {
+  const controlPort = await freePort();
+  const { user, write } = await startShop(controlPort);
+  await write("presets:\n  down: { login: failed }\n");
+  const api = new ControlClient(`http://127.0.0.1:${controlPort}`);
+  const own = api.withSession("own");
+  await waitFor(() => own.applyPreset("down"));
+  await user.click(nav("Session"));
+  await user.click(await button("own"));
+  await screen.findByText("ใช้ preset down");
+  await own.setOverride("login", "ok");
+  await screen.findByText("ใช้ preset down ที่แก้เพิ่มแล้ว");
+  await Promise.all(
+    Array.from({ length: 101 }, (_, index) =>
+      api.withSession(`s${index}`).reset(),
+    ),
+  );
+  await user.click(await button("ดูเพิ่ม (เหลือ 2)"));
+  await button("own");
 });

@@ -1,5 +1,10 @@
 import type { Fix, ResponseDrift } from "@mockvia/drift";
-import type { CoverageReport, LogEntry, Reply } from "@mockvia/engine";
+import type {
+  CoverageReport,
+  LogEntry,
+  Reply,
+  SessionInfo,
+} from "@mockvia/engine";
 import type { ImportPreview, SavedImport } from "@mockvia/importers";
 import {
   headerNameSchema,
@@ -99,9 +104,15 @@ export const methodParams = {
   "log.export": z.strictObject({ path, to: nonEmptyString }),
   "coverage.read": z.strictObject({ path }),
   "coverage.start": z.strictObject({ path }),
-  "state.read": z.strictObject({ path, name: idSchema }),
+  "state.read": z.strictObject({
+    path,
+    name: idSchema,
+    session: nonEmptyString.optional(),
+  }),
   "state.write": z.strictObject({ path, name: idSchema, items: z.json() }),
   "state.reset": z.strictObject({ path, name: idSchema.optional() }),
+  "sessions.read": z.strictObject({ path }),
+  "sessions.end": z.strictObject({ path, name: nonEmptyString }),
   "proxy.save": z.strictObject({
     path,
     changes: proxySchema.pick({ target: true, record: true }).partial(),
@@ -176,6 +187,8 @@ export interface MethodResults extends Record<Method, unknown> {
   "state.read": StateItem[];
   "state.write": null;
   "state.reset": null;
+  "sessions.read": SessionInfo[];
+  "sessions.end": null;
   "proxy.save": null;
   "proxy.remove": null;
   "proxy.saveHeader": null;
