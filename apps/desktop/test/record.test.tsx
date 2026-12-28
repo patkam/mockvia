@@ -37,7 +37,7 @@ async function startApi() {
 
 async function openRecord() {
   const app = await openShop();
-  const port = 20_000 + Math.floor(Math.random() * 29_000);
+  const port = 20_000 + Math.floor(Math.random() * 12_000);
   await app.write("mockvia.yaml", `name: shop\nport: ${port}\n`);
   await screen.findByDisplayValue(String(port));
   await app.user.click(nav("อัดจาก API จริง"));

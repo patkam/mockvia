@@ -17,7 +17,7 @@ import {
 
 async function openServed() {
   const app = await openShop();
-  const port = 20_000 + Math.floor(Math.random() * 29_000);
+  const port = 20_000 + Math.floor(Math.random() * 12_000);
   await app.write(
     "mockvia.yaml",
     `name: shop\nport: ${port}\npresets:\n  down: { login: failed }\n`,
