@@ -78,6 +78,10 @@ curl -X PUT 'http://127.0.0.1:4100/__mockvia/preset?session=test-1' \
 
 `GET /log` คืน `lastId` ให้เก็บค่านี้ไว้ สั่งงานหน้าเว็บ แล้วเรียก `/log?after=<lastId>` จะได้เฉพาะ request ที่เข้ามาหลังจากนั้น ส่วน `logId` เปลี่ยนเมื่อ log ถูกล้างหรือ server เริ่มใหม่
 
+## GraphQL
+
+request ใน log และคำตอบของ `/match` มี `graphql` ซึ่งบอก `type`, `name` และ `fields` ชั้นบนสุดของ operation ใน `/routes` และ `/coverage` `graphql` คือ operation ที่ mock นั้นตอบ ส่วน `/drift` แบบ `openapi` เทียบ [mock ของ GraphQL](graphql.md) กับ schema ของ project ด้วย
+
 ## Coverage
 
 เส้นหนึ่งเส้นคือ matcher กับ response ที่มันโยงไป หรือ default คำตอบที่มาจาก override นับแยก เพราะไม่ได้พิสูจน์ว่า matcher ใช้ได้ เริ่มนับเมื่อเปิด project และเก็บใน memory

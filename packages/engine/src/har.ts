@@ -56,6 +56,7 @@ function toHarEntry(entry: LogEntry) {
     _mockvia: {
       outcome: entry.outcome,
       session: entry.session,
+      graphql: entry.graphql,
       mock: entry.mock,
       matcher: entry.matcher,
       response: entry.response,

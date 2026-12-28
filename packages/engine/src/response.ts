@@ -71,9 +71,12 @@ export function compileHeaders({
     ]);
 }
 
+export type Reshape = (value: unknown, context: RenderContext) => unknown;
+
 function compileBody(
   { body }: MockResponse,
   contentType: string | undefined,
+  reshape: Reshape,
 ): Render<{ text: string; type: string } | undefined> {
   if (body === undefined) return () => undefined;
   if (
@@ -86,7 +89,7 @@ function compileBody(
   }
   const render = compileValue(body);
   return (context) => {
-    const value = render(context);
+    const value = reshape(render(context), context);
     return typeof value === "string"
       ? { text: value, type: textType }
       : { text: JSON.stringify(value), type: jsonType };
@@ -147,6 +150,7 @@ function compileAction({
 
 export function compileResponse(
   response: MockResponse,
+  reshape: Reshape = (value) => value,
 ): Render<RenderedResponse> {
   const { status = 200, delayMs = 0, fault, state } = response;
   const act = state ? compileAction(state) : () => undefined;
@@ -155,7 +159,7 @@ export function compileResponse(
     Object.entries(response.headers ?? {}).find(
       ([name]) => name.toLowerCase() === "content-type",
     ) ?? [];
-  const body = compileBody(response, given?.toString());
+  const body = compileBody(response, given?.toString(), reshape);
   return (context) => {
     const stateChange = act(context);
     const sent = bodylessStatuses.has(status) ? undefined : body(context);

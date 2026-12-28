@@ -13,6 +13,8 @@ import {
   type MockResponse,
   MockviaError,
   type ProjectFile,
+  type ReadGraphql,
+  readGraphql,
 } from "@mockvia/schema";
 import {
   bodylessStatuses,
@@ -23,8 +25,9 @@ import {
   unchecked,
 } from "./check.js";
 import { compare } from "./compare.js";
+import { askedOf } from "./graphql-check.js";
 import { jsonShape } from "./json-shape.js";
-import { mockBody } from "./mock-body.js";
+import { type MockBody, mockBody } from "./mock-body.js";
 import { type SampleRequest, sampleRequest } from "./sample-request.js";
 
 export type Answered = { exchange: Exchange } | { reason: string };
@@ -87,11 +90,12 @@ export class RealApi {
   }
 
   async ask(mock: MockFile, matcher: Matcher | undefined): Promise<Answered> {
-    const { method, check } = mock;
+    const { method, check, graphql } = mock;
     if (method === "ANY") {
       return { reason: "mock นี้รับทุก method จึงไม่รู้ว่าจะส่งแบบไหน" };
     }
-    if (method !== "GET" && !check?.send) {
+    const isRead = method === "GET" || graphql?.type === "query";
+    if (!isRead && !check?.send) {
       return {
         reason: `ไม่ได้ส่ง ${method} ไป API จริง เพราะอาจเปลี่ยนข้อมูลจริง เปิดได้ทีละ mock`,
       };
@@ -176,9 +180,24 @@ export function parsedBody({ body }: Exchange): { value: unknown } | undefined {
 
 const isOk = (status: number) => status >= 200 && status < 300;
 
+interface GraphqlAnswer {
+  errors?: { message?: unknown }[];
+}
+
+function errorIn(real: unknown, mock: MockBody): string | undefined {
+  const errorsOf = (value: unknown) => {
+    const { errors } = (value ?? {}) as GraphqlAnswer;
+    return Array.isArray(errors) ? errors : [];
+  };
+  const isExpected = mock.type === "json" && errorsOf(mock.value).length > 0;
+  const [first] = errorsOf(real);
+  return first && !isExpected ? String(first.message) : undefined;
+}
+
 export function compareWithAnswer(
   response: MockResponse,
   exchange: Exchange,
+  read?: ReadGraphql,
 ): Finding {
   const { status = 200 } = response;
   if (exchange.status !== status) {
@@ -191,13 +210,28 @@ export function compareWithAnswer(
   if (bodylessStatuses.has(status)) return found([]);
   const body = mockBody(response);
   const real = parsedBody(exchange);
+  const failure = read && real ? errorIn(real.value, body) : undefined;
+  if (failure !== undefined) {
+    return unchecked(
+      `API จริงตอบ errors: ${failure} ให้ตรวจ query และ variables ตัวอย่าง`,
+    );
+  }
   if (body.type === "json" && real) {
-    return found(compare(body.value, jsonShape([real.value])).changes);
+    return found(
+      compare(askedOf(read, body.value), jsonShape([real.value])).changes,
+    );
   }
   const realType = real ? "json" : exchange.body === "" ? "none" : "text";
   return body.type === realType
     ? found([])
     : found([{ kind: "type", path: "", mock: body.type, real: realType }]);
+}
+
+function sampleRead(
+  { graphql, check }: MockFile,
+  matcher: Matcher | undefined,
+): ReadGraphql | undefined {
+  return graphql && readGraphql(matcher?.check?.body ?? check?.body);
 }
 
 function combine(findings: readonly Finding[]): Finding {
@@ -226,7 +260,11 @@ export async function checkWithRealApi(
     findings.push(
       "reason" in answered
         ? unchecked(answered.reason)
-        : compareWithAnswer(response, answered.exchange),
+        : compareWithAnswer(
+            response,
+            answered.exchange,
+            sampleRead(mock, matcher),
+          ),
     );
   }
   return combine(findings);

@@ -1,4 +1,5 @@
 import type { MockCoverage } from "@mockvia/engine";
+import { endpointText } from "@mockvia/schema";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,14 +11,10 @@ import { Button } from "../../components/ui/button.js";
 import { EmptyCard } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
 import { Input } from "../../components/ui/input.js";
-import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
-import {
-  OverrideChips,
-  OverridesNotice,
-  urlText,
-} from "../mocks/mocks-page.js";
+import { EndpointMethod, nameText, urlText } from "../mocks/endpoint.js";
+import { OverrideChips, OverridesNotice } from "../mocks/mocks-page.js";
 
 function UseCounts({ coverage }: { coverage: MockCoverage }) {
   const { t } = useTranslation("servers");
@@ -61,7 +58,7 @@ export function ServerMocksPage() {
     timeStyle: "short",
   });
   const shown = mocks.filter((mock) =>
-    `${mock.method} ${urlText(mock)} ${mock.id}`
+    `${mock.method} ${endpointText(mock)} ${mock.id}`
       .toLowerCase()
       .includes(wanted.trim().toLowerCase()),
   );
@@ -116,13 +113,14 @@ export function ServerMocksPage() {
                 return (
                   <tr key={mock.id}>
                     <Cell>
-                      <MethodName method={mock.method} />
+                      <EndpointMethod {...mock} />
                     </Cell>
                     <Cell>
                       <span className="select-text font-mono [overflow-wrap:anywhere]">
-                        {urlText(mock)}
+                        {nameText(mock)}
                       </span>
                       <span className="block font-mono text-muted text-xs">
+                        {mock.graphql && `${urlText(mock)} · `}
                         {mock.id}
                       </span>
                     </Cell>

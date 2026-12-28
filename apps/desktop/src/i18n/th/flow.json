@@ -12,7 +12,10 @@
     "not-found": "ไม่พบ (404)",
     "unauthorized": "ไม่มีสิทธิ์ (401)",
     "server-error": "Server พัง (500)",
-    "slow": "ช้า 5 วินาที"
+    "slow": "ช้า 5 วินาที",
+    "errors": "error ใน errors (200)",
+    "partial": "data พร้อม errors (200)",
+    "unauthenticated": "ยังไม่เข้าสู่ระบบ (200)"
   },
   "dragHint": "ลากเพื่อเปลี่ยนลำดับ",
   "matched": "ตรง",

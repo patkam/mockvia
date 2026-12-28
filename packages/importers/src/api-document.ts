@@ -42,7 +42,7 @@ export interface ApiOperation {
 }
 
 export interface ApiDocument {
-  kind: Exclude<SourceKind, "postman">;
+  kind: Exclude<SourceKind, "postman" | "har" | "graphql">;
   title: string;
   basePath: string;
   operations: ApiOperation[];
@@ -57,6 +57,12 @@ const knownKeys = new Set([
   "parameters",
   "$ref",
 ]);
+
+const otherKinds = {
+  har: "HAR",
+  postman: "Postman Collection",
+  graphql: "GraphQL schema",
+} as const;
 
 function exampleOf(media: JsonObject): ApiBody["example"] {
   if (media.example !== undefined) return { value: media.example };
@@ -141,11 +147,11 @@ function placeOf(path: readonly (string | number)[]): string {
 
 export function readDocument(source: OpenedSource): ApiDocument {
   const { kind, content, brokenRefs, location } = source;
-  if (kind === "postman" || kind === "har") {
+  if (kind === "postman" || kind === "har" || kind === "graphql") {
     throw new MockviaError([
       {
         file: location,
-        message: `ไฟล์นี้เป็น ${kind === "har" ? "HAR" : "Postman Collection"} ให้ใช้ไฟล์ OpenAPI หรือ Swagger`,
+        message: `ไฟล์นี้เป็น ${otherKinds[kind]} ให้ใช้ไฟล์ OpenAPI หรือ Swagger`,
       },
     ]);
   }

@@ -5,6 +5,7 @@ const colors: Readonly<Record<string, string>> = {
   POST: "text-warning",
   PUT: "text-accent",
   PATCH: "text-accent",
+  GQL: "text-accent",
   DELETE: "text-failed",
 };
 

@@ -17,13 +17,22 @@ const mostEntries = 200;
 const longestBody = 1000;
 
 function summaryOf(
-  { id, method, url, matchers = [], responses, default: fallback }: MockFile,
+  {
+    id,
+    method,
+    url,
+    graphql,
+    matchers = [],
+    responses,
+    default: fallback,
+  }: MockFile,
   resource: string | undefined,
   override: string | null | undefined,
 ) {
   return {
     id,
     method,
+    ...(graphql && { graphql }),
     url,
     responses: Object.entries(responses).map(([name, { label, status }]) => ({
       id: name,

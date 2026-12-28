@@ -60,7 +60,7 @@ export function runTools(project: Project, server: RunningServer): Tool[] {
     defineTool({
       name: "check_drift",
       description:
-        "ตรวจตอนนี้ว่า response ของ mock ยังตรงกับไฟล์ OpenAPI ของ project (openapi) หรือ API จริง (live) ไหม live ส่ง request ไป API จริงที่ตั้งไว้ใน proxy.target",
+        "ตรวจตอนนี้ว่า response ของ mock ยังตรงกับไฟล์ OpenAPI และ GraphQL schema ของ project (openapi) หรือ API จริง (live) ไหม live ส่ง request ไป API จริงที่ตั้งไว้ใน proxy.target",
       input: z.strictObject({
         against: z.enum(["openapi", "live"]),
         mock: idSchema.optional().describe("ไม่ใส่คือทุก mock"),

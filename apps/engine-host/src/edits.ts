@@ -32,18 +32,26 @@ export async function editProject(
   { folder, project }: LoadedProject,
   changes: ParamsOf<"project.update">["changes"],
 ): Promise<void> {
-  const { openapi, fake, ...others } = changes;
+  const { openapi, graphql, fake, ...others } = changes;
   const {
-    openapi: current,
+    openapi: openapiNow,
+    graphql: graphqlNow,
     fake: fakeNow,
     ...rest
   } = { ...project, ...others };
   const fakeSettings = fake === undefined ? fakeNow : fake;
-  const source = openapi === undefined ? current : openapi;
+  const sources = {
+    openapi: openapi === undefined ? openapiNow : openapi,
+    graphql: graphql === undefined ? graphqlNow : graphql,
+  };
   await saveProject(folder, {
     ...rest,
     ...(fakeSettings && { fake: fakeSettings }),
-    ...(source && { openapi: sourceInProject(folder, source) }),
+    ...Object.fromEntries(
+      Object.entries(sources).flatMap(([name, source]) =>
+        source ? [[name, sourceInProject(folder, source)]] : [],
+      ),
+    ),
   });
 }
 

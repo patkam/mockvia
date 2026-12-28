@@ -194,6 +194,11 @@ export const projectFileSchema = z.strictObject({
   openapi: openApiSourceSchema
     .optional()
     .describe("ไฟล์หรือ URL ของ OpenAPI ล่าสุด ใช้ตรวจว่า mock ยังตรงอยู่ไหม"),
+  graphql: openApiSourceSchema
+    .optional()
+    .describe(
+      "ไฟล์หรือ URL ของ GraphQL schema ล่าสุด (SDL หรือผล introspection) ใช้ตรวจ mock ของ GraphQL",
+    ),
   presets: z
     .record(nonEmptyString, z.record(idSchema, idSchema))
     .optional()

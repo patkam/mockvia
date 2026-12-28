@@ -18,8 +18,15 @@ import { Select } from "../../components/ui/select.js";
 import { Tick } from "../../components/ui/tick.js";
 import { autoId, withMatcher } from "../../model/changes.js";
 import { isOrder, type MockDraft, mockFile } from "../../model/draft.js";
+import {
+  type GraphqlDraft,
+  type GraphqlKind,
+  graphqlKinds,
+  isGraphqlName,
+} from "../../model/graphql.js";
 import { splitUrl } from "../../model/rows.js";
 import { useChecks } from "../projects/checks.js";
+import { EndpointMethod } from "./endpoint.js";
 
 const noStore = "";
 
@@ -78,6 +85,55 @@ function TryUrl({ draft }: { draft: MockDraft }) {
   );
 }
 
+function OperationFields({
+  graphql,
+  onChange,
+}: {
+  graphql: GraphqlDraft;
+  onChange(graphql: GraphqlDraft): void;
+}) {
+  const { t } = useTranslation("mocks");
+  return (
+    <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-col gap-1">
+        <span className="text-muted text-xs">{t("operationKind")}</span>
+        <Select<GraphqlKind>
+          label={t("operationKind")}
+          className="w-[150px]"
+          value={graphql.kind}
+          options={graphqlKinds.map((value) => ({
+            value,
+            label: t(`operationKinds.${value}`),
+          }))}
+          onChange={(kind) => onChange({ ...graphql, kind })}
+        />
+      </div>
+      {(["operation", "field"] as const).map((name) => (
+        <TopField key={name} label={t(name)} className="w-[240px]">
+          {(fieldId) => (
+            <>
+              <Input
+                id={fieldId}
+                className="font-mono"
+                placeholder={t(`${name}Hint`)}
+                value={graphql[name]}
+                aria-invalid={!isGraphqlName(graphql[name])}
+                onChange={({ target }) =>
+                  onChange({ ...graphql, [name]: target.value })
+                }
+              />
+              {!isGraphqlName(graphql[name]) && (
+                <FieldProblem>{t("nameProblem")}</FieldProblem>
+              )}
+            </>
+          )}
+        </TopField>
+      ))}
+      <p className="basis-full text-muted text-xs">{t("operationHelp")}</p>
+    </div>
+  );
+}
+
 export function UrlBar({
   draft,
   takenIds,
@@ -90,7 +146,7 @@ export function UrlBar({
   const { t } = useTranslation(["mocks", "editor"]);
   const { stores } = useProject();
   const checks = useChecks();
-  const { id, method, url, isRegex, order, store } = draft;
+  const { id, method, graphql, url, isRegex, order, store } = draft;
   const change = (next: MockDraft) =>
     onChange(next.autoId ? { ...next, id: autoId(next, takenIds) } : next);
   const problem = isRegex ? regexProblem(url) : urlPathProblem(url);
@@ -98,14 +154,24 @@ export function UrlBar({
   const isPattern = isRegex || /[:*]/.test(url);
   return (
     <Card className="flex flex-col gap-2.5 p-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Select<Method>
-          label={t("method")}
-          className="w-[108px] font-mono"
-          value={method}
-          options={methods.map((value) => ({ value, label: value }))}
-          onChange={(next) => change({ ...draft, method: next })}
+      {graphql && (
+        <OperationFields
+          graphql={graphql}
+          onChange={(next) => change({ ...draft, graphql: next })}
         />
+      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {graphql ? (
+          <EndpointMethod method={method} graphql={graphql} />
+        ) : (
+          <Select<Method>
+            label={t("method")}
+            className="w-[108px] font-mono"
+            value={method}
+            options={methods.map((value) => ({ value, label: value }))}
+            onChange={(next) => change({ ...draft, method: next })}
+          />
+        )}
         <Input
           aria-label={t("url")}
           className="max-w-[640px] flex-1 font-mono"

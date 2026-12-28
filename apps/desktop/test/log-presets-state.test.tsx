@@ -227,3 +227,32 @@ test("stores are created and deleted", async () => {
   await user.click(await button("สร้าง store"));
   await user.click(await button("ยกเลิก"));
 });
+
+test("a GraphQL request is listed by operation and becomes a mock", async () => {
+  const { user, send, read } = await openServed();
+  await user.click(nav("Request log"));
+  const query = "query GetUser($id: ID!) { user(id: $id) { id } }";
+  await send("/graphql", JSON.stringify({ query, variables: { id: "7" } }));
+  await user.click(await button(/query GetUser/));
+  await user.type(screen.getByRole("searchbox"), "getuser");
+  await screen.findByText("1 request");
+  await user.click(await button("สร้าง mock จาก request นี้"));
+  const name = await screen.findByRole("textbox", { name: "ชื่อ operation" });
+  expect(name).toHaveProperty("value", "GetUser");
+  await user.click(await button("บันทึก"));
+  await waitFor(async () =>
+    expect(await read("routes/query-get-user.yaml")).toContain("GetUser"),
+  );
+  await screen.findByRole("heading", { name: "query-get-user" });
+  await waitFor(() => expect(screen.queryByText("ยังไม่เคยบันทึก")).toBeNull());
+
+  await send("/graphql", JSON.stringify({ query, variables: { id: "8" } }));
+  await user.click(nav("Request log"));
+  await screen.findByText("2 request");
+  const [latest] = screen.getAllByRole("button", { name: /query GetUser/ });
+  await user.click(latest as HTMLElement);
+  await user.click(await button("เพิ่มเป็น matcher"));
+  await region("ทดสอบ");
+  await screen.findByRole("textbox", { name: "Matcher" });
+  expect(await textOf("variables ที่ต้องตรง")).toContain('"id": "8"');
+});

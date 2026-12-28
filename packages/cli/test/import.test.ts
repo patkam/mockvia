@@ -146,3 +146,36 @@ it("refuses the HAR options for other files", async () => {
     errors: expect.stringContaining("HAR"),
   });
 });
+
+it("imports a GraphQL schema and finds the mocks that it left behind", async () => {
+  const { mockvia, folder, read } = await openImport();
+  const schema = (fields: string) =>
+    writeFile(
+      join(folder, "shop.graphql"),
+      `type Query { me: User } type User { ${fields} }`,
+    );
+  await schema("id: ID! name: String");
+  const { code, out } = await mockvia(
+    ...["import", "shop.graphql", "--graphql-url", "/api"],
+  );
+  expect(code).toBe(0);
+  expect(out).toContain("+ query { me } /api (query-me)");
+  expect(await read("query-me.yaml")).toContain("field: me");
+  expect(
+    await mockvia("import", "api.json", "--graphql-url", "/api"),
+  ).toMatchObject({ code: 2, errors: expect.stringContaining("GraphQL") });
+
+  const project = join(folder, "mockvia.yaml");
+  const settings = await readFile(project, "utf8");
+  await writeFile(project, `${settings}\ngraphql: shop.graphql\n`);
+  await schema("id: ID!");
+  const checked = await mockvia("drift");
+  expect(checked.code).toBe(1);
+  expect(checked.out).toContain("GraphQL schema");
+  expect(checked.out).toContain("✗ query-me > ok");
+  await writeFile(
+    project,
+    `${settings.replace(/^openapi:.*$/m, "")}\ngraphql: shop.graphql\n`,
+  );
+  expect((await mockvia("drift")).out).toContain("เทียบกับ GraphQL schema");
+});

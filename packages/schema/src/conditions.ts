@@ -138,6 +138,7 @@ function usesFake(value: unknown): boolean {
 
 export function withVersion(mock: MockFile): MockFile {
   const isNew =
+    mock.graphql !== undefined ||
     mock.matchers?.some(needsGroupsVersion) ||
     Object.values(mock.responses).some(
       ({ resource, fake }) => resource || fake,

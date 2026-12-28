@@ -23,6 +23,7 @@ import {
   withSource,
 } from "../../model/groups.js";
 import { fieldCheck, headerNames, regexCheck } from "./checks.js";
+import { useIsGraphql } from "./graphql-context.js";
 import { useSentence } from "./sentence.js";
 
 type FocusKey = RefObject<number | undefined>;
@@ -43,6 +44,7 @@ function ConditionRow({
   onRemove(): void;
 }) {
   const { t } = useTranslation(["editor", "common"]);
+  const isGraphql = useIsGraphql();
   const { source, row } = item;
   const operator = operatorOf(row);
   const problem = (source === "body" ? fieldCheck : regexCheck)(row);
@@ -73,7 +75,11 @@ function ConditionRow({
         value={source}
         options={conditionSources.map((value) => ({
           value,
-          label: t(`groups.sources.${value}`),
+          label: t(
+            isGraphql && value === "body"
+              ? "groups.variable"
+              : `groups.sources.${value}`,
+          ),
         }))}
         onChange={(next) => onChange(withSource(item, next))}
       />
@@ -81,7 +87,13 @@ function ConditionRow({
         <Input
           ref={focusWhenNew}
           aria-label={t("key")}
-          placeholder={t(source === "body" ? "groups.path" : "key")}
+          placeholder={t(
+            source !== "body"
+              ? "key"
+              : isGraphql
+                ? "groups.variablePath"
+                : "groups.path",
+          )}
           className="min-w-[90px] flex-1 font-mono"
           list={source === "header" ? headerList : undefined}
           value={row.name}

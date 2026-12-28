@@ -1,10 +1,16 @@
 import type { MethodResults } from "@mockvia/protocol";
+import type { MockFile } from "@mockvia/schema";
 import { useProjectQuery } from "../../app/engine.js";
 import { useLanguage } from "../../app/language.js";
 import { useProject } from "../../app/project.js";
 
 export type Drift = MethodResults["drift.read"][number];
 export type Against = Drift["against"];
+
+export const sideOf = (
+  against: Against,
+  { graphql }: Pick<MockFile, "graphql">,
+) => (graphql && against === "openapi" ? "graphql" : against);
 
 const none: Drift[] = [];
 

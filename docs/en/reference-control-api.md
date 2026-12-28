@@ -78,6 +78,10 @@ A name has no spaces and only ASCII characters. Changing something starts the se
 
 `GET /log` returns `lastId`. Keep it, act on the page, then ask for `/log?after=<lastId>` to get only the requests that came after. `logId` changes when the log is cleared or the server restarts.
 
+## GraphQL
+
+A request in the log, and the answer of `/match`, has `graphql` with the `type`, `name` and top-level `fields` of the operation. In `/routes` and `/coverage`, `graphql` is the operation that the mock answers. For `/drift`, `openapi` also compares [GraphQL mocks](graphql.md) with the schema of the project.
+
 ## Coverage
 
 A wire is a matcher and the response it leads to, or the default. Answers that came from an override are counted apart, because they do not show that the matcher works. Counts start when the project opens and are kept in memory.

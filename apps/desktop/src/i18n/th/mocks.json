@@ -4,7 +4,7 @@
   "import": "นำเข้าจากไฟล์",
   "empty": "ยังไม่มี mock",
   "emptyHelp": "mock คือคำตอบที่เตรียมไว้ให้ API หนึ่งเส้นทาง สร้างใหม่ หรือวาง cURL ที่คัดลอกจาก DevTools หรือ Postman",
-  "searchHint": "ค้นหา URL, method หรือชื่อ",
+  "searchHint": "ค้นด้วย URL, method, operation หรือชื่อ",
   "notFound": "ไม่พบ mock ที่ค้นหา",
   "method": "Method",
   "url": "URL",
@@ -57,5 +57,25 @@
   "deleteNewHelp": "mock นี้ยังไม่เคยบันทึก ลบแล้วเรียกคืนไม่ได้",
   "gone": "ไม่มี mock {{mock}} แล้ว",
   "goneHelp": "ไฟล์อาจถูกลบหรือเปลี่ยนชื่อ",
-  "checkMock": "เทียบกับ OpenAPI หรือ API จริง"
+  "checkMock": "เทียบกับ spec หรือ API จริง",
+  "newGraphql": "GraphQL mock ใหม่",
+  "kind": "ชนิดของ mock",
+  "kinds": {
+    "all": "ทั้งหมด",
+    "rest": "REST",
+    "graphql": "GraphQL"
+  },
+  "operationKind": "ชนิด",
+  "operationKinds": {
+    "any": "Query หรือ mutation",
+    "query": "Query",
+    "mutation": "Mutation"
+  },
+  "operation": "ชื่อ operation",
+  "operationHint": "เช่น GetUser",
+  "field": "Field ชั้นบนสุด",
+  "fieldHint": "เช่น user",
+  "operationHelp": "ตอบเฉพาะ request ที่มีชื่อ operation นี้ ถ้าไม่รู้ชื่อให้ใช้ field ชั้นบนสุดที่ query ขอ เว้นว่างทั้งคู่คือตอบทุก operation",
+  "nameProblem": "ต้องเป็นชื่อใน GraphQL เช่น GetUser",
+  "sameOperation": "mock {{mock}} มี URL และ operation เดียวกัน จึงใช้ได้แค่ตัวเดียว"
 }

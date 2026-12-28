@@ -5,6 +5,7 @@ import {
   jsonFromFields,
   type Matcher,
   type MockFile,
+  readGraphql,
   scalarText,
 } from "@mockvia/schema";
 
@@ -58,6 +59,32 @@ function wantsForm({ headers = {} }: Partial<Matcher>): boolean {
   );
 }
 
+function graphqlBody(
+  { check, graphql }: MockFile,
+  matcher: Matcher | undefined,
+): { body: string; type: string } | Sampled {
+  const read = readGraphql(matcher?.check?.body ?? check?.body);
+  if (read?.call.query === undefined) return needsSample(" query ");
+  const { query, variables, operationName = graphql?.operation } = read.call;
+  const wanted = matcher?.body;
+  const given =
+    wanted && "fields" in wanted ? Object.entries(wanted.fields) : [];
+  const fields = given.filter(([, value]) => !isAbsent(value));
+  const unknown = matcher?.check
+    ? undefined
+    : fields.find(([, value]) => scalarText(value) === undefined);
+  if (unknown) return needsSample(` ${unknown[0]} `);
+  const { json, left } = jsonFromFields(Object.fromEntries(fields));
+  if (left.length > 0) return needsSample(` ${left[0]} `);
+  const { variables: matched = {} } = json as { variables?: object };
+  const body = {
+    ...(operationName !== undefined && { operationName }),
+    query,
+    variables: matcher?.check ? variables : { ...variables, ...matched },
+  };
+  return { body: JSON.stringify(body), type: "application/json" };
+}
+
 function bodyOf(
   mock: MockFile,
   matcher: Matcher | undefined,
@@ -99,7 +126,7 @@ export function sampleRequest(
   const matcher = wanted && exampleOf(wanted);
   const url = urlOf(mock, matcher);
   if (typeof url !== "string") return url;
-  const body = bodyOf(mock, matcher);
+  const body = (mock.graphql ? graphqlBody : bodyOf)(mock, matcher);
   if (!("body" in body)) return body;
   const headers: SampleRequest["headers"] = [["Accept", "application/json"]];
   for (const [name, value] of Object.entries(matcher?.headers ?? {})) {

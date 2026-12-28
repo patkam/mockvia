@@ -264,8 +264,6 @@ export const english: Readonly<Record<string, string>> = {
   "ให้ตั้งไฟล์หรือ URL ของ OpenAPI ก่อน": "Set the OpenAPI file or URL first",
   "ไฟล์นี้เป็น {0} ให้ใช้ไฟล์ OpenAPI หรือ Swagger":
     "This file is a {0}. Use an OpenAPI or Swagger file",
-  "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ HAR ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource":
-    "This file is not OpenAPI 3, Swagger 2.0, Postman Collection v2.1 or HAR. If it came from Postman, export it again as Collection v2.1. If it is a db.json of json-server, add it on the Resources page",
   "ไม่มี example ที่บันทึกไว้ จึงสร้าง response 200 เปล่าให้":
     "There is no saved example, so an empty 200 response was made",
   "ไม่มี matcher หรือ default ที่โยงมา จึงไม่รู้ว่าจะส่ง request แบบไหน":
@@ -352,4 +350,38 @@ export const english: Readonly<Record<string, string>> = {
   'ไม่มี resource "{0}"{1} ให้สร้างไฟล์ {2}/{3}.json หรือแก้ชื่อ':
     'There is no resource "{0}".{1} Create the file {2}/{3}.json or fix the name',
   'ไม่มีรายการ "{0}" ใน "{1}"': 'There is no item "{0}" in "{1}"',
+  "ให้ตั้งไฟล์หรือ URL ของ GraphQL schema ก่อน":
+    "Set the file or URL of the GraphQL schema first",
+  "mock นี้เป็น GraphQL ให้ตั้งไฟล์หรือ URL ของ GraphQL schema ก่อน":
+    "This is a GraphQL mock. Set the file or URL of the GraphQL schema first",
+  "GraphQL schema ไม่มี response นี้ให้ใช้":
+    "The GraphQL schema has no response like this to use",
+  "API จริงตอบ errors: {0} ให้ตรวจ query และ variables ตัวอย่าง":
+    "The real API answered with errors: {0}. Check the sample query and variables",
+  "Mockvia ไม่มี mock ของ GraphQL {0} ที่ {1} ให้สร้าง mock นี้หรือตรวจชื่อ operation":
+    "Mockvia has no mock for the GraphQL {0} at {1}. Create it or check the operation name",
+  "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0, Postman Collection v2.1, HAR หรือ GraphQL schema ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource":
+    "This is not OpenAPI 3, Swagger 2.0, Postman Collection v2.1, HAR or a GraphQL schema. If it comes from Postman, export it again as Collection v2.1. If it is a db.json from json-server, add it on the Resource page",
+  "ไฟล์นี้ไม่ใช่ GraphQL schema ให้ใช้ไฟล์ SDL หรือผล introspection":
+    "This is not a GraphQL schema. Use an SDL file or an introspection result",
+  "ต้องเป็นชื่อใน GraphQL เช่น GetUser": "Must be a GraphQL name, such as GetUser",
+  "mock ของ GraphQL ใช้ resource ไม่ได้": "A GraphQL mock cannot use resource",
+  "mock ของ GraphQL ต้องใช้ method POST ซึ่งรับ GET ให้ด้วย":
+    "A GraphQL mock must use the method POST, which also accepts GET",
+  "GraphQL schema ไม่มี {0} แล้ว": "The GraphQL schema no longer has {0}",
+  "query ตัวอย่างไม่ตรงกับ GraphQL schema แล้ว: {0}":
+    "The sample query no longer fits the GraphQL schema: {0}",
+  "GraphQL schema ไม่มี {0} ถ้าเป็น alias ให้ใส่ query ตัวอย่างก่อน":
+    "The GraphQL schema has no {0}. If it is an alias, add the sample query first",
+  "GraphQL schema ไม่ได้ระบุคำตอบของ status {0}":
+    "The GraphQL schema does not describe an answer with status {0}",
+  "data ไม่มี field ที่ query ขอ: {0}":
+    "data lacks fields that the query asks for: {0}",
+  "ยังไม่รองรับ subscription ของ GraphQL":
+    "GraphQL subscriptions are not supported yet",
+  "ไม่มี type Query หรือ Mutation": "There is no Query or Mutation type",
+  "อ่าน GraphQL schema นี้ไม่ได้: {0}": "This GraphQL schema could not be read: {0}",
+  "client ส่งแค่ hash ของ query Mockvia จึงขอ query เต็มก่อน แล้ว client จะส่งมาใหม่เอง":
+    "The client sent only the hash of its query, so Mockvia asked for the full query first. The client then sends it by itself",
+  "query หรือ mutation": "query or mutation",
 };

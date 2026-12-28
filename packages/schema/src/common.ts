@@ -11,7 +11,7 @@ export const schemaVersionSchema = z
 export const mockVersionSchema = z
   .literal([schemaVersion, groupsVersion])
   .describe(
-    "เวอร์ชันของรูปแบบไฟล์ ไม่ใส่คือ 1 ไฟล์ที่ใช้ groups, not, resource, fake หรือ $repeat คือ 2 Mockvia ใส่ให้ตอนบันทึก",
+    "เวอร์ชันของรูปแบบไฟล์ ไม่ใส่คือ 1 ไฟล์ที่ใช้ graphql, groups, not, resource, fake หรือ $repeat คือ 2 Mockvia ใส่ให้ตอนบันทึก",
   );
 
 export const nonEmptyString = z.string().min(1);

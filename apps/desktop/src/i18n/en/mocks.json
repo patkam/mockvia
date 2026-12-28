@@ -4,7 +4,7 @@
   "import": "Import a file",
   "empty": "No mocks yet",
   "emptyHelp": "A mock is a prepared answer for one API path. Create one, or paste a cURL command copied from DevTools or Postman.",
-  "searchHint": "Search by URL, method or name",
+  "searchHint": "Search by URL, method, operation or name",
   "notFound": "No mocks match your search",
   "method": "Method",
   "url": "URL",
@@ -61,5 +61,25 @@
   "deleteNewHelp": "This mock was never saved, so it cannot be brought back",
   "gone": "Mock {{mock}} is gone",
   "goneHelp": "Its file may have been deleted or renamed",
-  "checkMock": "Compare with OpenAPI or the real API"
+  "checkMock": "Compare with the spec or the real API",
+  "newGraphql": "New GraphQL mock",
+  "kind": "Kind of mock",
+  "kinds": {
+    "all": "All",
+    "rest": "REST",
+    "graphql": "GraphQL"
+  },
+  "operationKind": "Type",
+  "operationKinds": {
+    "any": "Query or mutation",
+    "query": "Query",
+    "mutation": "Mutation"
+  },
+  "operation": "Operation name",
+  "operationHint": "Such as GetUser",
+  "field": "Top-level field",
+  "fieldHint": "Such as user",
+  "operationHelp": "Answers only requests with this operation name. If you do not know the name, use a field that the query asks for at the top level. Leave both empty to answer every operation.",
+  "nameProblem": "Must be a GraphQL name, such as GetUser",
+  "sameOperation": "Mock {{mock}} has the same URL and operation, so only one of them is used"
 }

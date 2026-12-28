@@ -22,6 +22,7 @@
   "dependencies": {
     "@apidevtools/swagger-parser": "~13.0.0",
     "@mockvia/proxy": "workspace:*",
-    "@mockvia/schema": "workspace:*"
+    "@mockvia/schema": "workspace:*",
+    "graphql": "~17.1.0"
   }
 }

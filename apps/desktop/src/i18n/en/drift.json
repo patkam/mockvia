@@ -1,17 +1,20 @@
 {
   "sides": {
     "openapi": "OpenAPI",
-    "live": "Real API"
+    "live": "Real API",
+    "graphql": "GraphQL schema"
   },
   "check": {
     "openapi": "Compare with OpenAPI",
-    "live": "Compare with the real API"
+    "live": "Compare with the real API",
+    "graphql": "Compare with the GraphQL schema",
+    "both": "Compare with OpenAPI and GraphQL"
   },
   "checking": "Checking",
-  "noOpenapi": "No OpenAPI file is set",
+  "noOpenapi": "No OpenAPI file or GraphQL schema is set",
   "noTarget": "The URL of the real API is not set",
   "setUp": "Set up",
-  "liveHelp": "Only GET is sent to the real API. Allow other methods for each mock",
+  "liveHelp": "Only GET and GraphQL queries are sent to the real API. Allow the rest for each mock",
   "lastCheck": "Last checked {{time}}",
   "neverChecked": "Never checked",
   "onlyMock": "Only {{mock}}",
@@ -28,7 +31,7 @@
     "unchecked": "Not checked"
   },
   "empty": "Nothing was checked yet",
-  "emptyHelp": "Compare the mocks with OpenAPI or the real API to see which fields were added, removed or changed type",
+  "emptyHelp": "Compare the mocks with OpenAPI, a GraphQL schema or the real API to see which fields were added, removed or changed type",
   "nothingChanged": "No mock is different",
   "nothingUnchecked": "Every mock could be checked",
   "field": "Field",
@@ -40,7 +43,8 @@
   "fill": "Add the missing fields",
   "replace": {
     "openapi": "Use the OpenAPI example",
-    "live": "Use the real response"
+    "live": "Use the real response",
+    "graphql": "Use the sample from the schema"
   },
   "fixTitle": {
     "fill": "Add the missing fields to {{response}}",
@@ -69,11 +73,12 @@
   "everyHours": "When the project opens, and every so many hours",
   "hoursProblem": "Enter a whole number from 1 to {{most}}",
   "autoLive": "Compare with the real API too",
-  "autoLiveHelp": "Sends requests to the real API without asking. Only GET is sent, even for mocks that allow other methods",
+  "autoLiveHelp": "Sends requests to the real API without asking. Only GET and GraphQL queries are sent, even for mocks that allow more",
   "autoHelp": "You are notified when the result changes. Kept on this computer only, and only the open project is checked",
   "autoFailed": "The automatic check at {{time}} failed",
   "news_other": "{{count}} mocks are outdated",
   "news_one": "{{count}} mock is outdated",
   "noneOutdated": "No mock is outdated anymore",
-  "newsBody": "The result for {{project}} has changed. Click to see the differences"
+  "newsBody": "The result for {{project}} has changed. Click to see the differences",
+  "sampleGraphqlHelp": "For GraphQL the body is { \"query\": \"...\", \"variables\": { } }. Conditions of a matcher replace the variables of the whole mock."
 }

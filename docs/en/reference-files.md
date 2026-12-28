@@ -39,6 +39,7 @@ presets:
 | `timeoutMs`      | longest wait of the `timeout` fault                                                                                 | `120000`    |
 | `matchBodyBytes` | largest body that matchers read                                                                                     | `1048576`   |
 | `openapi`        | file or URL to compare mocks with                                                                                   |             |
+| `graphql`        | file or URL of the [GraphQL schema](graphql.md#find-outdated-mocks) to compare mocks with                           |             |
 | `presets`        | preset name, then mock id and response id                                                                           |             |
 | `state`          | settings of each store: `key` (default `id`) and `limit` (default `1000`)                                           |             |
 | `resources`      | settings of each resource: `prefix`, `newId` (`number` or `uuid`) and `persist` (default `false`)                   |             |
@@ -79,12 +80,23 @@ matchers:
 | `id`        | same as the file name: `a-z`, `0-9` and `-`                                                                       |
 | `method`    | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` or `ANY`                                               |
 | `url`       | a path, or `{ regex: "...", ignoreCase: true }`                                                                   |
+| `graphql`   | answer only this [GraphQL](graphql.md) operation, see below                                                       |
 | `order`     | decides between regex URLs; lower wins, default 0                                                                 |
 | `state`     | the store this mock uses                                                                                          |
 | `default`   | response id when no matcher matches                                                                               |
 | `responses` | response id, then the response                                                                                    |
 | `matchers`  | a list, checked from the top                                                                                      |
 | `check`     | sample request for comparing with the real API: `url`, `body`, and `send: true` to allow methods other than `GET` |
+
+### graphql
+
+The mock then answers a GraphQL operation instead of every request at the URL. `method` must be `POST`, which also accepts `GET`. `graphql: {}` answers every operation.
+
+| Key         | Meaning                                                            |
+| ----------- | ------------------------------------------------------------------ |
+| `type`      | `query` or `mutation`; both when left out                          |
+| `operation` | the operation name that the app sends                              |
+| `field`     | a field asked for at the top level, for when the name is not known |
 
 ### A response
 
@@ -132,7 +144,7 @@ The app also writes `off` for rows that are turned off and `notes` for descripti
 
 ## resources/&lt;name&gt;.json
 
-An object in the style of json-server, where each key is a list or an object. Its settings go under `resources` in `mockvia.yaml`, and are optional. See [Create an API from a db.json](resources.md). A mock that uses `resource` is also saved as `schemaVersion: 2`.
+An object in the style of json-server, where each key is a list or an object. Its settings go under `resources` in `mockvia.yaml`, and are optional. See [Create an API from a db.json](resources.md). A mock that uses `resource` or `graphql` is also saved as `schemaVersion: 2`.
 
 ## Editor help
 

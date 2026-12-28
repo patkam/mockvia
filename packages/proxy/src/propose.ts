@@ -2,9 +2,13 @@ import { STATUS_CODES } from "node:http";
 import { isDeepStrictEqual } from "node:util";
 import {
   type ConditionValue,
+  endpointId,
   fieldPathProblem,
   fieldsFromJson,
   freeId,
+  type GraphqlSettings,
+  graphqlBodyInQuery,
+  graphqlName,
   hiddenValue,
   isPasswordName,
   isSecretName,
@@ -12,6 +16,8 @@ import {
   type MockFile,
   type MockResponse,
   parseFieldPath,
+  type ReadGraphql,
+  readGraphql,
   slug,
   valuesAt,
 } from "@mockvia/schema";
@@ -45,6 +51,8 @@ export interface ProposalChoices {
   matchPasswords?: boolean;
 }
 
+type Json = NonNullable<MockResponse["body"]>;
+
 type IsHidden = (name: string, value?: ConditionValue) => boolean;
 
 interface Group {
@@ -52,6 +60,7 @@ interface Group {
   url: string;
   isMerged: boolean;
   existing?: MockFile;
+  graphql?: GraphqlSettings;
   exchanges: Exchange[];
 }
 
@@ -72,6 +81,14 @@ interface Variant {
 const idLike =
   /^(\d+|[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}|(?=.*\d)[\da-z_-]{16,}|[a-z]+[-_]\d+)$/i;
 const isOk = ({ status }: Exchange) => status >= 200 && status < 300;
+
+function jsonIn({ requestBody }: Pick<Exchange, "requestBody">): unknown {
+  try {
+    return JSON.parse(requestBody);
+  } catch {
+    return undefined;
+  }
+}
 
 const keyOf = ({ method }: Exchange, url: string) => `${method} ${url}`;
 
@@ -131,8 +148,16 @@ function groupExchanges(
 ): { groups: Group[]; suggestions: MergeSuggestion[] } {
   const existingOf = ({ mock }: Exchange) =>
     mocks.find(({ id }) => id === mock);
+  const operations = new Map(
+    exchanges.flatMap((exchange) => {
+      const graphql = operationOf(exchange);
+      return graphql ? [[exchange, graphql] as const] : [];
+    }),
+  );
   const byTemplate = groupBy(
-    exchanges.filter((exchange) => !existingOf(exchange)),
+    exchanges.filter(
+      (exchange) => !existingOf(exchange) && !operations.has(exchange),
+    ),
     (exchange) => keyOf(exchange, templateOf(exchange.path)),
   );
   const mergeable = new Map(
@@ -146,16 +171,19 @@ function groupExchanges(
   const groups = new Map<string, Group>();
   for (const exchange of exchanges) {
     const existing = existingOf(exchange);
+    const graphql = operations.get(exchange);
     const template = keyOf(exchange, templateOf(exchange.path));
-    const merged = merge.includes(template)
-      ? mergeable.get(template)
-      : undefined;
+    const merged =
+      !graphql && merge.includes(template)
+        ? mergeable.get(template)
+        : undefined;
     const group: Group = existing
       ? {
           key: `mock ${existing.id}`,
           url: typeof existing.url === "string" ? existing.url : "",
           isMerged: false,
           existing,
+          ...(existing.graphql && { graphql: existing.graphql }),
           exchanges: [],
         }
       : merged
@@ -165,17 +193,43 @@ function groupExchanges(
             isMerged: true,
             exchanges: [],
           }
-        : {
-            key: `path ${keyOf(exchange, exchange.path)}`,
-            url: plainUrl(exchange.path),
-            isMerged: false,
-            exchanges: [],
-          };
+        : graphql
+          ? {
+              key: `path ${exchange.path} ${graphqlName(graphql)}`,
+              url: plainUrl(exchange.path),
+              isMerged: false,
+              graphql,
+              exchanges: [],
+            }
+          : {
+              key: `path ${keyOf(exchange, exchange.path)}`,
+              url: plainUrl(exchange.path),
+              isMerged: false,
+              exchanges: [],
+            };
     const known = groups.get(group.key) ?? group;
     known.exchanges.push(exchange);
     groups.set(group.key, known);
   }
   return { groups: [...groups.values()], suggestions };
+}
+
+function readOperation(exchange: Exchange): ReadGraphql | undefined {
+  if (exchange.method === "POST") return readGraphql(jsonIn(exchange));
+  if (exchange.method !== "GET") return undefined;
+  const values = new URLSearchParams(exchange.search);
+  return readGraphql(
+    graphqlBodyInQuery((name) => values.get(name) ?? undefined),
+  );
+}
+
+function operationOf(exchange: Exchange): GraphqlSettings | undefined {
+  const { type, name, fields } = readOperation(exchange)?.operation ?? {};
+  if (type === "subscription") return undefined;
+  const known = type && { type };
+  if (name !== undefined) return { ...known, operation: name };
+  const [field] = fields ?? [];
+  return field === undefined ? undefined : { ...known, field };
 }
 
 function firstValues(text: string): Record<string, string> {
@@ -190,11 +244,7 @@ function readRequestBody({ requestType, requestBody }: Exchange): unknown {
   if (/x-www-form-urlencoded/i.test(requestType)) {
     return firstValues(requestBody);
   }
-  try {
-    return JSON.parse(requestBody);
-  } catch {
-    return undefined;
-  }
+  return jsonIn({ requestBody });
 }
 
 const hiddenNames = (hide: boolean): IsHidden =>
@@ -216,8 +266,14 @@ function withoutSecrets(
   );
 }
 
-function conditionsOf(exchange: Exchange, isHidden: IsHidden): Conditions {
-  const body = readRequestBody(exchange);
+function conditionsOf(
+  exchange: Exchange,
+  isHidden: IsHidden,
+  isGraphql: boolean,
+): Conditions {
+  const body = isGraphql
+    ? { variables: readOperation(exchange)?.call.variables ?? {} }
+    : readRequestBody(exchange);
   const fields =
     body !== null && typeof body === "object"
       ? fieldsFromJson(body).fields
@@ -225,7 +281,7 @@ function conditionsOf(exchange: Exchange, isHidden: IsHidden): Conditions {
   const usable = Object.fromEntries(
     Object.entries(fields).filter(([name]) => !fieldPathProblem(name)),
   );
-  const sent = firstValues(exchange.search);
+  const sent = isGraphql ? {} : firstValues(exchange.search);
   return {
     query: withoutSecrets(sent, isHidden),
     fields: withoutSecrets(usable, isHidden),
@@ -237,10 +293,11 @@ function conditionsOf(exchange: Exchange, isHidden: IsHidden): Conditions {
 function variantsOf(
   exchanges: readonly Exchange[],
   isHidden: IsHidden,
+  isGraphql = false,
 ): Variant[] {
   const variants = new Map<string, Variant>();
   for (const exchange of exchanges) {
-    const conditions = conditionsOf(exchange, isHidden);
+    const conditions = conditionsOf(exchange, isHidden, isGraphql);
     const { query, fields } = conditions;
     const key = JSON.stringify(
       [query, fields].map((values) => Object.entries(values).sort()),
@@ -323,6 +380,32 @@ export function distinguish(
   }));
 }
 
+function plainVariables(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(plainVariables);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([name]) => !isSecretName(name))
+      .map(([name, item]) => [name, plainVariables(item)]),
+  );
+}
+
+function sampleQuery(
+  exchange: Exchange,
+  hide: boolean,
+): Pick<MockFile, "check"> | undefined {
+  const { query, variables = {} } = readOperation(exchange)?.call ?? {};
+  if (query === undefined) return undefined;
+  const written = [...query.matchAll(/(\w+)\s*:\s*"/g)];
+  if (hide && written.some(([, name = ""]) => isSecretName(name))) {
+    return undefined;
+  }
+  const kept = hide ? plainVariables(variables) : variables;
+  const isEmpty = Object.keys(variables).length === 0;
+  const body = { query, ...(!isEmpty && { variables: kept }) };
+  return { check: { body: body as Json } };
+}
+
 function sampleUrl({ path, search }: Exchange, hide: boolean): string {
   const kept = [...new URLSearchParams(search)].filter(
     ([name]) => !hide || !isSecretName(name),
@@ -342,13 +425,17 @@ function isMixed({ exchanges }: Variant): boolean {
   );
 }
 
-function variantsWithPasswords(exchanges: readonly Exchange[]): Variant[] {
+function variantsWithPasswords(
+  exchanges: readonly Exchange[],
+  isGraphql: boolean,
+): Variant[] {
   const variants = variantsOf(
     exchanges,
     (name, value) => isPlainSecret(name, value) || isPasswordName(name),
+    isGraphql,
   );
   return variants.some(isMixed)
-    ? variantsOf(exchanges, isPlainSecret)
+    ? variantsOf(exchanges, isPlainSecret, isGraphql)
     : variants;
 }
 
@@ -357,7 +444,8 @@ function buildMock(
   takenIds: readonly string[],
   { hide, matchPasswords }: { hide: boolean; matchPasswords: boolean },
 ): RecordedMock {
-  const { key, url, isMerged, existing, exchanges } = group;
+  const { key, url, isMerged, existing, graphql, exchanges } = group;
+  const isGraphql = graphql !== undefined;
   const [{ method } = { method: "GET" as const }] = exchanges;
   const responses: Record<string, MockResponse> = { ...existing?.responses };
   const added: string[] = [];
@@ -378,8 +466,8 @@ function buildMock(
 
   const variants =
     hide && matchPasswords
-      ? variantsWithPasswords(exchanges)
-      : variantsOf(exchanges, hiddenNames(hide));
+      ? variantsWithPasswords(exchanges, isGraphql)
+      : variantsOf(exchanges, hiddenNames(hide), isGraphql);
   const wired = variants.map((variant) => {
     const byStatus = new Map(
       variant.exchanges.map((exchange) => [exchange.status, exchange]),
@@ -396,7 +484,7 @@ function buildMock(
   const matchers: Matcher[] = [...(existing?.matchers ?? [])];
   const isSame = wired.every(({ response }) => response === wired[0]?.response);
   const first = wired.find((item) => item.isOk) ?? wired[0];
-  const sample = first ? sampleUrl(first.best, hide) : url;
+  const sample = first && !isGraphql ? sampleUrl(first.best, hide) : url;
   let fallback = existing ? existing.default : first?.response;
   if (existing || !isSame) {
     const conditions = matcherConditions(variants, !existing);
@@ -412,16 +500,19 @@ function buildMock(
     }
   }
 
+  const endpoint = graphql
+    ? { method: "POST" as const, url, graphql }
+    : { method, url };
   const mock: MockFile = {
     ...(existing ?? {
-      id: freeId(slug(`${method}-${url}`) || "mock", takenIds),
-      method,
-      url,
+      id: freeId(endpointId(endpoint), takenIds),
+      ...endpoint,
     }),
     ...(fallback !== undefined && { default: fallback }),
     responses,
     ...(matchers.length > 0 && { matchers }),
     ...(!existing && sample !== url && { check: { url: sample } }),
+    ...(!existing && isGraphql && first && sampleQuery(first.best, hide)),
   };
   return {
     key,

@@ -463,3 +463,93 @@ test("passwords become conditions only when asked and when nothing else tells th
     { body: { fields: { user: "bob" } } },
   ]);
 });
+
+const userQuery = "query GetUser($id: ID!) { user(id: $id) { id name } }";
+const user = (id: string, name: string): Sample => ({
+  method: "POST",
+  url: "/graphql",
+  sent: { operationName: "GetUser", query: userQuery, variables: { id } },
+  body: { data: { user: { id, name } } },
+});
+
+test("GraphQL operations at one URL become a mock each", async () => {
+  const login = 'mutation { login(name: "a", password: "x") { ok } }';
+  const { mocks, suggestions } = await propose([
+    user("1", "Ann"),
+    user("2", "Bob"),
+    {
+      url: `/graphql?${new URLSearchParams({ query: "{ me { id } }" })}`,
+      body: { data: { me: { id: "1" } } },
+    },
+    {
+      method: "POST",
+      url: "/graphql",
+      sent: { query: login },
+      body: { data: { login: { ok: true } } },
+    },
+    { method: "POST", url: "/graphql", sent: { query: "subscription { a }" } },
+  ]);
+  expect(suggestions).toEqual([]);
+  expect(mocks.map(({ mock }) => [mock.id, mock.graphql])).toEqual([
+    ["query-get-user", { type: "query", operation: "GetUser" }],
+    ["query-me", { type: "query", field: "me" }],
+    ["mutation-login", { type: "mutation", field: "login" }],
+    ["post-graphql", undefined],
+  ]);
+  const [first, me, hidden] = mocks.map(({ mock }) => mock);
+  expect(first).toMatchObject({
+    method: "POST",
+    url: "/graphql",
+    matchers: [
+      { body: { fields: { "variables.id": "1" } }, response: "ok" },
+      { body: { fields: { "variables.id": "2" } }, response: "ok-2" },
+    ],
+    check: { body: { query: userQuery, variables: { id: "1" } } },
+  });
+  expect(me).toMatchObject({
+    method: "POST",
+    check: { body: { query: "{ me { id } }" } },
+  });
+  expect(me?.check).not.toHaveProperty("url");
+  expect(hidden?.check).toBeUndefined();
+});
+
+test("a sample query keeps secret variables only when asked", async () => {
+  const sent = {
+    operationName: "Login",
+    query: "mutation Login($in: In!) { login(in: $in) { ok } }",
+    variables: { in: [{ name: "a", password: "x" }], count: 1 },
+  };
+  const sample = { method: "POST", url: "/graphql", sent };
+  const hidden = await only([sample]);
+  expect(hidden.mock.check?.body).toEqual({
+    query: sent.query,
+    variables: { in: [{ name: "a" }], count: 1 },
+  });
+  const kept = await only([sample], { keepSecrets: [hidden.key] });
+  expect(kept.mock.check?.body).toEqual({
+    query: sent.query,
+    variables: sent.variables,
+  });
+  const { query: _query, ...persisted } = sent;
+  const { mock } = await only([{ ...sample, sent: persisted }]);
+  expect(mock.graphql).toEqual({ operation: "Login" });
+  expect(mock.check).toBeUndefined();
+});
+
+test("a GraphQL mock that missed gets matchers from the variables", async () => {
+  const existing: MockFile = {
+    schemaVersion: 2,
+    id: "get-user",
+    method: "POST",
+    url: "/graphql",
+    graphql: { operation: "GetUser" },
+    responses: { ok: { body: { data: null } } },
+  };
+  const samples = [{ ...user("3", "Cat"), mock: "get-user" }];
+  const { mock } = await only(samples, { mocks: [existing] });
+  expect(mock.graphql).toEqual(existing.graphql);
+  expect(mock.matchers).toMatchObject([
+    { body: { fields: { "variables.id": "3" } }, response: "ok-2" },
+  ]);
+});

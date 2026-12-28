@@ -12,8 +12,9 @@ import {
 } from "@mockvia/schema";
 import type { LoadedProject } from "@mockvia/schema/project-folder";
 import type { Against } from "./check.js";
-import { openProjectDocument } from "./check-project.js";
+import { openProjectDocument, openProjectGraphql } from "./check-project.js";
 import { compare } from "./compare.js";
+import { graphqlAnswer } from "./graphql-check.js";
 import { jsonShape } from "./json-shape.js";
 import { RealApi, sendersOf } from "./live-check.js";
 import { mockBody } from "./mock-body.js";
@@ -42,6 +43,26 @@ type Json = NonNullable<MockResponse["body"]>;
 
 function refuse(message: string): MockviaError {
   return new MockviaError([{ file: "", message }]);
+}
+
+async function fromGraphql(
+  loaded: LoadedProject,
+  mock: MockFile,
+  response: MockResponse,
+): Promise<Source> {
+  const schema = await openProjectGraphql(loaded);
+  const answer = graphqlAnswer(mock, response, schema);
+  if ("finding" in answer) {
+    throw refuse("GraphQL schema ไม่มี response นี้ให้ใช้");
+  }
+  const { shape } = answer;
+  const { status } = response;
+  const body = shape.sample() as Json;
+  return {
+    whole: { ...(status !== undefined && { status }), body },
+    shape,
+    secrets: [],
+  };
 }
 
 async function fromOpenApi(
@@ -130,7 +151,7 @@ export async function proposeFix(
     throw refuse(`ไม่มี response "${id}" ใน mock "${mockId}"`);
   const { whole, shape, secrets } =
     against === "openapi"
-      ? await fromOpenApi(loaded, mock, response)
+      ? await (mock.graphql ? fromGraphql : fromOpenApi)(loaded, mock, response)
       : fromAnswer(await askRealApi(loaded, mock, id), !keepSecrets);
   const { status: _status, headers: _headers, body: _body, ...kept } = response;
   const next: MockResponse =

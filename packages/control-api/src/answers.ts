@@ -16,6 +16,15 @@ import { z } from "zod";
 
 const count = z.int().min(0);
 
+const graphql = z
+  .strictObject({
+    type: z.enum(["query", "mutation", "subscription"]).optional(),
+    name: z.string().optional().describe("ชื่อ operation"),
+    fields: z.array(z.string()).describe("field ชั้นบนสุดที่ขอ"),
+  })
+  .optional()
+  .describe("operation ของ request ที่เป็น GraphQL");
+
 const problem = z.strictObject({
   message: z.string(),
   file: z.string(),
@@ -123,6 +132,7 @@ const outcomes = [
 export const match = z.strictObject({
   outcome: z.enum(outcomes),
   ...chosen,
+  graphql,
   params: z.record(z.string(), z.string()),
   forwarded: z
     .boolean()
@@ -151,6 +161,7 @@ export const log = z.strictObject({
       body: loggedBody,
       outcome: z.enum([...outcomes, "proxy", "cors-preflight"]),
       ...chosen,
+      graphql,
       status: z.int().nullable(),
       responseHeaders: pairs,
       responseBody: loggedBody,
@@ -177,6 +188,7 @@ export const coverage = z.strictObject({
       mock: z.string(),
       method: mockFileSchema.shape.method,
       url: mockFileSchema.shape.url,
+      graphql: mockFileSchema.shape.graphql,
       wires: z.array(
         z.strictObject({
           matcher: z.string().nullable().describe("null คือ default"),

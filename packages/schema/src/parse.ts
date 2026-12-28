@@ -132,6 +132,25 @@ function wrongStores(source: YamlSource, mock: MockFile): Diagnostic[] {
   return [...unbound, ...misnamed];
 }
 
+function wrongGraphql(source: YamlSource, mock: MockFile): Diagnostic[] {
+  const { graphql, method, responses } = mock;
+  if (!graphql) return [];
+  const resources = Object.entries(responses).flatMap(([id, { resource }]) =>
+    resource === undefined
+      ? []
+      : [
+          source.at(
+            ["responses", id, "resource"],
+            "mock ของ GraphQL ใช้ resource ไม่ได้",
+          ),
+        ],
+  );
+  const message = "mock ของ GraphQL ต้องใช้ method POST ซึ่งรับ GET ให้ด้วย";
+  return method === "POST"
+    ? resources
+    : [source.at(["method"], message), ...resources];
+}
+
 export function parseMock(file: string, text: string): ParsedMock {
   const source = new YamlSource(file, text);
   const mock = validate(source, mockFileSchema, mockFileKeys, groupsVersion);
@@ -139,6 +158,7 @@ export function parseMock(file: string, text: string): ParsedMock {
     ...brokenWires(source, mock),
     ...repeatedMatchers(source, mock),
     ...wrongStores(source, mock),
+    ...wrongGraphql(source, mock),
   ]);
   return {
     mock,

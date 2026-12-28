@@ -14,6 +14,13 @@ import {
   type StateCondition,
   withVersion,
 } from "@mockvia/schema";
+import {
+  type GraphqlDraft,
+  graphqlDraft,
+  graphqlFile,
+  shownMatcher,
+  writtenMatcher,
+} from "./graphql.js";
 import { type GroupDraft, groupDraft, groupFile } from "./groups.js";
 import { readJson, writeJson } from "./json-text.js";
 import {
@@ -73,6 +80,7 @@ export interface MockDraft {
   id: string;
   autoId: boolean;
   method: Method;
+  graphql: GraphqlDraft | undefined;
   isRegex: boolean;
   url: string;
   ignoreCase: boolean;
@@ -227,7 +235,7 @@ export function matcherDraft(
 }
 
 export function mockDraft(file: MockFile): MockDraft {
-  const { url } = file;
+  const { url, graphql } = file;
   const responses = Object.entries(file.responses).map(([id, response]) =>
     responseDraft(id, response),
   );
@@ -237,6 +245,7 @@ export function mockDraft(file: MockFile): MockDraft {
     id: file.id,
     autoId: false,
     method: file.method,
+    graphql: graphql && graphqlDraft(graphql),
     isRegex,
     url: isRegex ? url.regex : url,
     ignoreCase: isRegex && url.ignoreCase === true,
@@ -246,7 +255,7 @@ export function mockDraft(file: MockFile): MockDraft {
     fallback: responses.find(({ id }) => id === file.default)?.key,
     responses,
     matchers: (file.matchers ?? []).map((matcher) =>
-      matcherDraft(matcher, responses),
+      matcherDraft(graphql ? shownMatcher(matcher) : matcher, responses),
     ),
   };
 }
@@ -370,7 +379,11 @@ export function matcherFile(
 }
 
 export function mockFile(draft: MockDraft): MockFile {
-  const { base, responses, fallback } = draft;
+  const { base, graphql, responses, fallback } = draft;
+  const write = (matcher: MatcherDraft) => {
+    const file = matcherFile(matcher, responses);
+    return graphql ? writtenMatcher(file) : file;
+  };
   const file = omitUndefined({
     schemaVersion: base?.schemaVersion,
     id: draft.id,
@@ -378,6 +391,7 @@ export function mockFile(draft: MockDraft): MockFile {
     url: draft.isRegex
       ? regexOf({ value: draft.url, ignoreCase: draft.ignoreCase })
       : draft.url.trim(),
+    graphql: graphql && graphqlFile(graphql),
     order: numberOf(draft.order),
     state: draft.store || undefined,
     default: responses.find(({ key }) => key === fallback)?.id,
@@ -386,7 +400,7 @@ export function mockFile(draft: MockDraft): MockFile {
     ),
     matchers:
       draft.matchers.length > 0 || base?.matchers
-        ? draft.matchers.map((matcher) => matcherFile(matcher, responses))
+        ? draft.matchers.map(write)
         : undefined,
     check: draft.check,
   });

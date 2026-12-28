@@ -1,6 +1,8 @@
 import type { LogEntry } from "@mockvia/engine";
 import {
   type ConditionValue,
+  defaultGraphqlUrl,
+  endpointId,
   exampleOf,
   fieldsFromJson,
   freeId,
@@ -9,6 +11,7 @@ import {
   type MockFile,
   type MockResponse,
   methods,
+  readGraphql,
   scalarText,
   slug,
 } from "@mockvia/schema";
@@ -23,7 +26,17 @@ import {
   responseDraft,
   withBodyMode,
 } from "./draft.js";
-import { readJson } from "./json-text.js";
+import {
+  bodyOfTest,
+  type GraphqlTest,
+  graphqlFile,
+  isInRequest,
+  queryFor,
+  readSent,
+  settingsOfSent,
+  testOfSent,
+} from "./graphql.js";
+import { readJson, writeJson } from "./json-text.js";
 import { isNamed, type Row, rowsOf, splitUrl } from "./rows.js";
 
 export interface TestRequest {
@@ -31,6 +44,7 @@ export interface TestRequest {
   url: string;
   headers: Row[];
   body: string;
+  graphql?: GraphqlTest;
 }
 
 export const templateNames = [
@@ -54,10 +68,60 @@ export const responseTemplates: Readonly<Record<TemplateName, MockResponse>> = {
   slow: { status: 200, body: {}, delayMs: 5000 },
 };
 
+export const graphqlTemplates = {
+  ok: { status: 200, body: { data: {} } },
+  errors: {
+    status: 200,
+    body: { data: null, errors: [{ message: "something went wrong" }] },
+  },
+  partial: {
+    status: 200,
+    body: {
+      data: {},
+      errors: [{ message: "part of the data is missing" }],
+    },
+  },
+  unauthenticated: {
+    status: 200,
+    body: {
+      data: null,
+      errors: [
+        {
+          message: "not signed in",
+          extensions: { code: "UNAUTHENTICATED" },
+        },
+      ],
+    },
+  },
+  "server-error": responseTemplates["server-error"],
+  slow: { status: 200, body: { data: {} }, delayMs: 5000 },
+} as const satisfies Record<string, MockResponse>;
+
+export type GraphqlTemplateName = keyof typeof graphqlTemplates;
+
+export function templatesOf({
+  graphql,
+}: MockDraft): [TemplateName | GraphqlTemplateName, MockResponse][] {
+  return graphql
+    ? (Object.entries(graphqlTemplates) as [
+        GraphqlTemplateName,
+        MockResponse,
+      ][])
+    : templateNames.map((name) => [name, responseTemplates[name]]);
+}
+
 export function autoId(
-  { method, url }: Pick<MockDraft, "method" | "url">,
+  {
+    method,
+    url,
+    graphql,
+  }: Pick<MockDraft, "method" | "url"> & Partial<Pick<MockDraft, "graphql">>,
   taken: readonly string[],
 ): string {
+  if (graphql) {
+    const settings = graphqlFile(graphql);
+    return freeId(endpointId({ method, url, graphql: settings }), taken);
+  }
   const words = [method === "ANY" ? "" : method, url.replace(/\\./g, "-")];
   return freeId(slug(words.join("-")) || "mock", taken);
 }
@@ -76,6 +140,22 @@ export function newMock(taken: readonly string[]): MockDraft {
     autoId: true,
     id: autoId(draft, taken),
   };
+}
+
+export function newGraphqlMock(
+  mocks: readonly MockFile[],
+  taken: readonly string[],
+): MockDraft {
+  const known = mocks.find(({ graphql }) => graphql)?.url;
+  const draft = mockDraft({
+    id: "mock",
+    method: "POST",
+    url: known ?? defaultGraphqlUrl,
+    graphql: { type: "query" },
+    default: "ok",
+    responses: { ok: graphqlTemplates.ok },
+  });
+  return { ...draft, base: undefined, autoId: true, id: autoId(draft, taken) };
 }
 
 export function copyOf(file: MockFile, taken: readonly string[]): MockDraft {
@@ -159,22 +239,27 @@ function bodyConditions(
 }
 
 export function matcherOf(
-  { url, headers, body }: CurlRequest,
+  request: CurlRequest,
   id: string,
+  isGraphql = false,
 ): MatcherDraft {
+  const { url, headers, body } = request;
+  const sent = isGraphql ? readSent(request) : undefined;
   const type =
     headers.find(([name]) => name.toLowerCase() === "content-type")?.[1] ?? "";
   const isForm = /x-www-form-urlencoded/i.test(type);
   const useful = headers.filter(
     ([name, value]) => !ignoredHeaders.test(name) && value !== "",
   );
-  const conditions = bodyConditions(body, type);
+  const conditions = sent
+    ? fieldsFromJson(sent.call.variables).fields
+    : bodyConditions(body, type);
   const fields = rowsOf(conditions);
   const matcher = matcherDraft({ id });
   return withBodyMode(
     {
       ...matcher,
-      query: splitUrl(url).query,
+      query: sent ? [] : splitUrl(url).query,
       headers: rowsOf({}, Object.fromEntries(useful)),
       fields,
     },
@@ -191,14 +276,22 @@ export function mockOf(
   response: MockResponse = responseTemplates.ok,
 ): MockDraft {
   const { path } = splitUrl(request.url);
-  const draft = mockDraft({
-    id: "mock",
-    method: knownMethod(request.method),
-    url: path,
-    default: "ok",
-    responses: { ok: response },
-  });
-  const matcher = matcherOf(request, "matcher-1");
+  const sent = readSent(request);
+  const graphql = sent && settingsOfSent(sent);
+  const query = graphql && sent?.call.query;
+  const isPlain = graphql && response === responseTemplates.ok;
+  const draft: MockDraft = {
+    ...mockDraft({
+      id: "mock",
+      method: graphql ? "POST" : knownMethod(request.method),
+      url: path,
+      default: "ok",
+      responses: { ok: isPlain ? graphqlTemplates.ok : response },
+      ...(query !== undefined && { check: { body: { query } } }),
+    }),
+    graphql,
+  };
+  const matcher = matcherOf(request, "matcher-1", graphql !== undefined);
   return {
     ...draft,
     base: undefined,
@@ -221,7 +314,20 @@ export function requestOf(entry: LogEntry): CurlRequest {
   };
 }
 
-export function testRequestOf(request: CurlRequest): TestRequest {
+export function testRequestOf(
+  request: CurlRequest,
+  isGraphql = readSent(request) !== undefined,
+): TestRequest {
+  const sent = isGraphql ? readSent(request) : undefined;
+  if (sent) {
+    return {
+      method: "POST",
+      url: splitUrl(request.url).path,
+      headers: rowsOf(Object.fromEntries(request.headers)),
+      body: "",
+      graphql: testOfSent(sent),
+    };
+  }
   const { path, query } = splitUrl(request.url);
   const search = new URLSearchParams(
     query.map(({ name, value }) => [name, value]),
@@ -232,6 +338,12 @@ export function testRequestOf(request: CurlRequest): TestRequest {
     headers: rowsOf(Object.fromEntries(request.headers)),
     body: request.body,
   };
+}
+
+export function sentRequest({ graphql, ...request }: TestRequest) {
+  return graphql
+    ? { ...request, method: "POST", body: writeJson(bodyOfTest(graphql)) }
+    : request;
 }
 
 const sampleOf = (row: Row) => (row.kind === "is" ? row.value : "x");
@@ -263,6 +375,24 @@ export function samplePath({
   return url.replace(/:[^/]+/g, "1").replace(/\*$/, "x");
 }
 
+function sampleGraphql(
+  { graphql, check, responses, fallback }: MockDraft,
+  matcher: MatcherDraft | undefined,
+  matched: string,
+): GraphqlTest | undefined {
+  if (!graphql) return undefined;
+  const body = matcher?.check?.body ?? check?.body;
+  const saved = readGraphql(body);
+  const wanted = matcher?.response ?? fallback;
+  const response = responses.find(({ key }) => key === wanted) ?? responses[0];
+  const given = matched === "" ? {} : (JSON.parse(matched) as object);
+  return {
+    query: saved?.call.query ?? queryFor(graphql, response?.body ?? ""),
+    operationName: graphql.operation.trim(),
+    variables: writeJson({ ...saved?.call.variables, ...given }),
+  };
+}
+
 export function sampleRequest(
   draft: MockDraft,
   wanted?: MatcherDraft,
@@ -278,9 +408,10 @@ export function sampleRequest(
     used(matcher?.query).map((row) => [row.name, sampleOf(row)]),
   );
   const mode = matcher?.bodyMode ?? "none";
-  const fields =
-    mode === "none" || mode === "regex" ? [] : used(matcher?.fields);
-  const isForm = mode === "form";
+  const fields = (
+    mode === "none" || mode === "regex" ? [] : used(matcher?.fields)
+  ).filter(({ name }) => !draft.graphql || !isInRequest(name));
+  const isForm = mode === "form" && !draft.graphql;
   const type: Record<string, string> = isForm
     ? { "Content-Type": "application/x-www-form-urlencoded" }
     : {};
@@ -293,11 +424,14 @@ export function sampleRequest(
   const form = new URLSearchParams(
     fields.map((row) => [row.name, sampleOf(row)]),
   );
+  const body =
+    fields.length === 0 ? "" : isForm ? form.toString() : sampleJson(fields);
+  const graphql = sampleGraphql(draft, wanted, body);
   return {
     method: draft.method === "ANY" ? "GET" : draft.method,
     url: `${samplePath(draft)}${query.size > 0 ? `?${query}` : ""}`,
     headers,
-    body:
-      fields.length === 0 ? "" : isForm ? form.toString() : sampleJson(fields),
+    body: graphql ? "" : body,
+    ...(graphql && { graphql }),
   };
 }

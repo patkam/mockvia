@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { isDbFile, MockviaError, YamlSource } from "@mockvia/schema";
+import type { GraphQLSchema } from "graphql";
+import { graphqlSchemaIn } from "./graphql-source.js";
 import { isObject, type JsonObject, objectOf, textOf } from "./values.js";
 
-export type SourceKind = "openapi" | "swagger" | "postman" | "har";
+export type SourceKind = "openapi" | "swagger" | "postman" | "har" | "graphql";
 
 export interface BrokenRef {
   path: readonly (string | number)[];
@@ -16,6 +18,7 @@ export interface OpenedSource {
   kind: SourceKind;
   content: JsonObject;
   brokenRefs: BrokenRef[];
+  schema?: GraphQLSchema;
 }
 
 interface RefError {
@@ -135,22 +138,38 @@ export async function readDbText(
   try {
     const parsed: unknown = JSON.parse(text);
     const isOther = kindOfContent(contentOf(parsed)) !== undefined;
-    return !isOther && isDbFile(parsed) ? text : undefined;
+    return !isOther && !("__schema" in objectOf(parsed)) && isDbFile(parsed)
+      ? text
+      : undefined;
   } catch {
     return undefined;
   }
 }
 
 export async function openSource(location: string): Promise<OpenedSource> {
-  const content = contentOf(parseText(location, await readText(location)));
+  const text = await readText(location);
+  const schema = graphqlSchemaIn(location, text);
+  if (schema) {
+    return { location, kind: "graphql", content: {}, brokenRefs: [], schema };
+  }
+  const content = contentOf(parseText(location, text));
   const kind = kindOfContent(content);
   if (kind === undefined) {
     throw failure(
       location,
-      "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ HAR ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource",
+      "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0, Postman Collection v2.1, HAR หรือ GraphQL schema ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource",
     );
   }
   return kind === "postman" || kind === "har"
     ? { location, kind, content, brokenRefs: [] }
     : { location, kind, ...(await followRefs(location, content)) };
+}
+
+export async function openGraphql(location: string): Promise<GraphQLSchema> {
+  const schema = graphqlSchemaIn(location, await readText(location));
+  if (schema) return schema;
+  throw failure(
+    location,
+    "ไฟล์นี้ไม่ใช่ GraphQL schema ให้ใช้ไฟล์ SDL หรือผล introspection",
+  );
 }

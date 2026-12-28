@@ -206,9 +206,9 @@ test("a mock that differs from OpenAPI gets a badge and is fixed", async () => {
   await screen.findByText(/ต้องเป็นไฟล์ หรือ URL/);
   await user.clear(field);
   await user.keyboard("{Enter}");
-  await user.click(await button("เลือกไฟล์"));
+  await user.click(await button("เลือกไฟล์ OpenAPI"));
   calls.file = "api.json";
-  await user.click(await button("เลือกไฟล์"));
+  await user.click(await button("เลือกไฟล์ OpenAPI"));
   await waitFor(async () =>
     expect(await read("mockvia.yaml")).toContain("openapi: api.json"),
   );
@@ -251,7 +251,7 @@ test("a mock that differs from OpenAPI gets a badge and is fixed", async () => {
   await user.click((await mock()).getByRole("button", { name: "เปิด mock" }));
   await region("ทดสอบ");
   expect(screen.queryByText("เก่าแล้ว")).toBeNull();
-  await user.click(await button("เทียบกับ OpenAPI หรือ API จริง"));
+  await user.click(await button("เทียบกับ spec หรือ API จริง"));
   await screen.findByText("ดูเฉพาะ user");
 });
 

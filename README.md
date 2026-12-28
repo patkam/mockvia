@@ -23,10 +23,11 @@ Create or open a project, press Start, and point the app under test at `http://1
 - see every request that came in, and turn one into a mock or a matcher
 - edit the items that mocks remember between requests
 - send requests that have no mock on to the real API, and record its answers as mocks
-- import mocks from OpenAPI 3, Swagger 2.0, a Postman Collection v2.1 or a HAR file from DevTools
+- mock GraphQL queries and mutations one by one, by their variables
+- import mocks from OpenAPI 3, Swagger 2.0, a GraphQL schema, a Postman Collection v2.1 or a HAR file from DevTools
 - turn a `db.json` into an API that adds, edits, deletes, filters and pages, as json-server does
 - fill responses with realistic Thai or English names, addresses and lists, the same on every run if you want
-- find mocks that no longer match OpenAPI or the real API, and fix them there
+- find mocks that no longer match OpenAPI, the GraphQL schema or the real API, and fix them there
 - let Claude read, create and change the mocks on your computer
 
 The app is in Thai and English. It runs only on your computer, with no account and no telemetry.

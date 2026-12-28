@@ -2,6 +2,7 @@ import {
   isRepeat,
   mostRepeats,
   parseTemplate,
+  type ReadGraphql,
   type Repeat,
   scalarText,
   type TemplateExpression,
@@ -16,6 +17,7 @@ import type { Params } from "./url-pattern.js";
 
 export interface RenderContext {
   request: RequestView;
+  graphql?: ReadGraphql;
   params: Params;
   store: StateStore | undefined;
   resource(name: string): Resource;

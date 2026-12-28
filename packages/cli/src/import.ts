@@ -9,6 +9,7 @@ import {
   saveImported,
 } from "@mockvia/importers";
 import {
+  endpointText,
   type MockFile,
   projectFileSchema,
   type ResourceData,
@@ -31,7 +32,8 @@ import {
 
 const help = `ใช้งาน: mockvia import <ไฟล์หรือ URL> [โฟลเดอร์ project] [ตัวเลือก]
 
-สร้าง mock จาก OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ HAR mock ที่มีอยู่แล้วจะถูกข้าม
+สร้าง mock จาก OpenAPI 3, Swagger 2.0, GraphQL schema, Postman Collection v2.1 หรือ HAR
+mock ที่มีอยู่แล้วจะถูกข้าม
 ถ้าไม่บอกโฟลเดอร์จะใช้โฟลเดอร์ปัจจุบัน
 
 ถ้าเป็นไฟล์ db.json แบบ json-server จะเก็บไฟล์ไว้ใน resources/ และสร้าง API ที่เพิ่ม แก้ ลบ ค้นหาได้ให้
@@ -44,13 +46,13 @@ const help = `ใช้งาน: mockvia import <ไฟล์หรือ URL> 
   --base-path     ใส่ path นำหน้าจากไฟล์ใน URL ของ mock เสมอ
   --no-base-path  ไม่ใส่ path นำหน้าจากไฟล์
 
+ตัวเลือกสำหรับ GraphQL schema (ไฟล์ SDL หรือผล introspection):
+  --graphql-url <path>  URL ที่รับ GraphQL ไม่ใส่คือ /graphql
+
 ตัวเลือกสำหรับ HAR:
   --host <host>   เอาเฉพาะ host นี้ ใส่ซ้ำได้
   --path <path>   เอาเฉพาะ path นี้และที่อยู่ข้างใต้ เช่น /api ใส่ซ้ำได้
   --merge-ids     รวม path ที่ต่างกันแค่ id เช่น /orders/101 กับ /orders/102`;
-
-const urlOf = ({ url }: MockFile) =>
-  typeof url === "string" ? url : url.regex;
 
 const countOf = (mocks: readonly MockFile[]) => {
   const total = (sizeOf: (mock: MockFile) => number) =>
@@ -82,7 +84,7 @@ function linesOf(
       const mark = replaces === null ? "+" : overwrite ? "~" : "=";
       const skipped = mark === "=" ? " มีอยู่แล้ว จึงข้าม" : "";
       return [
-        `  ${mark} ${mock.method} ${urlOf(mock)} (${mock.id})${skipped}`,
+        `  ${mark} ${endpointText(mock)} (${mock.id})${skipped}`,
         ...(skipped === "" ? notes.map((note) => `      ${note}`) : []),
       ];
     }),
@@ -158,7 +160,7 @@ function tellPresets(names: readonly string[], print: Terminal["print"]): void {
 }
 
 export const importMocks: Command = {
-  summary: "สร้าง mock จาก OpenAPI, Swagger, Postman, HAR หรือ db.json",
+  summary: "สร้าง mock จาก OpenAPI, GraphQL, Postman, HAR หรือ db.json",
   help,
   async run(args, terminal) {
     const { folder, print } = terminal;
@@ -174,10 +176,16 @@ export const importMocks: Command = {
         host: { type: "string", multiple: true },
         path: { type: "string", multiple: true },
         "merge-ids": { type: "boolean" },
+        "graphql-url": { type: "string" },
       },
     });
     const [source = "", place = "."] = positionals;
-    const { host, path: paths, "merge-ids": mergesIds } = values;
+    const {
+      host,
+      path: paths,
+      "merge-ids": mergesIds,
+      "graphql-url": url,
+    } = values;
     const location = locationOf(folder, source);
     const db = await readDbText(location);
     if (db !== undefined) {
@@ -203,9 +211,13 @@ export const importMocks: Command = {
       usesBasePath: values["no-base-path"] ? false : values["base-path"],
       targetPath: targetPath.replace(/\/+$/, ""),
       har: { hosts: host, paths, mergesIds },
+      graphql: { url },
     });
     if (preview.har === null && (host || paths || mergesIds)) {
       throw refuse("--host, --path และ --merge-ids ใช้ได้เฉพาะกับไฟล์ HAR");
+    }
+    if (preview.graphql === null && url !== undefined) {
+      throw refuse("--graphql-url ใช้ได้เฉพาะกับ GraphQL schema");
     }
     print(preview.title);
     for (const line of linesOf(preview, values.overwrite)) print(line);
