@@ -1,0 +1,70 @@
+@import "tailwindcss" source(".");
+@import "@mockvia/fonts/kanit.css";
+
+@theme {
+  --font-sans:
+    "Kanit", "Leelawadee UI", Thonburi, "Noto Sans Thai", system-ui, sans-serif;
+  --font-mono:
+    "SF Mono", Menlo, Consolas, "Kanit", "Leelawadee UI", Thonburi, monospace;
+  --color-field: light-dark(#c2410c, #a83b09);
+  --color-wire: #ffd9b8;
+  --color-canvas: light-dark(#ffffff, #16161e);
+  --color-surface: light-dark(#ffffff, #1f1f27);
+  --color-peach: light-dark(#ffe9d6, #2c1c10);
+  --color-ink: light-dark(#17171f, #e9e9f5);
+  --color-muted: light-dark(#55555f, #b0b0bb);
+  --color-line: light-dark(#dbdbe2, #373740);
+  --color-control: light-dark(#8b8b95, #74757f);
+  --color-accent: light-dark(#9c3a06, #ffbd85);
+  --color-passed: light-dark(#1f6a38, #6fcf94);
+  --color-passed-soft: light-dark(#e0f3e7, #18352a);
+  --color-failed: light-dark(#b3142f, #ff8f9c);
+  --color-failed-soft: light-dark(#ffe3e7, #451c25);
+  --color-warning: light-dark(#6b5210, #e6c76a);
+  --color-warning-soft: light-dark(#fbf0cf, #332c17);
+  --animate-draw: draw 0.35s ease-out;
+
+  @keyframes draw {
+    from {
+      stroke-width: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "head": {
+    "title": "Mockvia: a mock API app for QA",
+    "description": "Set up mock APIs without code. Enter a URL, add conditions, and wire each one to the response you want. Free and open source for Windows and macOS."
+  },
+  "nav": {
+    "label": "Main menu",
+    "skip": "Skip to content",
+    "download": "Download",
+    "docs": "Docs"
+  },
+  "hero": {
+    "heading": ["Wire each condition", "to an API response"],
+    "lead": "Mockvia is a mock API app for QA. Enter a URL, add conditions, and choose what the API answers, without writing code or waiting for the backend.",
+    "download": "Download Mockvia",
+    "start": "Read the quick start",
+    "note": "Free and open source, for Windows and macOS"
+  },
+  "demo": {
+    "label": "An example mock of a login page",
+    "hint": "Change the password to 12345, or press a response to force it.",
+    "app": "The app you test",
+    "username": "Username",
+    "password": "Password",
+    "matchers": "Conditions",
+    "responses": "Responses",
+    "default": "When nothing else matches",
+    "force": "Press to force",
+    "forced": "Forced, press to undo",
+    "messages": {
+      "ok": "Hello {{body.username}}",
+      "unauthorized": "Wrong username or password",
+      "server-down": "Something went wrong, try again later"
+    }
+  },
+  "jobs": {
+    "heading": "Set up in a few clicks what a real backend makes hard",
+    "open": "Open the full picture",
+    "presets": {
+      "title": "Take the system down when you want to test it",
+      "text": "One preset makes several APIs answer 500 at once. Check the error pages, turn it off, and every API answers by its conditions again.",
+      "image": "The presets page, with a system-down preset on that makes post-orders and get-cart answer 500"
+    },
+    "log": {
+      "title": "See why you got that answer",
+      "text": "The log keeps every request your app sends, with the condition that matched and the response it got. If a request has no mock yet, make one from there.",
+      "image": "The request log with four requests, showing which condition answered each one"
+    },
+    "record": {
+      "title": "Record the real API as mocks",
+      "text": "Let Mockvia pass requests on to the real API and use your app as usual. The answers become mocks for you to review and save, with secrets such as tokens hidden first.",
+      "image": "The record page, with recorded mocks ready to save and a token replaced by asterisks"
+    }
+  },
+  "more": {
+    "heading": "Works for the whole team",
+    "items": [
+      {
+        "title": "Import what you have",
+        "text": "Make mocks from OpenAPI 3, Swagger 2.0 or a Postman Collection v2.1.",
+        "link": "How to import",
+        "page": "import"
+      },
+      {
+        "title": "Find outdated mocks",
+        "text": "Compare them with OpenAPI or the real API, and fix the ones that differ right there.",
+        "link": "How to check mocks",
+        "page": "import"
+      },
+      {
+        "title": "Run it in CI",
+        "text": "The mockvia command serves the same mocks without the app, and you can control it over HTTP.",
+        "link": "All commands",
+        "page": "reference-cli"
+      },
+      {
+        "title": "Stays on your computer",
+        "text": "No account and no usage tracking. A project is a folder of YAML files you can keep in git.",
+        "link": "Project files",
+        "page": "reference-files"
+      }
+    ]
+  },
+  "download": {
+    "heading": "Download Mockvia {version}",
+    "lead": "One file has everything it needs. You do not install Node.js.",
+    "size": "{megabytes} MB",
+    "files": {
+      "msi": { "name": "Windows", "detail": "Windows 10 or 11, x64" },
+      "arm": {
+        "name": "Mac with Apple silicon",
+        "detail": "M chips, macOS 14 or later"
+      },
+      "intel": { "name": "Mac with Intel", "detail": "macOS 14 or later" }
+    },
+    "warnHeading": "Your computer warns you the first time",
+    "warnText": "The installers are not signed yet, so your computer says it does not know the developer.",
+    "warnWindows": "Windows: choose More info, then Run anyway",
+    "warnMac": "macOS: close the warning, then choose Open Anyway in System Settings > Privacy & Security",
+    "steps": "Install step by step",
+    "example": "Example project (zip)",
+    "all": "All files and checksums"
+  },
+  "docs": {
+    "heading": "Start by mocking a login",
+    "lead": "Follow each step, from a new project to your app getting its answers from the mock.",
+    "start": "Quick start: mock a login",
+    "links": [
+      { "label": "Choose a response with conditions", "page": "matchers" },
+      { "label": "Write responses", "page": "responses" },
+      {
+        "label": "Force responses and use presets",
+        "page": "overrides-and-presets"
+      },
+      { "label": "Use it with Probevia", "page": "probevia" },
+      { "label": "Control API", "page": "reference-control-api" },
+      { "label": "All docs", "page": "README" }
+    ]
+  },
+  "footer": {
+    "about": "Mockvia is an open source mock API app under the MIT license.",
+    "source": "Source code on GitHub",
+    "issues": "Report a problem",
+    "probevia": "Probevia, its sibling for testing websites"
+  }
+}
