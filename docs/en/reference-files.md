@@ -42,6 +42,7 @@ presets:
 | `presets`        | preset name, then mock id and response id                                                                           |             |
 | `state`          | settings of each store: `key` (default `id`) and `limit` (default `1000`)                                           |             |
 | `resources`      | settings of each resource: `prefix`, `newId` (`number` or `uuid`) and `persist` (default `false`)                   |             |
+| `fake`           | settings of [made-up data](responses.md#make-up-realistic-data): `locale` (`th` or `en`, default `th`) and `seed`   |             |
 | `proxy`          | the real API: `target`, `headers` and `record`                                                                      |             |
 
 ## routes/&lt;id&gt;.yaml
@@ -97,6 +98,7 @@ matchers:
 | `delayMs`  | wait before answering                                                                       |
 | `fault`    | `timeout`, `reset` or `empty`                                                               |
 | `state`    | one of `add`, `update` (`key` and `value`), `remove` or `clear: true`                       |
+| `fake`     | `locale` of [made-up data](responses.md#make-up-realistic-data): `th` or `en`               |
 
 ### A matcher
 

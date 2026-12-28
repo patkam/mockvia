@@ -1,0 +1,22 @@
+{
+  "th": {
+    "name": "กนกพร จันทรโชติ",
+    "email": "monte.white@example.com",
+    "phone": "081-234-5678",
+    "address": "99/12 ถนนร่วมใจ ... กรุงเทพมหานคร 10110",
+    "company": "บริษัท ฟ้าใสการค้า จำกัด",
+    "number": "42",
+    "date": "2025-06-30",
+    "uuid": "852f7b06-61df-47ae-..."
+  },
+  "en": {
+    "name": "Cordie Robel",
+    "email": "monte.white@example.com",
+    "phone": "(433) 555-0116",
+    "address": "58200 Cedar Street, ... 68222",
+    "company": "Carroll Inc",
+    "number": "42",
+    "date": "2025-06-30",
+    "uuid": "852f7b06-61df-47ae-..."
+  }
+}

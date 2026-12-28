@@ -4,10 +4,12 @@ import {
   defaultMatchBodyBytes,
   type MockFile,
   type MockResponse,
+  mostRepeats,
   type ProjectFile,
 } from "@mockvia/schema";
 import type { LoadedProject } from "@mockvia/schema/project-folder";
 import { EngineError } from "./engine-error.js";
+import { fakeFor } from "./fake.js";
 import {
   type Checked,
   type CompiledMatcher,
@@ -228,6 +230,8 @@ export class MockEngine {
       now,
       resource: (name: string) => session.resourceOf(name),
       uuid: () => randomUUID(),
+      fake: fakeFor(request, this.project.fake),
+      repeats: { left: mostRepeats },
       warn: () => {},
     };
     for (const chosen of this.#mocks) {
@@ -286,8 +290,11 @@ export class MockEngine {
       if (match.response === undefined) return this.#withoutMatcher(match);
       const { store } = context;
       const respond = chosen.responses.get(match.response);
+      const { fake } = chosen.mock.responses[match.response] as MockResponse;
       return (respond as Render<RenderedResponse>)({
         ...context,
+        fake: fakeFor(request, { ...this.project.fake, ...fake }),
+        repeats: { left: mostRepeats },
         store: isPreview ? store?.copy() : store,
         resource: (name) => {
           const resource = context.resource(name);

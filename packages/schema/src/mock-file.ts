@@ -5,7 +5,9 @@ import {
   nonEmptyString,
   regexSchema,
 } from "./common.js";
+import { fakeLocales } from "./fake.js";
 import { fieldPathProblem } from "./field-path.js";
+import { repeatProblems } from "./repeat.js";
 import { templateProblem, templateTexts } from "./template.js";
 import { urlPathProblem } from "./url-path.js";
 
@@ -48,6 +50,9 @@ function checkTemplates(value: unknown, context: z.RefinementCtx): void {
   for (const { path, text } of templateTexts(value)) {
     const message = templateProblem(text);
     if (message) context.addIssue({ code: "custom", path, message });
+  }
+  for (const { path, message } of repeatProblems(value)) {
+    context.addIssue({ code: "custom", path, message });
   }
 }
 
@@ -101,6 +106,13 @@ const stateActionSchema = z
 
 const noteSchema = z.record(nonEmptyString, nonEmptyString);
 
+const responseFakeSchema = z.strictObject({
+  locale: z
+    .enum(fakeLocales)
+    .optional()
+    .describe("ภาษาของ {{fake.*}} ใน response นี้ ไม่ใส่คือตาม project"),
+});
+
 const responseShape = z.strictObject({
   label: labelSchema.optional().describe("ชื่อที่แสดงในแอป"),
   status: z
@@ -127,6 +139,9 @@ const responseShape = z.strictObject({
   resource: idSchema
     .optional()
     .describe("ชื่อ resource ที่ให้คำตอบ แทน status, body และ state"),
+  fake: responseFakeSchema
+    .optional()
+    .describe("ค่าของข้อมูลปลอม {{fake.*}} ใน response นี้"),
   delayMs: z
     .int()
     .min(0)
@@ -141,7 +156,20 @@ const responseShape = z.strictObject({
 
 const givenByResource = ["status", "body", "state"] as const;
 
+function repeatsInText({ body, headers = {} }: MockResponse): boolean {
+  const isJson = Object.entries(headers).some(
+    ([name, value]) =>
+      name.toLowerCase() === "content-type" && /[/+]json\b/i.test(`${value}`),
+  );
+  return isJson && typeof body === "string" && /"\$repeat"\s*:/.test(body);
+}
+
 export const responseSchema = responseShape.superRefine((response, context) => {
+  if (repeatsInText(response)) {
+    const message =
+      "ใช้ $repeat ใน body ที่เก็บเป็นข้อความไม่ได้ ถ้ามีเลขที่ยาวเกินไปให้ใส่เครื่องหมายคำพูดครอบ";
+    context.addIssue({ code: "custom", path: ["body"], message });
+  }
   if (response.resource === undefined) return;
   for (const key of givenByResource) {
     if (response[key] === undefined) continue;
@@ -359,7 +387,7 @@ export const mockFileSchema = z.strictObject({
 });
 
 export type MockFile = z.infer<typeof mockFileSchema>;
-export type MockResponse = z.infer<typeof responseSchema>;
+export type MockResponse = z.infer<typeof responseShape>;
 export type Matcher = z.infer<typeof matcherSchema>;
 export type ConditionValue = z.infer<typeof conditionValueSchema>;
 export type MatcherGroup = z.infer<typeof groupSchema>;
@@ -372,6 +400,7 @@ export type Fault = (typeof faults)[number];
 export const mockFileKeys = [
   mockFileSchema,
   responseShape,
+  responseFakeSchema,
   labelSchema,
   matcherSchema,
   offConditionsSchema,

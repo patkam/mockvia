@@ -4,7 +4,7 @@ import {
   type Shape,
   type ShapeVariant,
 } from "@mockvia/importers";
-import { parseTemplate } from "@mockvia/schema";
+import { isRepeat, parseTemplate } from "@mockvia/schema";
 
 export interface Change {
   kind: "added" | "removed" | "type";
@@ -77,6 +77,7 @@ function compareObject(
 }
 
 function mockKind(value: unknown): string {
+  if (isRepeat(value)) return "array";
   return isFilledLater(value) ? "template" : kindOf(value);
 }
 
@@ -117,6 +118,11 @@ function accepts({ kinds, isNullable }: ShapeVariant, kind: Kind): boolean {
 
 export function compare(value: unknown, shape: Shape, path = ""): Comparison {
   if (isFilledLater(value)) return same(value);
+  if (isRepeat(value)) {
+    const { changes, filled } = compare([value.item], shape, path);
+    const [item] = filled as unknown[];
+    return { changes, filled: { ...value, item } };
+  }
   const kind = kindOf(value);
   const variants = shape.variants();
   const fitting = variants.filter((variant) => accepts(variant, kind));

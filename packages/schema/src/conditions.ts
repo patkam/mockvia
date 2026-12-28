@@ -6,6 +6,8 @@ import type {
   MatcherGroup,
   MockFile,
 } from "./mock-file.js";
+import { hasRepeat } from "./repeat.js";
+import { templateTexts } from "./template.js";
 
 export type NamedPart = "query" | "headers" | "body";
 export type GroupMatch = "all" | "any";
@@ -127,10 +129,20 @@ function needsGroupsVersion({ query, headers, body, off, groups }: Matcher) {
   );
 }
 
+function usesFake(value: unknown): boolean {
+  return (
+    hasRepeat(value) ||
+    templateTexts(value).some(({ text }) => /\{\{[^}]*\bfake\b/.test(text))
+  );
+}
+
 export function withVersion(mock: MockFile): MockFile {
   const isNew =
     mock.matchers?.some(needsGroupsVersion) ||
-    Object.values(mock.responses).some(({ resource }) => resource);
+    Object.values(mock.responses).some(
+      ({ resource, fake }) => resource || fake,
+    ) ||
+    usesFake({ responses: mock.responses, matchers: mock.matchers });
   if (!isNew) return mock;
   const { schemaVersion: _schemaVersion, ...rest } = mock;
   return { schemaVersion: groupsVersion, ...rest };

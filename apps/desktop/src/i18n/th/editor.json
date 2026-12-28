@@ -72,7 +72,7 @@
     "none": "ไม่มี"
   },
   "noBody": "ตอบโดยไม่มี body",
-  "templateHelp": "พิมพ์ {{open}} เพื่อใส่ค่าจาก request เช่น body, params หรือเวลาตอนนี้",
+  "templateHelp": "พิมพ์ {{open}} เพื่อใส่ค่าจาก request เช่น body, params, เวลาตอนนี้ หรือข้อมูลปลอมเช่น fake.name",
   "responseBody": "Body ของ response",
   "fault": "ทำให้พัง",
   "faults": {
@@ -175,5 +175,8 @@
       "missing": "ต้องไม่มี"
     },
     "sentence": "อ่านว่า"
-  }
+  },
+  "fakeLocale": "ภาษาของข้อมูลปลอม",
+  "fakeLocaleHelp": "ใช้กับ fake.* เช่นชื่อและที่อยู่ใน response นี้",
+  "fakeLocaleOfProject": "ตามโปรเจกต์"
 }

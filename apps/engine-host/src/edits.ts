@@ -134,11 +134,17 @@ export async function editProject(
   { folder, project }: LoadedProject,
   changes: ParamsOf<"project.update">["changes"],
 ): Promise<void> {
-  const { openapi, ...others } = changes;
-  const { openapi: current, ...rest } = { ...project, ...others };
+  const { openapi, fake, ...others } = changes;
+  const {
+    openapi: current,
+    fake: fakeNow,
+    ...rest
+  } = { ...project, ...others };
+  const fakeSettings = fake === undefined ? fakeNow : fake;
   const source = openapi === undefined ? current : openapi;
   await saveProject(folder, {
     ...rest,
+    ...(fakeSettings && { fake: fakeSettings }),
     ...(source && { openapi: sourceInProject(folder, source) }),
   });
 }

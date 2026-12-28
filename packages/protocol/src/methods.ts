@@ -7,6 +7,7 @@ import type {
 } from "@mockvia/engine";
 import type { ImportPreview, SavedImport } from "@mockvia/importers";
 import {
+  fakeSettingsSchema,
   headerNameSchema,
   headerText,
   idSchema,
@@ -64,7 +65,10 @@ export const methodParams = {
         matchHeader: true,
       })
       .partial()
-      .extend({ openapi: openApiSourceSchema.nullable().optional() }),
+      .extend({
+        openapi: openApiSourceSchema.nullable().optional(),
+        fake: fakeSettingsSchema.nullable().optional(),
+      }),
   }),
   "remote.open": z.strictObject({
     path: nonEmptyString.refine((url) => readServerUrl(url) === url),

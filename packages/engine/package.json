@@ -20,6 +20,7 @@
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
+    "@faker-js/faker": "10.6.0",
     "@fastify/cors": "^11.4.3",
     "@mockvia/proxy": "workspace:*",
     "@mockvia/schema": "workspace:*",

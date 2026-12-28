@@ -25,6 +25,7 @@ Create or open a project, press Start, and point the app under test at `http://1
 - send requests that have no mock on to the real API, and record its answers as mocks
 - import mocks from OpenAPI 3, Swagger 2.0 or a Postman Collection v2.1
 - turn a `db.json` into an API that adds, edits, deletes, filters and pages, as json-server does
+- fill responses with realistic Thai or English names, addresses and lists, the same on every run if you want
 - find mocks that no longer match OpenAPI or the real API, and fix them there
 
 The app is in Thai and English. It runs only on your computer, with no account and no telemetry.

@@ -96,6 +96,14 @@ export const english: Readonly<Record<string, string>> = {
     "There is no fallback after |, such as {{query.page | 1}}",
   "ขาด }} ปิดท้าย ถ้าต้องการตัวอักษร {{ จริงให้เขียน {0}":
     "The closing }} is missing. To write {{ as text, use {0}",
+  "fake.number ต้องตามด้วยจำนวนเต็มน้อยสุดและมากสุด เช่น fake.number 1 100":
+    "fake.number takes the smallest and largest whole number, such as fake.number 1 100",
+  "$repeat ต้องคู่กับ item อย่างเดียว เช่น { $repeat: 20, item: { ... } }":
+    "$repeat goes with item and nothing else, such as { $repeat: 20, item: { ... } }",
+  "$repeat ต้องเป็นจำนวนเต็ม 0 ถึง {0} หรือ template เดียว เช่น {{query.limit | 20}}":
+    "$repeat must be a whole number from 0 to {0}, or one template such as {{query.limit | 20}}",
+  "ใช้ $repeat ใน body ที่เก็บเป็นข้อความไม่ได้ ถ้ามีเลขที่ยาวเกินไปให้ใส่เครื่องหมายคำพูดครอบ":
+    "$repeat cannot be used in a body kept as text. If a number is too long, put it in quotes",
   "template ผิด: {0}": "The template is wrong: {0}",
   "path ต้องขึ้นต้นด้วย / เช่น /orders/:id":
     "The path must start with /, such as /orders/:id",
@@ -155,6 +163,10 @@ export const english: Readonly<Record<string, string>> = {
   "store ว่าง แต่ต้องมีรายการ": "The store is empty, but must have items",
   "ไม่มีรายการ {0} ใน store": "The store has no item {0}",
   "มีรายการ {0} ใน store แล้ว": "The store already has the item {0}",
+  '$repeat ต้องเป็นจำนวนเต็มตั้งแต่ 0 แต่ได้ "{0}"':
+    '$repeat must be a whole number of 0 or more, but got "{0}"',
+  "$repeat สร้างได้ไม่เกิน {0} รายการต่อ response":
+    "$repeat makes at most {0} items for each response",
   "template {0} ไม่มีค่า": "The template {0} has no value",
   "header {0} มีตัวอักษรที่ส่งใน header ไม่ได้ จึงเข้ารหัสแบบ URL ให้":
     "The header {0} has characters that cannot be sent, so they were URL encoded",
