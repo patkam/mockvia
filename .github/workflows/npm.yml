@@ -26,11 +26,11 @@ jobs:
         with:
           node-version: 26
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter "mockvia..." build
-      - run: pnpm --filter mockvia pack --pack-destination "$RUNNER_TEMP/package"
+      - run: pnpm --filter "@mockvia/cli..." build
+      - run: pnpm --filter @mockvia/cli pack --pack-destination "$RUNNER_TEMP/package"
       - name: install the package and run it
         run: |
-          npm install --prefix "$RUNNER_TEMP/try" "$RUNNER_TEMP"/package/mockvia-*.tgz
+          npm install --prefix "$RUNNER_TEMP/try" "$RUNNER_TEMP"/package/mockvia-cli-*.tgz
           "$RUNNER_TEMP/try/node_modules/.bin/mockvia" --help
       - name: send it to npm to wait for approval
-        run: npx --yes npm@12 stage publish "$RUNNER_TEMP"/package/mockvia-*.tgz
+        run: npx --yes npm@12 stage publish "$RUNNER_TEMP"/package/mockvia-cli-*.tgz

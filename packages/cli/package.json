@@ -1,5 +1,5 @@
 {
-  "name": "mockvia",
+  "name": "@mockvia/cli",
   "version": "0.1.0",
   "description": "Mock API server for QA and CI: serve, check and control Mockvia projects from the command line",
   "type": "module",
@@ -30,6 +30,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsup src/main.ts --format esm --clean",
     "typecheck": "tsc --noEmit",
