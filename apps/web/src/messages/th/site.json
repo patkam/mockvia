@@ -1,0 +1,123 @@
+{
+  "head": {
+    "title": "Mockvia: แอป mock API สำหรับ QA",
+    "description": "ตั้ง mock API ได้เองโดยไม่เขียนโค้ด ใส่ URL เพิ่มเงื่อนไข แล้วลากเส้นไปหา response ที่อยากได้ แอปฟรีแบบ open source สำหรับ Windows และ macOS"
+  },
+  "nav": {
+    "label": "เมนูหลัก",
+    "skip": "ข้ามไปเนื้อหา",
+    "download": "ดาวน์โหลด",
+    "docs": "เอกสาร"
+  },
+  "hero": {
+    "heading": ["ลากเส้นจากเงื่อนไข", "ไปหาคำตอบของ API"],
+    "lead": "Mockvia คือแอป mock API สำหรับ QA ใส่ URL เพิ่มเงื่อนไข แล้วเลือกว่า API จะตอบอะไร ไม่ต้องเขียนโค้ดและไม่ต้องรอ backend",
+    "download": "ดาวน์โหลด Mockvia",
+    "start": "อ่านวิธีเริ่มใช้",
+    "note": "ฟรีและเป็น open source สำหรับ Windows และ macOS"
+  },
+  "demo": {
+    "label": "ตัวอย่าง mock ของหน้า login",
+    "hint": "ลองเปลี่ยนรหัสผ่านเป็น 12345 หรือกดที่ response เพื่อบังคับให้ตอบตัวนั้น",
+    "app": "แอปที่คุณทดสอบ",
+    "username": "ชื่อผู้ใช้",
+    "password": "รหัสผ่าน",
+    "matchers": "เงื่อนไข",
+    "responses": "Response",
+    "default": "เมื่อไม่ตรงกับข้อไหนเลย",
+    "force": "กดเพื่อบังคับ",
+    "forced": "บังคับอยู่ กดเพื่อเลิก",
+    "messages": {
+      "ok": "สวัสดี {{body.username}}",
+      "unauthorized": "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
+      "server-down": "ระบบขัดข้อง ลองใหม่ภายหลัง"
+    }
+  },
+  "jobs": {
+    "heading": "เคสที่ backend จริงทำให้ยาก ตั้งได้ในไม่กี่คลิก",
+    "open": "เปิดภาพขนาดเต็ม",
+    "presets": {
+      "title": "ทำให้ระบบล่มตอนที่อยากทดสอบ",
+      "text": "บังคับให้หลาย API ตอบ 500 พร้อมกันด้วย preset เดียว ดูหน้า error เสร็จแล้วกดเลิก ทุกอย่างกลับมาตอบตามเงื่อนไขเดิม",
+      "image": "หน้า Preset ที่ใช้ preset ระบบล่มอยู่ ให้ post-orders และ get-cart ตอบ 500"
+    },
+    "log": {
+      "title": "รู้ว่าทำไมได้คำตอบนี้",
+      "text": "ทุก request ที่แอปส่งมาอยู่ใน log พร้อมบอกว่าเงื่อนไขไหนตรงและได้ response ไหน ตัวที่ยังไม่มี mock ก็สร้างต่อจากตรงนั้นได้",
+      "image": "Request log ที่มีสี่ request และบอกว่าแต่ละตัวได้คำตอบจากเงื่อนไขไหน"
+    },
+    "record": {
+      "title": "อัดคำตอบจาก API จริงมาเป็น mock",
+      "text": "ให้ Mockvia ส่ง request ต่อไป API จริง แล้วใช้แอปตามปกติ คำตอบที่ได้กลายเป็น mock ให้เลือกบันทึก และซ่อนค่าลับอย่าง token ให้ก่อน",
+      "image": "หน้าอัดจาก API จริง มี mock ที่อัดไว้ให้เลือกบันทึก และแทน token ด้วยดอกจัน"
+    }
+  },
+  "more": {
+    "heading": "ใช้ต่อได้ทั้งทีม",
+    "items": [
+      {
+        "title": "นำเข้าจากของที่มี",
+        "text": "สร้าง mock จาก OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1",
+        "link": "วิธีนำเข้า",
+        "page": "import"
+      },
+      {
+        "title": "หา mock ที่เก่าแล้ว",
+        "text": "เทียบกับ OpenAPI หรือ API จริง แล้วแก้ตัวที่ไม่ตรงได้จากตรงนั้น",
+        "link": "วิธีตรวจ mock",
+        "page": "import"
+      },
+      {
+        "title": "ใช้ใน CI",
+        "text": "คำสั่ง mockvia เปิด mock ชุดเดียวกันโดยไม่ต้องใช้แอป และสั่งผ่าน HTTP ได้",
+        "link": "คำสั่งทั้งหมด",
+        "page": "reference-cli"
+      },
+      {
+        "title": "อยู่ในเครื่องคุณ",
+        "text": "ไม่มีบัญชีผู้ใช้และไม่เก็บสถิติการใช้งาน โปรเจกต์เป็นไฟล์ YAML ที่เก็บใน git ได้",
+        "link": "ไฟล์ของโปรเจกต์",
+        "page": "reference-files"
+      }
+    ]
+  },
+  "download": {
+    "heading": "ดาวน์โหลด Mockvia {version}",
+    "lead": "ไฟล์เดียวมีทุกอย่างที่ต้องใช้ ไม่ต้องลง Node.js",
+    "size": "{megabytes} MB",
+    "files": {
+      "msi": { "name": "Windows", "detail": "Windows 10 หรือ 11 แบบ x64" },
+      "arm": {
+        "name": "Mac ชิป Apple",
+        "detail": "ชิปตระกูล M, macOS 14 ขึ้นไป"
+      },
+      "intel": { "name": "Mac ชิป Intel", "detail": "macOS 14 ขึ้นไป" }
+    },
+    "warnHeading": "ครั้งแรกระบบจะเตือนก่อนเปิด",
+    "warnText": "ตัวติดตั้งยังไม่ได้เซ็นรับรอง เครื่องจึงเตือนว่าไม่รู้จักผู้พัฒนา",
+    "warnWindows": "Windows: กด More info แล้วกด Run anyway",
+    "warnMac": "macOS: ปิดข้อความเตือน แล้วกด Open Anyway ใน System Settings > Privacy & Security",
+    "steps": "วิธีติดตั้งทีละขั้น",
+    "example": "โปรเจกต์ตัวอย่าง (zip)",
+    "all": "ไฟล์ทั้งหมดและ checksum"
+  },
+  "docs": {
+    "heading": "เริ่มจาก mock หน้า login",
+    "lead": "ทำตามทีละขั้น ตั้งแต่สร้างโปรเจกต์จนแอปของคุณได้คำตอบจาก mock",
+    "start": "เริ่มใช้: mock หน้า login",
+    "links": [
+      { "label": "เลือก response ด้วยเงื่อนไข", "page": "matchers" },
+      { "label": "เขียน response", "page": "responses" },
+      { "label": "บังคับ response และ preset", "page": "overrides-and-presets" },
+      { "label": "ใช้คู่กับ Probevia", "page": "probevia" },
+      { "label": "Control API", "page": "reference-control-api" },
+      { "label": "เอกสารทั้งหมด", "page": "README" }
+    ]
+  },
+  "footer": {
+    "about": "Mockvia เป็นแอป mock API แบบ open source ใช้สัญญาอนุญาต MIT",
+    "source": "Source code บน GitHub",
+    "issues": "แจ้งปัญหา",
+    "probevia": "Probevia แอปเทสต์เว็บตระกูลเดียวกัน"
+  }
+}
