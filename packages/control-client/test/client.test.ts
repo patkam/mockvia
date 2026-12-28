@@ -68,6 +68,24 @@ test("sends each call to its endpoint", async () => {
   ]);
 });
 
+test("a client of one session names it in every call", async () => {
+  const { asked, client } = await answering(200, "{}");
+  const own = client.withSession("test 1&2");
+  await own.reset();
+  await own.log({ after: 3 });
+  await client.reset();
+  await client.sessions();
+  await client.endSession("a/b");
+  expect(own.url).toBe(client.url);
+  expect(asked).toEqual([
+    "POST /__mockvia/reset?session=test+1%262",
+    "GET /__mockvia/log?after=3&session=test+1%262",
+    "POST /__mockvia/reset",
+    "GET /__mockvia/sessions",
+    "DELETE /__mockvia/sessions/a%2Fb",
+  ]);
+});
+
 test("answers nothing for calls that return nothing", async () => {
   const { asked, client } = await answering(204, "");
   expect(await client.clearLog()).toBeUndefined();

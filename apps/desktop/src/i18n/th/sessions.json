@@ -1,0 +1,22 @@
+{
+  "empty": "ยังไม่มี session",
+  "emptyHelp": "เทสต์ที่ใส่ header X-Mockvia-Session มี override และ state ของตัวเอง จึงรันพร้อมกันได้โดยไม่ทับกัน session จะขึ้นที่นี่เมื่อมี request แรก",
+  "help": "override และ state ของแต่ละ session แยกจากกันและจากค่ากลาง session ที่ไม่ถูกใช้ 30 นาทีจะถูกลบเอง",
+  "count_other": "{{count}} session",
+  "name": "Session",
+  "lastUsed": "ใช้ล่าสุด",
+  "overrides": "Response ที่บังคับ",
+  "state": "State",
+  "overrideCount_other": "{{count}} mock",
+  "noOverrides": "ทุก mock ตอบตาม matcher",
+  "preset": "ใช้ preset {{name}}",
+  "presetModified": "ใช้ preset {{name}} ที่แก้เพิ่มแล้ว",
+  "details": "รายละเอียดของ session",
+  "chooseOne": "เลือก session เพื่อดูรายละเอียด",
+  "openLog": "ดู request",
+  "end": "ลบ session",
+  "items_other": "{{name}}: {{count}} รายการ",
+  "dataOf": "ข้อมูลของ {{name}}",
+  "noStores": "โปรเจกต์นี้ไม่มี store",
+  "showMore": "ดูเพิ่ม (เหลือ {{count}})"
+}

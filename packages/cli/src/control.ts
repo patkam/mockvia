@@ -9,13 +9,17 @@ import {
   type Terminal,
 } from "./command.js";
 
-export const urlOption = { url: { type: "string" } } as const;
+export const controlOptions = {
+  url: { type: "string" },
+  session: { type: "string" },
+} as const;
 
-export const urlHelp = `  --url <URL>   control API ที่จะสั่ง ไม่ใส่คือ controlPort ใน mockvia.yaml ของโฟลเดอร์นี้ หรือ port ${defaultControlPort}`;
+export const controlHelp = `  --session <ชื่อ>   สั่งเฉพาะ session นี้ ไม่ใส่คือค่ากลาง
+  --url <URL>      control API ที่จะสั่ง ไม่ใส่คือ controlPort ใน mockvia.yaml ของโฟลเดอร์นี้ หรือ port ${defaultControlPort}`;
 
 export async function clientOf(
   { folder }: Terminal,
-  url: string | undefined,
+  { url, session }: { url?: string | undefined; session?: string | undefined },
 ): Promise<ControlClient> {
   if (url !== undefined) {
     if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
@@ -23,11 +27,11 @@ export async function clientOf(
         `--url ต้องเป็น URL เช่น http://127.0.0.1:${defaultControlPort}`,
       );
     }
-    return new ControlClient(url);
+    return new ControlClient(url, session);
   }
   const project = await readProjectFile(folder);
   const port = project?.controlPort ?? defaultControlPort;
-  return new ControlClient(`http://127.0.0.1:${port}`);
+  return new ControlClient(`http://127.0.0.1:${port}`, session);
 }
 
 interface ControlCommand {
@@ -50,7 +54,7 @@ function controlCommand({
 ${summary} ของ mock server ที่กำลังทำงาน
 
 ตัวเลือก:
-${urlHelp}`;
+${controlHelp}`;
   return {
     summary,
     help,
@@ -58,10 +62,15 @@ ${urlHelp}`;
       const { positionals, values } = readArgs(args, help, {
         ...(least !== undefined && { least }),
         most,
-        options: urlOption,
+        options: controlOptions,
       });
-      const client = await clientOf(terminal, values.url);
-      terminal.print(await act(client, positionals));
+      const client = await clientOf(terminal, values);
+      const done = await act(client, positionals);
+      terminal.print(
+        client.session === undefined
+          ? done
+          : `session ${client.session}: ${done}`,
+      );
       return exitCodes.fine;
     },
   };
@@ -74,7 +83,7 @@ export const override = controlCommand({
   most: 2,
   act: async (client, [mock = "", response = ""]) => {
     await client.setOverride(mock, response);
-    return `${mock} ตอบ ${response} ทุก request จนกว่าจะสั่ง mockvia reset`;
+    return `${mock} ตอบ ${response} ทุก request จนกว่าจะ reset`;
   },
 });
 

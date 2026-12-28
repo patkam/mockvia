@@ -69,6 +69,37 @@ it("shows in the app what was changed through the control API", async () => {
   expect((await ready(path)).overrides).toEqual({ login: "failed" });
 });
 
+it("shows each session and forgets them when the server starts", async () => {
+  const controlPort = await freePort();
+  const { client, path, events, ready } = await openShop(controlPort);
+  await client.call("server.start", { path });
+  const { server } = await ready(path);
+  const api = new ControlClient(`http://127.0.0.1:${controlPort}`);
+  events.length = 0;
+  await api.withSession("a").setOverride("login", "ok");
+  await fetch(`${server?.url}/cart`, {
+    method: "POST",
+    body: '{"id":"b"}',
+    headers: { "X-Mockvia-Session": "a" },
+  });
+  const state = (session?: string) =>
+    client.call("state.read", { path, name: "cart", session });
+  expect(await client.call("sessions.read", { path })).toMatchObject([
+    { name: "a", overrides: { login: "ok" }, state: { cart: 2 } },
+  ]);
+  expect(await state("a")).toHaveLength(2);
+  expect(await state()).toHaveLength(1);
+  const types = events.map(({ type }) => type).filter((type) => type !== "log");
+  expect(types).toEqual(["sessionsChanged", "sessionsChanged"]);
+
+  await client.call("sessions.end", { path, name: "a" });
+  expect(await client.call("sessions.read", { path })).toEqual([]);
+  await api.withSession("b").reset();
+  await client.call("server.stop", { path });
+  await client.call("server.start", { path });
+  expect(await client.call("sessions.read", { path })).toEqual([]);
+});
+
 it("keeps the mock server running when the control port is taken", async () => {
   const { port, close } = await portTaker();
   try {

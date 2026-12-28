@@ -9,6 +9,7 @@
   "record": "Record",
   "log": "Request log",
   "state": "State",
+  "sessions": "Sessions",
   "settings": "Settings",
   "engine": {
     "connecting": "Starting the engine",

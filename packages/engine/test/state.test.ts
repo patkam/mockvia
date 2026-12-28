@@ -124,7 +124,7 @@ test("a matcher can look at the store", () => {
       {},
     ],
   });
-  engine.writeState("cart", []);
+  engine.shared.writeState("cart", []);
   expect(engine.match(strict).response).toBe("missing");
 });
 
@@ -140,9 +140,9 @@ test.each([
     {},
     [{}],
   );
-  engine.writeState("cart", right);
+  engine.shared.writeState("cart", right);
   expect(engine.match(get("/m?id=1")).matcher).toBe("one");
-  engine.writeState("cart", wrong);
+  engine.shared.writeState("cart", wrong);
   expect(engine.match(get("/m?id=1")).tried[0]?.mismatches).toEqual([
     { part: "state", message },
   ]);
@@ -162,7 +162,7 @@ test.each<[unknown, number, string, string]>([
     message: expect.stringContaining(message),
   });
   expect(result.warnings).toHaveLength(1);
-  expect(engine.readState("cart")).toEqual([{ id: 1 }]);
+  expect(engine.shared.readState("cart")).toEqual([{ id: 1 }]);
 });
 
 test("an update must be an object", () => {
@@ -173,22 +173,22 @@ test("an update must be an object", () => {
 test("reset goes back to the seed, one store or all", () => {
   const seed = [{ id: 1 }];
   const engine = engineOf(mocks, {}, [{ seed }, { name: "orders" }]);
-  engine.writeState("orders", [{ id: 5 }]);
-  engine.writeState("cart", [{ id: 9 }]);
-  engine.resetState("cart");
-  expect(engine.readState("cart")).toEqual(seed);
-  expect(engine.readState("orders")).toEqual([{ id: 5 }]);
-  engine.resetState();
-  expect(engine.readState("orders")).toEqual([]);
-  expect(engine.stateNames).toEqual(["cart", "orders"]);
+  engine.shared.writeState("orders", [{ id: 5 }]);
+  engine.shared.writeState("cart", [{ id: 9 }]);
+  engine.shared.resetState("cart");
+  expect(engine.shared.readState("cart")).toEqual(seed);
+  expect(engine.shared.readState("orders")).toEqual([{ id: 5 }]);
+  engine.shared.resetState();
+  expect(engine.shared.readState("orders")).toEqual([]);
+  expect(engine.shared.stateNames).toEqual(["cart", "orders"]);
 });
 
 test("a wrong list or store name is refused", () => {
   const engine = engineOf(mocks, {}, [{}]);
-  expect(() => engine.writeState("cart", [{ name: "x" }])).toThrow(
+  expect(() => engine.shared.writeState("cart", [{ name: "x" }])).toThrow(
     'store "cart": รายการที่ 1 ต้องเป็น object',
   );
-  expect(() => engine.readState("cat")).toThrow(
+  expect(() => engine.shared.readState("cat")).toThrow(
     'ไม่มี store "cat" ที่มีคือ cart หมายถึง "cart" ใช่ไหม',
   );
 });

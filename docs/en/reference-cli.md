@@ -20,12 +20,12 @@ Runs the mock server and the control API without the app. The folder defaults to
 
 ## Commands for a running server
 
-These control the server in the app or in `mockvia serve`. They use `controlPort` from the `mockvia.yaml` in the current folder, or 4100. `--url <URL>` names another control API.
+These control the server in the app or in `mockvia serve`. They use `controlPort` from the `mockvia.yaml` in the current folder, or 4100. `--url <URL>` names another control API. `--session <name>` limits the command to one [session](overrides-and-presets.md#run-tests-at-the-same-time-with-sessions).
 
 ### match
 
 ```sh
-mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--url <URL>]
+mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--session <name>] [--url <URL>]
 ```
 
 Tells which response a request would get and why the other matchers miss, without sending it. `--header` can be repeated.
@@ -33,7 +33,7 @@ Tells which response a request would get and why the other matchers miss, withou
 ### override
 
 ```sh
-mockvia override <mock> <response> [--url <URL>]
+mockvia override <mock> <response> [--session <name>] [--url <URL>]
 ```
 
 Forces a response for every request to the mock.
@@ -41,7 +41,7 @@ Forces a response for every request to the mock.
 ### preset apply
 
 ```sh
-mockvia preset apply <name> [--url <URL>]
+mockvia preset apply <name> [--session <name>] [--url <URL>]
 ```
 
 Applies a preset. Mocks outside it go back to their matchers.
@@ -49,7 +49,7 @@ Applies a preset. Mocks outside it go back to their matchers.
 ### reset
 
 ```sh
-mockvia reset [--url <URL>]
+mockvia reset [--session <name>] [--url <URL>]
 ```
 
 Removes every override.
@@ -57,7 +57,7 @@ Removes every override.
 ### state reset
 
 ```sh
-mockvia state reset [store] [--url <URL>]
+mockvia state reset [store] [--session <name>] [--url <URL>]
 ```
 
 Puts one store, or all of them, back to the seed.

@@ -345,3 +345,22 @@ test("recorded mocks answer like the real API did", async () => {
   expect(await ask()).toEqual(real);
   expect(engine.log.entries.at(-1)?.outcome).toBe("default");
 });
+
+test("a forwarded request keeps its session alive but does not carry it", async () => {
+  const seen: IncomingMessage["headers"][] = [];
+  const target = await startApi((request, response) => {
+    seen.push(request.headers);
+    response.end();
+  });
+  const { engine, url } = await serve({ target });
+  await fetch(`${url}/real`, {
+    headers: { "X-Mockvia-Session": "a", Cookie: "mockvia_session=a; sid=1" },
+  });
+  expect(seen[0]?.["x-mockvia-session"]).toBeUndefined();
+  expect(seen[0]?.cookie).toBe("sid=1");
+  expect(engine.sessions.list().map(({ name }) => name)).toEqual(["a"]);
+  expect(await lastEntry(engine)).toMatchObject({
+    outcome: "proxy",
+    session: "a",
+  });
+});

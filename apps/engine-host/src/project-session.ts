@@ -97,8 +97,8 @@ export class ProjectSession {
       project: loaded.project,
       mocks: loaded.mocks,
       stores: loaded.stores,
-      overrides: engine.overrides,
-      preset: engine.activePreset ?? null,
+      overrides: engine.shared.overrides,
+      preset: engine.shared.activePreset ?? null,
       server: this.#server
         ? { url: this.#server.url, port: this.#server.port }
         : null,
@@ -121,6 +121,10 @@ export class ProjectSession {
     this.#send({ type: "coverageChanged", path: this.path });
   }
 
+  sessionsChanged(): void {
+    this.#send({ type: "sessionsChanged", path: this.path });
+  }
+
   async change<Result>(
     edit: (loaded: LoadedProject) => Promise<Result>,
   ): Promise<Result> {
@@ -141,9 +145,11 @@ export class ProjectSession {
     const control = await this.#openControl(engine, server);
     if (this.#server === server) this.#control = control;
     else await closeControl(control);
-    engine.resetState();
+    engine.shared.resetState();
+    engine.sessions.endAll();
     this.changed();
     this.stateChanged();
+    this.sessionsChanged();
   }
 
   async stop(): Promise<void> {
@@ -165,8 +171,8 @@ export class ProjectSession {
       ...loaded,
       mocks: withMock(loaded.mocks, draft, previousId),
     });
-    for (const name of engine.stateNames) {
-      trial.writeState(name, engine.readState(name));
+    for (const name of engine.shared.stateNames) {
+      trial.shared.writeState(name, engine.shared.readState(name));
     }
     return trial.preview(request);
   }
@@ -206,6 +212,7 @@ export class ProjectSession {
   #tell(change: ControlChange): void {
     if (change === "state") this.stateChanged();
     else if (change === "coverage") this.coverageChanged();
+    else if (change === "sessions") this.sessionsChanged();
     else this.changed();
   }
 
@@ -230,14 +237,16 @@ export class ProjectSession {
       this.#content.engine.load(loaded);
       this.#content.loaded = loaded;
       this.stateChanged();
+      this.sessionsChanged();
       return;
     }
     const engine = new MockEngine(loaded);
     engine.log.subscribe((event) => {
       this.#send({ type: "log", path: this.path, event });
-      if (event.type === "added" && event.entry.stateChange) {
-        this.stateChanged();
-      }
+      if (event.type !== "added") return;
+      const { session, stateChange } = event.entry;
+      if (session !== undefined) this.sessionsChanged();
+      else if (stateChange) this.stateChanged();
     });
     let wasRecording = false;
     engine.recorder.subscribe(() => {

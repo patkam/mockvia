@@ -29,6 +29,8 @@ test("the document opens as OpenAPI with every reference in place", async () => 
       "POST /state/reset",
       "GET /state/{name}",
       "PUT /state/{name}",
+      "GET /sessions",
+      "DELETE /sessions/{name}",
       "GET /drift",
       "POST /drift",
       "GET /openapi.json",

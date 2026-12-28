@@ -28,6 +28,8 @@ path ทั้งหมดอยู่ใต้ `/__mockvia`
 | `GET /state/{name}`                 | รายการใน store                                                                         |
 | `PUT /state/{name}`                 | แทนรายการทั้งหมด: `{ "items": [] }`                                                      |
 | `POST /state/reset`                 | คืนค่าตั้งต้น ใส่ `{ "name": "cart" }` ถ้าต้องการแค่ store เดียว                                 |
+| `GET /sessions`                     | session ที่ยังอยู่ ตัวที่ใช้ล่าสุดมาก่อน พร้อม override และจำนวนรายการใน state                      |
+| `DELETE /sessions/{name}`           | ลบ session                                                                             |
 | `GET /drift`                        | ผลตรวจ mock เก่าครั้งล่าสุด                                                                 |
 | `POST /drift`                       | ตรวจตอนนี้: `{ "against": "openapi" }` หรือ `"live"` และใส่ `"route"` ถ้าต้องการแค่ mock เดียว |
 | `GET /openapi.json`                 | เอกสาร OpenAPI                                                                         |
@@ -50,6 +52,20 @@ curl -X POST http://127.0.0.1:4100/__mockvia/match \
   -H 'Content-Type: application/json' \
   -d '{ "method": "POST", "url": "/users/search?name=xxx" }'
 ```
+
+## Session
+
+ใส่ `?session=<name>` เพื่อสั่งเฉพาะ [session](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) เดียว ใช้ได้กับ override, preset, `/reset`, `/routes`, `/match`, state, log และ coverage:
+
+```sh
+curl -X PUT 'http://127.0.0.1:4100/__mockvia/preset?session=test-1' \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "ระบบล่ม" }'
+```
+
+ถ้าไม่ใส่ session override, preset และ state คือค่ากลาง ส่วน log และ coverage คือของทุก request ดังนั้น `DELETE /log` ที่ไม่ใส่ session จะล้าง request ของทุก session ด้วย
+
+ชื่อใช้ได้เฉพาะตัวอักษร ASCII และไม่มีเว้นวรรค คำสั่งที่เปลี่ยนค่าจะเริ่ม session ให้ ส่วนการอ่านไม่เริ่ม Mockvia รุ่นที่ยังไม่มี session ตอบ `GET /sessions` ด้วย `ENDPOINT_NOT_FOUND`
 
 ## รอ request ใหม่
 
@@ -91,4 +107,8 @@ const mockvia = new ControlClient("http://127.0.0.1:4100");
 await mockvia.applyPreset("ระบบล่ม");
 const { entries } = await mockvia.log({ route: "post-orders" });
 await mockvia.reset();
+
+const own = mockvia.withSession("test-1");
+await own.setOverride("post-orders", "error-500");
+await mockvia.endSession("test-1");
 ```

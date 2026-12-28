@@ -155,6 +155,104 @@ test("state is read, replaced and reset", async () => {
   expect(heard).toEqual(["state", "state", "state", "state"]);
 });
 
+test("each session is controlled apart from the others and the shared part", async () => {
+  const { client, server, heard } = await openControl();
+  const [a, b] = [client.withSession("a"), client.withSession("b")];
+  const status = async (session?: string) => {
+    const reply = await fetch(`${server.url}/login`, {
+      method: "POST",
+      body: JSON.stringify(user("1234")),
+      headers: session === undefined ? {} : { "X-Mockvia-Session": session },
+    });
+    return reply.status;
+  };
+  const all = () => Promise.all([status("a"), status("b"), status()]);
+  await a.setOverride("login", "failed");
+  await b.applyPreset("ระบบล่ม");
+  expect(await all()).toEqual([401, 500, 200]);
+  await client.reset();
+  await b.clearOverride("login");
+  expect(await all()).toEqual([401, 200, 200]);
+  expect((await a.reset()).overrides).toEqual({});
+  await a.setOverride("login", "down");
+  const overrideIn = async (asked: typeof client) =>
+    (await asked.routes()).routes.find(({ id }) => id === "login")?.override;
+  expect(await overrideIn(a)).toBe("down");
+  expect(await overrideIn(client)).toBeNull();
+  const sample = { method: "POST", url: "/login" };
+  expect((await a.match(sample)).response).toBe("down");
+  expect((await client.match(sample)).response).toBe("failed");
+  const headers = { "X-Mockvia-Session": "a" };
+  expect((await client.match({ ...sample, headers })).response).toBe("down");
+
+  await a.writeState("cart", []);
+  expect((await a.readState("cart")).items).toEqual([]);
+  expect((await b.readState("cart")).items).toEqual([{ id: "a" }]);
+  expect((await client.readState("cart")).items).toEqual([{ id: "a" }]);
+  await a.resetState();
+  expect((await a.readState("cart")).items).toEqual([{ id: "a" }]);
+
+  expect((await a.log()).entries.map(({ session }) => session)).toEqual([
+    "a",
+    "a",
+  ]);
+  expect((await client.log()).entries).toHaveLength(6);
+  const used = async (asked: typeof client) =>
+    (await asked.coverage()).mocks
+      .find(({ mock }) => mock === "login")
+      ?.wires.map(({ count }) => count);
+  expect(await used(b)).toEqual([1, 0]);
+  expect(await used(client)).toEqual([3, 0]);
+  await b.startCoverage();
+  expect(await used(b)).toEqual([0, 0]);
+  await a.clearLog();
+  expect((await client.log()).entries).toHaveLength(4);
+  expect(new Set(heard)).toEqual(new Set(["sessions", "overrides"]));
+  expect(heard.filter((change) => change === "overrides")).toHaveLength(1);
+});
+
+test("sessions are listed and ended", async () => {
+  const { client, ask } = await openControl();
+  await client.withSession("a").applyPreset("ระบบล่ม");
+  const { sessions } = answers.sessions.parse(
+    await (await ask("sessions")).json(),
+  );
+  expect(sessions).toMatchObject([
+    {
+      name: "a",
+      overrides: { login: "down", cart: "down" },
+      activePreset: { name: "ระบบล่ม", modified: false },
+      state: { cart: 1 },
+    },
+  ]);
+  await client.endSession("a");
+  await client.endSession("a");
+  expect(await client.sessions()).toEqual({ sessions: [] });
+});
+
+test("the OpenAPI document names the calls that take a session", async () => {
+  const { ask } = await openControl();
+  const { paths } = await (await ask("openapi.json")).json();
+  const without = Object.entries<Record<string, { parameters?: unknown }>>(
+    paths,
+  ).flatMap(([path, methods]) =>
+    Object.entries(methods)
+      .filter(
+        ([, { parameters }]) =>
+          !JSON.stringify(parameters ?? []).includes('"session"'),
+      )
+      .map(([method]) => `${method} ${path}`),
+  );
+  expect(without).toEqual([
+    "get /health",
+    "get /sessions",
+    "delete /sessions/{name}",
+    "get /drift",
+    "post /drift",
+    "get /openapi.json",
+  ]);
+});
+
 test("drift is checked, and the last result is read later", async () => {
   const { client, folder, heard } = await openControl({
     "mockvia.yaml": "name: a\nopenapi: api.json\n",
@@ -198,6 +296,9 @@ test.each([
   ["INVALID_REQUEST", 400, "PUT", "preset", undefined],
   ["INVALID_REQUEST", 400, "GET", "log?after=x", undefined],
   ["INVALID_REQUEST", 400, "GET", "log?afer=1", undefined],
+  ["INVALID_REQUEST", 400, "POST", "reset?session=", undefined],
+  ["INVALID_REQUEST", 400, "GET", "log?session=%E0%B8%81", undefined],
+  ["INVALID_REQUEST", 400, "GET", "routes?session=a&session=b", undefined],
   ["PROJECT_PROBLEM", 422, "POST", "drift", undefined],
   ["PROJECT_PROBLEM", 422, "POST", "drift", { against: "live" }],
 ])("%s (%i) for %s %s %j", async (code, status, method, path, body) => {
@@ -222,7 +323,7 @@ test("a body that is not JSON is refused", async () => {
 
 test("a failure of our own answers 500", async () => {
   const { ask, server } = await openControl();
-  server.engine.resetOverrides = () => {
+  server.engine.shared.resetOverrides = () => {
     throw new Error("boom");
   };
   const reply = await ask("reset", { method: "POST" });
@@ -234,7 +335,7 @@ test("a failure of our own answers 500", async () => {
 
 test("pages in a browser and other host names are refused", async () => {
   const { ask, control, server } = await openControl();
-  server.engine.setOverride("login", "down");
+  server.engine.shared.setOverride("login", "down");
   const page = await ask("reset", {
     method: "POST",
     headers: { Origin: "http://127.0.0.1:5173" },
@@ -246,7 +347,7 @@ test("pages in a browser and other host names are refused", async () => {
   const [reply] = await once(rebound, "response");
   reply.resume();
   expect(reply.statusCode).toBe(403);
-  expect(server.engine.overrides).toEqual({ login: "down" });
+  expect(server.engine.shared.overrides).toEqual({ login: "down" });
 });
 
 test("other machines cannot connect", async () => {

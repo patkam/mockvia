@@ -12,6 +12,7 @@ import type {
   OverridesAnswer,
   RoutesAnswer,
   SampleRequest,
+  SessionsAnswer,
   StateAnswer,
   StateItem,
 } from "./contract.js";
@@ -53,9 +54,23 @@ function errorIn(answer: unknown): ErrorAnswer["error"] | undefined {
 
 export class ControlClient {
   readonly url: string;
+  readonly session: string | undefined;
 
-  constructor(url: string = defaultControlUrl) {
+  constructor(url: string = defaultControlUrl, session?: string) {
     this.url = url.replace(/\/+$/, "");
+    this.session = session;
+  }
+
+  withSession(session: string): ControlClient {
+    return new ControlClient(this.url, session);
+  }
+
+  sessions(): Promise<SessionsAnswer> {
+    return this.#ask("GET", "sessions");
+  }
+
+  endSession(name: string): Promise<void> {
+    return this.#ask("DELETE", `sessions/${encodeURIComponent(name)}`);
   }
 
   health(): Promise<Health> {
@@ -85,10 +100,10 @@ export class ControlClient {
   }
 
   log({ after, route }: LogFilter = {}): Promise<LogAnswer> {
-    const query = new URLSearchParams();
-    if (after !== undefined) query.set("after", String(after));
-    if (route !== undefined) query.set("route", route);
-    return this.#ask("GET", query.size > 0 ? `log?${query}` : "log");
+    return this.#ask("GET", "log", undefined, {
+      ...(after !== undefined && { after: String(after) }),
+      ...(route !== undefined && { route }),
+    });
   }
 
   clearLog(): Promise<void> {
@@ -131,8 +146,12 @@ export class ControlClient {
     method: string,
     path: string,
     body?: object,
+    filter: Record<string, string> = {},
   ): Promise<Answer> {
-    const { status, text } = await this.#send(method, path, body);
+    const query = new URLSearchParams(filter);
+    if (this.session !== undefined) query.set("session", this.session);
+    const target = query.size > 0 ? `${path}?${query}` : path;
+    const { status, text } = await this.#send(method, target, body);
     if (status === 204) return undefined as Answer;
     let answer: unknown;
     try {

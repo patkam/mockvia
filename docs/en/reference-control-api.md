@@ -28,6 +28,8 @@ Paths are below `/__mockvia`.
 | `GET /state/{name}`                 | items in a store                                                               |
 | `PUT /state/{name}`                 | replace the items: `{ "items": [] }`                                           |
 | `POST /state/reset`                 | back to the seed; `{ "name": "cart" }` for one store                           |
+| `GET /sessions`                     | sessions in use, latest first, with their overrides and state counts           |
+| `DELETE /sessions/{name}`           | end a session                                                                  |
 | `GET /drift`                        | result of the last check for outdated mocks                                    |
 | `POST /drift`                       | check now: `{ "against": "openapi" }` or `"live"`, and `"route"` for one mock  |
 | `GET /openapi.json`                 | the OpenAPI document                                                           |
@@ -50,6 +52,20 @@ curl -X POST http://127.0.0.1:4100/__mockvia/match \
   -H 'Content-Type: application/json' \
   -d '{ "method": "POST", "url": "/users/search?name=xxx" }'
 ```
+
+## Sessions
+
+Add `?session=<name>` to control one [session](overrides-and-presets.md#run-tests-at-the-same-time-with-sessions). It works for overrides, presets, `/reset`, `/routes`, `/match`, state, the log and coverage:
+
+```sh
+curl -X PUT 'http://127.0.0.1:4100/__mockvia/preset?session=test-1' \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "ระบบล่ม" }'
+```
+
+Without a session, overrides, presets and state are the shared ones, and the log and coverage cover every request. `DELETE /log` without a session clears the requests of every session too.
+
+A name has no spaces and only ASCII characters. Changing something starts the session, and reading does not. A Mockvia without sessions answers `GET /sessions` with `ENDPOINT_NOT_FOUND`.
 
 ## Wait for new requests
 
@@ -91,4 +107,8 @@ const mockvia = new ControlClient("http://127.0.0.1:4100");
 await mockvia.applyPreset("everything down");
 const { entries } = await mockvia.log({ route: "post-orders" });
 await mockvia.reset();
+
+const own = mockvia.withSession("test-1");
+await own.setOverride("post-orders", "error-500");
+await mockvia.endSession("test-1");
 ```

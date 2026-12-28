@@ -211,7 +211,7 @@ test("a delayed response keeps the response chosen at the start", async () => {
   const started = performance.now();
   const pending = fetch(`${url}/slow`).then((response) => response.text());
   while (engine.log.entries.length === 0) await sleep(5);
-  engine.setOverride("slow", "other");
+  engine.shared.setOverride("slow", "other");
   expect(await (await fetch(`${url}/slow`)).text()).toBe("other");
   expect(await pending).toBe("slow");
   const took = performance.now() - started;
@@ -331,7 +331,7 @@ responses:
   expect(counts.toSorted((a, b) => a - b)).toEqual(
     Array.from({ length: 100 }, (_, index) => index + 1),
   );
-  expect(engine.readState("cart")).toHaveLength(100);
+  expect(engine.shared.readState("cart")).toHaveLength(100);
 });
 
 test("50 matchers add less than 10 ms to a request", async () => {

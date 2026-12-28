@@ -18,6 +18,8 @@
 | Real API        | there was no mock, so the request was [forwarded](record.md)      |
 | CORS preflight  | the browser asked first, and Mockvia answered                     |
 
+When requests come from [sessions](overrides-and-presets.md#run-tests-at-the-same-time-with-sessions), you can filter by session. All sessions share the 1,000 entries.
+
 Select a request to see its headers and body, and why each matcher missed.
 
 ## Make a mock from a request

@@ -18,6 +18,8 @@
 | ส่งต่อ API จริง    | ไม่มี mock จึง [ส่งต่อ](record.md)              |
 | CORS preflight  | browser ถามมาก่อน และ Mockvia ตอบให้         |
 
+ถ้ามี request จาก [session](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) จะกรองตาม session ได้ ทุก session ใช้ 1,000 รายการนี้ร่วมกัน
+
 เลือก request เพื่อดู header, body และเหตุผลที่ matcher แต่ละตัวไม่ตรง
 
 ## สร้าง mock จาก request

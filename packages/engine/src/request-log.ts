@@ -22,6 +22,7 @@ export interface LogEntry {
   time: string;
   method: string;
   url: string;
+  session?: string;
   path: string;
   query: LoggedHeader[];
   headers: LoggedHeader[];
@@ -41,11 +42,13 @@ export interface LogEntry {
 }
 
 export type LogEvent =
-  { type: "added" | "updated"; entry: LogEntry } | { type: "cleared" };
+  | { type: "added" | "updated"; entry: LogEntry }
+  | { type: "cleared"; session?: string };
 
 export interface ReceivedRequest {
   method: string;
   url: string;
+  session?: string | undefined;
   headers: readonly [string, string][];
   body: Uint8Array;
   bodySize: number;
@@ -105,6 +108,7 @@ export class RequestLog {
       time: new Date().toISOString(),
       method: request.method,
       url: request.url,
+      session: request.session,
       path,
       query: [...new URLSearchParams(search)].map(([name, value]) => ({
         name,
@@ -163,9 +167,12 @@ export class RequestLog {
     this.#emit({ type: "updated", entry });
   }
 
-  clear(): void {
-    this.#entries = [];
-    this.#emit({ type: "cleared" });
+  clear(session?: string): void {
+    this.#entries =
+      session === undefined
+        ? []
+        : this.#entries.filter((entry) => entry.session !== session);
+    this.#emit({ type: "cleared", session });
   }
 
   subscribe(listener: (event: LogEvent) => void): () => void {

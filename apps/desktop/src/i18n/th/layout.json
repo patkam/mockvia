@@ -9,6 +9,7 @@
   "record": "อัดจาก API จริง",
   "log": "Request log",
   "state": "State",
+  "sessions": "Session",
   "settings": "ตั้งค่า",
   "engine": {
     "connecting": "กำลังเปิด engine",

@@ -20,6 +20,7 @@ import {
 } from "./http-headers.js";
 import { type LocalServer, listenLocally } from "./listen.js";
 import { RequestBody } from "./request-body.js";
+import { sessionIn } from "./session-name.js";
 
 const preflightOutcome = "cors-preflight";
 const corsMethods = [
@@ -129,6 +130,7 @@ async function answer(
     {
       method,
       url,
+      session: sessionIn(request.headers),
       headers: headerPairs(raw),
       body: body.bytes,
       bodySize: body.size,

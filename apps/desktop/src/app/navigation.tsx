@@ -8,8 +8,9 @@ export type Screen =
   | { name: "drift"; mock?: string }
   | { name: "presets" }
   | { name: "record" }
-  | { name: "log" }
+  | { name: "log"; session?: string }
   | { name: "state" }
+  | { name: "sessions" }
   | { name: "settings" };
 
 interface Navigation {

@@ -1,7 +1,8 @@
 import type { LocalServer, MockEngine } from "@mockvia/engine";
 import type { Diagnostic } from "@mockvia/schema";
 
-export type ControlChange = "overrides" | "state" | "coverage" | "drift";
+export type ControlChange =
+  "overrides" | "state" | "coverage" | "drift" | "sessions";
 
 export interface ControlledProject {
   readonly engine: MockEngine;
