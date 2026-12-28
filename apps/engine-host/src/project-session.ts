@@ -244,7 +244,10 @@ export class ProjectSession {
   }
 
   #inTurn<Result>(run: () => Promise<Result>): Promise<Result> {
-    const running = this.#lastChange.then(run);
+    const running = this.#lastChange.then(() => {
+      const keeper = this.#content?.keeper;
+      return keeper ? keeper.inTurn(run) : run();
+    });
     this.#lastChange = running.catch(() => undefined);
     return running;
   }

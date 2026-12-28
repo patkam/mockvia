@@ -59,7 +59,11 @@ export async function startProject(
   );
   const server = await startServer(engine, undefined, listening);
   const watcher = isWatched
-    ? await watchProject(source, engine, { withSettings, onReload })
+    ? await watchProject(source, engine, {
+        withSettings,
+        onReload,
+        inTurn: keeper.inTurn,
+      })
     : undefined;
   return {
     ...server,
@@ -67,8 +71,9 @@ export async function startProject(
     warnings: loaded.warnings,
     async reload() {
       try {
-        const loaded = withSettings(await source.load());
-        const warnings = takeProject(source.folder, engine, loaded);
+        const warnings = await keeper.inTurn(async () =>
+          takeProject(source.folder, engine, withSettings(await source.load())),
+        );
         onReload({ type: "reloaded", warnings });
         return warnings;
       } catch (error) {
