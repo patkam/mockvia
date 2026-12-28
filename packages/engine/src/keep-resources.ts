@@ -3,6 +3,7 @@ import { saveResource } from "@mockvia/schema/project-folder";
 import type { MockEngine } from "./engine.js";
 
 export interface ResourceKeeper {
+  inTurn<Result>(run: () => Promise<Result>): Promise<Result>;
   close(): Promise<void>;
 }
 
@@ -14,7 +15,13 @@ export function keepResources(
 ): ResourceKeeper {
   const changed = new Set<string>();
   let timer: NodeJS.Timeout | undefined;
-  let writing: Promise<void> = Promise.resolve();
+  let last: Promise<unknown> = Promise.resolve();
+
+  const inTurn = <Result>(run: () => Promise<Result>): Promise<Result> => {
+    const running = last.then(run);
+    last = running.catch(() => undefined);
+    return running;
+  };
 
   const save = async (name: string): Promise<void> => {
     const file = engine.loaded.resources.find((one) => one.name === name)?.file;
@@ -35,10 +42,9 @@ export function keepResources(
     timer = undefined;
     const names = [...changed];
     changed.clear();
-    writing = writing.then(async () => {
+    return inTurn(async () => {
       for (const name of names) await save(name);
     });
-    return writing;
   };
   const stop = engine.onResourceChange((name) => {
     changed.add(name);
@@ -46,6 +52,7 @@ export function keepResources(
   });
 
   return {
+    inTurn,
     close() {
       stop();
       return flush();

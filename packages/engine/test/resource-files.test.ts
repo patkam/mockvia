@@ -101,6 +101,23 @@ test("writes changes back when asked, and keeps going from them", async () => {
   expect(await posts()).toHaveLength(3);
 });
 
+test("keeps a change when files are read again while it is written", async () => {
+  await write(
+    "mockvia.yaml",
+    "name: x\nresources: { db: { persist: true } }\n",
+  );
+  const { reload } = await start();
+  for (const count of [2, 3, 4, 5]) {
+    await add(`Post ${count}`);
+    let isSaved = false;
+    while (!isSaved) {
+      await Promise.all([reload(), reload(), reload()]);
+      isSaved = (await saved()).posts.length === count;
+      expect(await posts()).toHaveLength(count);
+    }
+  }
+});
+
 test("does not write back what a session changed", async () => {
   await write(
     "mockvia.yaml",
