@@ -6,6 +6,7 @@ type Json = Record<string, unknown>;
 
 const components = {
   Health: answers.health,
+  Reload: answers.reload,
   Routes: answers.routes,
   Overrides: answers.overridesNow,
   Log: answers.log,
@@ -34,6 +35,14 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
       id: "health",
       summary: "สถานะ ชื่อ project และ port",
       answer: "Health",
+    },
+  },
+  "/reload": {
+    post: {
+      id: "reload",
+      summary: "อ่าน project ใหม่ และดึงจาก git ก่อนถ้าเปิดจาก git",
+      answer: "Reload",
+      failures: [422, 502],
     },
   },
   "/routes": {
@@ -191,9 +200,11 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
 
 const failureTexts: Readonly<Record<number, string>> = {
   400: "ข้อมูลที่ส่งมาไม่ถูกต้อง",
-  403: "เรียกจากหน้าเว็บหรือจากเครื่องอื่น",
+  401: "ไม่มี token หรือ token ผิด",
+  403: "เรียกจากหน้าเว็บ จากเครื่องอื่นโดย server ไม่ได้ตั้ง token หรือ server เป็นแบบอ่านอย่างเดียว",
   404: "ไม่มี mock, response, preset หรือ store นี้",
   422: "project ยังตั้งค่าไม่พร้อม เช่น ไม่มีไฟล์ OpenAPI",
+  502: "ดึง project จาก git ไม่ได้",
 };
 
 function schemaOf(schema: z.ZodType, io: "input" | "output"): Json {
@@ -244,7 +255,7 @@ function parametersOf({ params = [], query }: Endpoint): Json[] {
 
 function operationOf(endpoint: Endpoint): Json {
   const { id, summary, body, isBodyOptional, query, failures = [] } = endpoint;
-  const codes = [...(body || query ? [400] : []), 403, ...failures];
+  const codes = [...(body || query ? [400] : []), 401, 403, ...failures];
   const parameters = parametersOf(endpoint);
   return {
     operationId: id,
@@ -279,9 +290,11 @@ export function openApiOf(version: string): Json {
     info: {
       title: "Mockvia control API",
       version,
-      description: "ดูและสั่ง mock server ที่กำลังทำงาน เรียกได้จากเครื่องนี้เท่านั้น",
+      description:
+        "ดูและสั่ง mock server ที่กำลังทำงาน เรียกจากเครื่องอื่นได้เมื่อ server ตั้ง token ไว้",
     },
     servers: [{ url: "/__mockvia" }],
+    security: [{}, { token: [] }],
     paths: Object.fromEntries(
       Object.entries(endpoints).map(([path, methods]) => [
         path,
@@ -294,6 +307,7 @@ export function openApiOf(version: string): Json {
       ]),
     ),
     components: {
+      securitySchemes: { token: { type: "http", scheme: "bearer" } },
       schemas: Object.fromEntries([
         ...Object.entries(components).map(([name, schema]) =>
           componentOf(name, schema, "output"),

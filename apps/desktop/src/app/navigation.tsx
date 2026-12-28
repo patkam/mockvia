@@ -13,6 +13,14 @@ export type Screen =
   | { name: "sessions" }
   | { name: "settings" };
 
+export const localScreens: readonly Screen["name"][] = [
+  "mock",
+  "import",
+  "drift",
+  "record",
+  "state",
+];
+
 interface Navigation {
   screen: Screen;
   go(screen: Screen): void;

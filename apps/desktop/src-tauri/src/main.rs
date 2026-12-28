@@ -2,6 +2,7 @@
 
 mod engine;
 mod files;
+mod tokens;
 
 use engine::Engine;
 use tauri::{Manager, RunEvent};
@@ -21,7 +22,10 @@ fn main() {
         .manage(Engine::default())
         .invoke_handler(tauri::generate_handler![
             engine::engine_connection,
-            files::show_project
+            files::show_project,
+            tokens::read_token,
+            tokens::save_token,
+            tokens::delete_token
         ])
         .build(tauri::generate_context!())
         .expect("the app could not start")

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { sessionIn, startServer } from "../src/index.js";
-import { withoutSession } from "../src/session-name.js";
+import { withoutOwnHeaders } from "../src/session-name.js";
 import { mostSessions, sessionLifeMs } from "../src/sessions.js";
 import { engineOf, get, project } from "./project.js";
 
@@ -171,7 +171,7 @@ test("the log says which session sent a request, and one can be cleared", async 
 
 test("the real API does not see the session", () => {
   expect(
-    withoutSession([
+    withoutOwnHeaders([
       ["X-Mockvia-Session", "a"],
       ["Cookie", "mockvia_session=a; sid=1;  b=2"],
       ["cookie", "mockvia_session=a"],

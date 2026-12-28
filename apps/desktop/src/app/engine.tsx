@@ -3,6 +3,7 @@ import {
   type EngineEvent,
   type EngineSocket,
   HostError,
+  isRemote,
   type Method,
   type MethodResults,
   type ParamsOf,
@@ -44,6 +45,7 @@ interface Engine {
 }
 
 const steadyAfterMs = 5000;
+const remoteRefreshMs = 2000;
 const EngineContext = createContext<Engine | undefined>(undefined);
 
 export function EngineProvider({ children }: { children: ReactNode }) {
@@ -155,5 +157,6 @@ export function useProjectQuery<Name extends ProjectMethod>(
     queryFn: () => call(method, params),
     enabled: status.phase === "ready" && enabled === true,
     ...rest,
+    ...(isRemote(params.path) && { refetchInterval: remoteRefreshMs }),
   });
 }

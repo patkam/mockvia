@@ -33,12 +33,20 @@
   "states": {
     "missing": "Folder not found",
     "noConfig": "No mockvia.yaml",
-    "invalid": "The project cannot be read"
+    "invalid": "The project cannot be read",
+    "notConnected": "Connecting to the server",
+    "unreachable": "The server cannot be reached",
+    "unauthorized": "The token does not work",
+    "notMockvia": "Not a Mockvia control API"
   },
   "stateHelp": {
     "missing": "This folder was moved, renamed or deleted. If it moved, open it from its new place and remove this entry.",
     "noConfig": "This folder has no mockvia.yaml, so it is not a Mockvia project yet. Create a project here, or choose another folder.",
-    "invalid": "Fix the files listed here and the app will read them again."
+    "invalid": "Fix the files listed here and the app will read them again.",
+    "notConnected": "The app is connecting to this server.",
+    "unreachable": "Check the URL, the network or VPN, and that the server is running.",
+    "unauthorized": "This server needs a token, or its token was changed. Ask the person who runs the server for it.",
+    "notMockvia": "Something answers at this address, but it is not Mockvia's control API. The control API is usually on port 4100, not on the port of the mocks."
   },
   "server": "Mock server",
   "running": "Running",

@@ -22,10 +22,12 @@ import { z } from "zod";
 import type {
   OpenedProject,
   Recorded,
+  ReloadedRemote,
   SavedMock,
   SavedRecords,
   TriedUrl,
 } from "./project.js";
+import { readServerUrl } from "./remote.js";
 
 const path = nonEmptyString;
 const editedMock = z.custom<MockFile>(
@@ -62,6 +64,11 @@ export const methodParams = {
       .partial()
       .extend({ openapi: openApiSourceSchema.nullable().optional() }),
   }),
+  "remote.open": z.strictObject({
+    path: nonEmptyString.refine((url) => readServerUrl(url) === url),
+    token: nonEmptyString.nullable(),
+  }),
+  "remote.reload": z.strictObject({ path }),
   "server.start": z.strictObject({ path }),
   "server.stop": z.strictObject({ path }),
   "mock.save": z.strictObject({
@@ -168,6 +175,8 @@ export interface MethodResults extends Record<Method, unknown> {
   "project.read": OpenedProject;
   "project.close": null;
   "project.update": null;
+  "remote.open": OpenedProject;
+  "remote.reload": ReloadedRemote;
   "server.start": null;
   "server.stop": null;
   "mock.save": SavedMock;

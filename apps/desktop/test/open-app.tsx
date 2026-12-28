@@ -110,6 +110,7 @@ export async function openApp(options: OpenOptions = {}) {
     file: undefined as string | undefined,
     saveTo: undefined as string | undefined,
     fileNames: [] as string[],
+    tokens: new Map<string, string>(),
   };
   cleanups.push(() => Promise.all(servers.map((server) => server.close())));
   await startI18n(language);
@@ -137,6 +138,13 @@ export async function openApp(options: OpenOptions = {}) {
         },
         showInFolder: async (path) => {
           calls.shown.push(path);
+        },
+        readToken: async (server) => calls.tokens.get(server) ?? null,
+        saveToken: async (server, token) => {
+          calls.tokens.set(server, token);
+        },
+        deleteToken: async (server) => {
+          calls.tokens.delete(server);
         },
         setTheme: async (theme) => {
           calls.theme = theme;

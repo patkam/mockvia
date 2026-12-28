@@ -4,7 +4,13 @@
 
 Test tools use this API to read and control a running mock server. It starts with the server, in the app or with `mockvia serve`, at `http://127.0.0.1:4100/__mockvia`. Change the port with `controlPort` in `mockvia.yaml`.
 
-It has no password. It answers only programs on the same computer, and refuses requests from web pages, so call it from Node.js or a shell and not from code inside a page.
+By default it has no password and answers only programs on the same computer. A server that is [shared with a team](reference-cli.md#share-one-server-with-a-team) has a token, and every call must send it:
+
+```sh
+curl -H "Authorization: Bearer $MOCKVIA_TOKEN" http://mock.team:4100/__mockvia/health
+```
+
+It always refuses requests from web pages, so call it from Node.js or a shell and not from code inside a page.
 
 The full description of every request and answer is an OpenAPI document at `/__mockvia/openapi.json`.
 
@@ -15,6 +21,7 @@ Paths are below `/__mockvia`.
 | Endpoint                            | What it does                                                                   |
 | ----------------------------------- | ------------------------------------------------------------------------------ |
 | `GET /health`                       | status, version, project name, folder and ports                                |
+| `POST /reload`                      | read the project again, after pulling it when it comes from git                |
 | `GET /routes`                       | every mock with its responses, matchers, default and override, and the presets |
 | `PUT /routes/{routeId}/override`    | force a response: `{ "response": "error-500" }`                                |
 | `DELETE /routes/{routeId}/override` | remove that override                                                           |
@@ -69,7 +76,7 @@ A name has no spaces and only ASCII characters. Changing something starts the se
 
 ## Wait for new requests
 
-`GET /log` returns `lastId`. Keep it, act on the page, then ask for `/log?after=<lastId>` to get only the requests that came after.
+`GET /log` returns `lastId`. Keep it, act on the page, then ask for `/log?after=<lastId>` to get only the requests that came after. `logId` changes when the log is cleared or the server restarts.
 
 ## Coverage
 
@@ -83,18 +90,21 @@ An error has a fixed `code` for programs and a `message` in Thai for people:
 { "error": { "code": "ROUTE_NOT_FOUND", "message": "..." } }
 ```
 
-| Code                 | Status | Meaning                                           |
-| -------------------- | ------ | ------------------------------------------------- |
-| `INVALID_REQUEST`    | 400    | the body or query is wrong                        |
-| `STATE_ITEM_INVALID` | 400    | an item has no key, or two share one              |
-| `NOT_ALLOWED`        | 403    | called from a web page or another computer        |
-| `ROUTE_NOT_FOUND`    | 404    | no such mock                                      |
-| `RESPONSE_NOT_FOUND` | 404    | the mock has no such response                     |
-| `PRESET_NOT_FOUND`   | 404    | no such preset                                    |
-| `STATE_NOT_FOUND`    | 404    | no such store                                     |
-| `ENDPOINT_NOT_FOUND` | 404    | no such endpoint                                  |
-| `PROJECT_PROBLEM`    | 422    | the project is not ready, such as no OpenAPI file |
-| `INTERNAL`           | 500    | a bug in Mockvia                                  |
+| Code                 | Status | Meaning                                                                            |
+| -------------------- | ------ | ---------------------------------------------------------------------------------- |
+| `INVALID_REQUEST`    | 400    | the body or query is wrong                                                         |
+| `STATE_ITEM_INVALID` | 400    | an item has no key, or two share one                                               |
+| `UNAUTHORIZED`       | 401    | the token is missing or wrong                                                      |
+| `NOT_ALLOWED`        | 403    | called from a web page, or from another computer without a token set on the server |
+| `READ_ONLY`          | 403    | the server was started with `--read-only`                                          |
+| `ROUTE_NOT_FOUND`    | 404    | no such mock                                                                       |
+| `RESPONSE_NOT_FOUND` | 404    | the mock has no such response                                                      |
+| `PRESET_NOT_FOUND`   | 404    | no such preset                                                                     |
+| `STATE_NOT_FOUND`    | 404    | no such store                                                                      |
+| `ENDPOINT_NOT_FOUND` | 404    | no such endpoint                                                                   |
+| `PROJECT_PROBLEM`    | 422    | the project is not ready, such as no OpenAPI file                                  |
+| `SOURCE_UNAVAILABLE` | 502    | the project could not be pulled from git                                           |
+| `INTERNAL`           | 500    | a bug in Mockvia                                                                   |
 
 ## From TypeScript
 
@@ -111,4 +121,6 @@ await mockvia.reset();
 const own = mockvia.withSession("test-1");
 await own.setOverride("post-orders", "error-500");
 await mockvia.endSession("test-1");
+
+const team = new ControlClient("https://control.mock.team", "test-1", token);
 ```

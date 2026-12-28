@@ -1,5 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { allowsOrigin } from "./cors.js";
 import type { MockEngine } from "./engine.js";
 import type { HeaderList } from "./response.js";
 
@@ -27,12 +28,11 @@ export function applyHeaders(
   { headers, matched }: { headers: HeaderList; matched: string },
 ): void {
   for (const [name, value] of headers) reply.header(name, value);
-  const { cors = true, matchHeader: showMatch = true } = engine.project;
+  const { matchHeader: showMatch = true } = engine.project;
   if (showMatch) reply.header(matchHeaderName, matched);
   const exposed = "access-control-expose-headers";
   if (
-    cors &&
-    request.headers.origin !== undefined &&
+    allowsOrigin(engine.project, request.headers.origin) &&
     !reply.hasHeader(exposed)
   ) {
     const names = headers.map(([name]) => name);

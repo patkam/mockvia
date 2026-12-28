@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   type ProjectServer,
+  type ProjectServerOptions,
   type ReloadEvent,
   startProject,
   watchFolder,
@@ -32,9 +33,10 @@ const answer = async (path = "/a") =>
 const within = (check: () => unknown) =>
   vi.waitFor(check, { timeout: 1000, interval: 20 });
 
-async function start() {
+async function start(options: ProjectServerOptions = {}) {
   server = await startProject(folder, {
-    port: 0,
+    settings: { port: 0 },
+    ...options,
     onReload: (event) => events.push(event),
   });
   return server;
@@ -115,12 +117,32 @@ test("an override stays after the files change", async () => {
 
 test("a new port needs a restart and says so", async () => {
   await start();
-  await write("mockvia.yaml", "name: x\nport: 4321\n");
+  await write("mockvia.yaml", "name: x\ncontrolPort: 4321\n");
   await within(() => expect(events).toHaveLength(1));
   expect(events[0]).toMatchObject({
     type: "reloaded",
     warnings: [{ message: expect.stringContaining("เริ่ม mock server ใหม่") }],
   });
+});
+
+test("settings win over the file, also after a reload", async () => {
+  const settings = { port: 0, cors: ["http://only.example"] };
+  const { engine, reload } = await start({ settings, isWatched: false });
+  await write("mockvia.yaml", "name: y\nport: 4321\ncors: false\n");
+  await write("routes/a.yaml", route("two"));
+  expect(await answer()).toBe("one");
+  expect(await reload()).toEqual([]);
+  expect(await answer()).toBe("two");
+  expect(engine.project).toMatchObject({ name: "y", ...settings });
+  expect(events).toEqual([{ type: "reloaded", warnings: [] }]);
+});
+
+test("a reload that fails says why and keeps the old mocks", async () => {
+  const { reload } = await start({ isWatched: false });
+  await write("routes/a.yaml", "id: [\n");
+  await expect(reload()).rejects.toThrow("a.yaml");
+  expect(events).toMatchObject([{ type: "failed", errors: [{ line: 2 }] }]);
+  expect(await answer()).toBe("one");
 });
 
 test("state starts from the seed at every start and the seed file is untouched", async () => {

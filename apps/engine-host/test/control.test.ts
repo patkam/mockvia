@@ -1,5 +1,7 @@
 import { once } from "node:events";
+import { writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { join } from "node:path";
 import { ControlClient } from "@mockvia/control-client";
 import { expect, it, vi } from "vitest";
 import { folder, openHost, shopFiles } from "./open-host.js";
@@ -130,4 +132,17 @@ it("counts the wires that requests used, and counts again", async () => {
   await client.call("coverage.start", { path });
   expect(await counts()).toEqual([0, 0]);
   expect(events.some(({ type }) => type === "coverageChanged")).toBe(true);
+});
+
+it("reads the files again when the control API asks", async () => {
+  const controlPort = await freePort();
+  const { client, path, ready } = await openShop(controlPort);
+  await client.call("server.start", { path });
+  const api = new ControlClient(`http://127.0.0.1:${controlPort}`);
+  expect(await api.reload()).toEqual({ mocks: 2, commit: null, warnings: [] });
+  await writeFile(join(path, "routes/add.yaml"), "id: 1\n");
+  await expect(api.reload()).rejects.toMatchObject({ code: "PROJECT_PROBLEM" });
+  const { mocks, problems } = await ready(path);
+  expect(mocks).toHaveLength(2);
+  expect(problems).not.toEqual([]);
 });

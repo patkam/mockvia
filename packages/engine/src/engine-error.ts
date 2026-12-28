@@ -9,7 +9,11 @@ export type EngineErrorCode =
   | "STATE_FULL"
   | "PROXY_FAILED"
   | "PORT_IN_USE"
-  | "PORT_NOT_ALLOWED";
+  | "PORT_NOT_ALLOWED"
+  | "HOST_NOT_AVAILABLE"
+  | "TOKEN_REQUIRED"
+  | "UNAUTHORIZED"
+  | "SOURCE_UNAVAILABLE";
 
 export class EngineError extends Error {
   readonly code: EngineErrorCode;

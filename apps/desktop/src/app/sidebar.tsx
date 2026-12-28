@@ -1,3 +1,4 @@
+import { isRemote } from "@mockvia/protocol";
 import {
   CircleDot,
   Database,
@@ -14,7 +15,7 @@ import { classNames } from "../components/ui/class-names.js";
 import { ProjectMenu } from "../features/projects/project-menu.js";
 import { useAppState } from "./app-state.js";
 import { Logo } from "./logo.js";
-import { type Screen, useNavigation } from "./navigation.js";
+import { localScreens, type Screen, useNavigation } from "./navigation.js";
 import { ThemeToggle } from "./theme-toggle.js";
 
 const links = [
@@ -37,6 +38,10 @@ export function Sidebar() {
   const { t } = useTranslation("layout");
   const { screen, go } = useNavigation();
   const { current } = useAppState();
+  const isServer = current !== undefined && isRemote(current.path);
+  const shown = links.filter(
+    ({ name }) => !(isServer && localScreens.includes(name)),
+  );
   return (
     <nav
       aria-label={t("mainMenu")}
@@ -52,7 +57,7 @@ export function Sidebar() {
         <div className="px-2 pt-1 pb-0.5 text-[11px] text-muted">
           {t("general")}
         </div>
-        {links.map(({ name, icon: Icon, screens }) => {
+        {shown.map(({ name, icon: Icon, screens }) => {
           const active = screens.some((item) => item === screen.name);
           return (
             <button
@@ -69,7 +74,7 @@ export function Sidebar() {
               )}
             >
               <Icon size={16} strokeWidth={1.8} aria-hidden />
-              {t(name)}
+              {t(isServer && name === "project" ? "server" : name)}
             </button>
           );
         })}

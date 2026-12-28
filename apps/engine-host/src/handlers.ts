@@ -8,11 +8,7 @@ import {
 } from "@mockvia/drift";
 import { matchUrl } from "@mockvia/engine";
 import { locationOf, readImport, saveImported } from "@mockvia/importers";
-import {
-  HostError,
-  type MethodHandlers,
-  type OpenedProject,
-} from "@mockvia/protocol";
+import { HostError, type OpenedProject } from "@mockvia/protocol";
 import {
   missingVariables,
   type ProposalChoices,
@@ -42,6 +38,7 @@ import {
   removeStore,
 } from "./edits.js";
 import { ProjectSession, type Send } from "./project-session.js";
+import { type LocalHandlers, withRemote } from "./remote-handlers.js";
 import type { Host } from "./server.js";
 
 async function exists(path: string): Promise<boolean> {
@@ -101,7 +98,7 @@ export function createHandlers(version: string, send: Send): Host {
     return { engine, proposal, drop };
   };
 
-  const handlers: MethodHandlers = {
+  const handlers: LocalHandlers = {
     "engine.info": async () => ({ version }),
     "project.create": async ({ location, name, port }) => {
       const path = join(location, name);
@@ -330,7 +327,7 @@ export function createHandlers(version: string, send: Send): Host {
   };
 
   return {
-    handlers,
+    handlers: withRemote(handlers, send),
     close: async () => {
       await Promise.all([...sessions.keys()].map(close));
     },

@@ -122,3 +122,21 @@ test("says how to start Mockvia when nothing listens", async () => {
   });
   expect(new ControlClient().url).toBe(defaultControlUrl);
 });
+
+test("sends the token with every call, also of a session", async () => {
+  const seen: (string | undefined)[] = [];
+  const server = createServer(({ headers }, response) => {
+    seen.push(headers.authorization);
+    response.end("{}");
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  cleanups.push(() => server.close());
+  const { port } = server.address() as AddressInfo;
+  const url = `http://127.0.0.1:${port}`;
+  const client = new ControlClient(url, undefined, "secret");
+  await client.reload();
+  await client.withSession("a").reset();
+  await new ControlClient(url).health();
+  expect(seen).toEqual(["Bearer secret", "Bearer secret", undefined]);
+  expect(JSON.stringify(client)).not.toContain("secret");
+});

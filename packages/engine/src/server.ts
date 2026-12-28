@@ -10,7 +10,9 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest,
 } from "fastify";
+import { allowsOrigin } from "./cors.js";
 import { type MockEngine, matchHeader, type Reply } from "./engine.js";
+import { EngineError } from "./engine-error.js";
 import { answerByForwarding } from "./forward-answer.js";
 import {
   applyHeaders,
@@ -18,9 +20,11 @@ import {
   matchHeaderName,
   sentHeaders,
 } from "./http-headers.js";
-import { type LocalServer, listenLocally } from "./listen.js";
+import { type LocalServer, listenOn } from "./listen.js";
 import { RequestBody } from "./request-body.js";
+import { errorResponse } from "./response.js";
 import { sessionIn } from "./session-name.js";
+import { mockTokenHeader, sameToken } from "./token.js";
 
 const preflightOutcome = "cors-preflight";
 const corsMethods = [
@@ -34,6 +38,11 @@ const corsMethods = [
 ];
 
 export type MockServer = LocalServer;
+
+export interface MockServerOptions {
+  host?: string | undefined;
+  token?: string | undefined;
+}
 
 function isPreflight({ method, headers }: FastifyRequest): boolean {
   return (
@@ -147,9 +156,8 @@ async function answer(
 }
 
 function answersPreflight(engine: MockEngine, request: FastifyRequest) {
-  const { cors = true } = engine.project;
   return (
-    cors &&
+    allowsOrigin(engine.project, request.headers.origin) &&
     isPreflight(request) &&
     !engine.hasMockFor("OPTIONS", request.originalUrl)
   );
@@ -159,9 +167,11 @@ function corsFor(
   engine: MockEngine,
   request: FastifyRequest,
 ): FastifyCorsOptions {
-  const { cors = true } = engine.project;
+  const isAllowed = allowsOrigin(engine.project, request.headers.origin);
   const preflight = answersPreflight(engine, request);
-  if (!cors || (isPreflight(request) && !preflight)) return { origin: false };
+  if (!isAllowed || (isPreflight(request) && !preflight)) {
+    return { origin: false };
+  }
   return { origin: true, credentials: true, preflight, methods: corsMethods };
 }
 
@@ -193,7 +203,24 @@ function logPreflight(
   });
 }
 
-async function buildApp(engine: MockEngine): Promise<FastifyInstance> {
+async function refuseWithoutToken(
+  engine: MockEngine,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const error = new EngineError(
+    "UNAUTHORIZED",
+    "mock server นี้ต้องใช้ token ให้ส่งใน header X-Mockvia-Token",
+  );
+  const { status, body, headers } = errorResponse(error);
+  applyHeaders(engine, request, reply, { headers, matched: "unauthorized" });
+  await reply.code(status).send(body);
+}
+
+async function buildApp(
+  engine: MockEngine,
+  token: string | undefined,
+): Promise<FastifyInstance> {
   const forwarder = new Forwarder();
   const app = Fastify({
     forceCloseConnections: true,
@@ -214,6 +241,15 @@ async function buildApp(engine: MockEngine): Promise<FastifyInstance> {
     if (answersPreflight(engine, request)) logPreflight(engine, request, reply);
   });
   app.addHook("onRequest", async (request, reply) => {
+    const given = request.headers[mockTokenHeader]?.toString();
+    if (
+      token !== undefined &&
+      !sameToken(token, given) &&
+      !isPreflight(request)
+    ) {
+      await refuseWithoutToken(engine, request, reply);
+      return reply;
+    }
     await answer(engine, forwarder, request, reply);
     return reply;
   });
@@ -223,7 +259,8 @@ async function buildApp(engine: MockEngine): Promise<FastifyInstance> {
 export async function startServer(
   engine: MockEngine,
   port = engine.project.port ?? defaultPort,
+  { host, token }: MockServerOptions = {},
 ): Promise<MockServer> {
-  const app = await buildApp(engine);
-  return listenLocally(app, port, { name: "port", example: defaultPort });
+  const app = await buildApp(engine, token);
+  return listenOn(app, { host, port }, { name: "port", example: defaultPort });
 }

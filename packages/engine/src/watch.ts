@@ -27,7 +27,7 @@ export type InTurn = (reload: () => Promise<void>) => Promise<void>;
 const settleMs = 100;
 const watched = new Set([projectFileName, routesFolderName, stateFolderName]);
 
-function toDiagnostics(error: unknown, folder: string): Diagnostic[] {
+export function toDiagnostics(error: unknown, folder: string): Diagnostic[] {
   if (error instanceof MockviaError) return [...error.diagnostics];
   return [
     { file: folder, message: `อ่าน project ไม่ได้: ${(error as Error).message}` },
@@ -88,25 +88,40 @@ export async function watchFolder(
   };
 }
 
+export function takeProject(
+  folder: string,
+  engine: MockEngine,
+  loaded: LoadedProject,
+): Diagnostic[] {
+  const changed = changedPorts(engine.project, loaded.project);
+  engine.load(loaded);
+  return [
+    ...loaded.warnings,
+    ...changed.map((name) => ({
+      file: join(folder, projectFileName),
+      message: `${name} เปลี่ยนแล้ว ให้หยุดและเริ่ม mock server ใหม่เพื่อใช้ port นี้`,
+    })),
+  ];
+}
+
 export function watchProject(
   folder: string,
   engine: MockEngine,
-  onReload: (event: ReloadEvent) => void = () => {},
+  {
+    withSettings,
+    onReload,
+  }: {
+    withSettings: (loaded: LoadedProject) => LoadedProject;
+    onReload: (event: ReloadEvent) => void;
+  },
 ): Promise<ProjectWatcher> {
   return watchFolder(
     folder,
-    (loaded) => {
-      const changed = changedPorts(engine.project, loaded.project);
-      engine.load(loaded);
-      const warnings = [
-        ...loaded.warnings,
-        ...changed.map((name) => ({
-          file: join(folder, projectFileName),
-          message: `${name} เปลี่ยนแล้ว ให้หยุดและเริ่ม mock server ใหม่เพื่อใช้ port นี้`,
-        })),
-      ];
-      onReload({ type: "reloaded", warnings });
-    },
+    (loaded) =>
+      onReload({
+        type: "reloaded",
+        warnings: takeProject(folder, engine, withSettings(loaded)),
+      }),
     (errors) => onReload({ type: "failed", errors }),
   );
 }

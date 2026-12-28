@@ -10,6 +10,7 @@ import type {
   LogFilter,
   MatchAnswer,
   OverridesAnswer,
+  ReloadAnswer,
   RoutesAnswer,
   SampleRequest,
   SessionsAnswer,
@@ -55,14 +56,20 @@ function errorIn(answer: unknown): ErrorAnswer["error"] | undefined {
 export class ControlClient {
   readonly url: string;
   readonly session: string | undefined;
+  readonly #token: string | undefined;
 
-  constructor(url: string = defaultControlUrl, session?: string) {
+  constructor(
+    url: string = defaultControlUrl,
+    session?: string,
+    token?: string,
+  ) {
     this.url = url.replace(/\/+$/, "");
     this.session = session;
+    this.#token = token;
   }
 
   withSession(session: string): ControlClient {
-    return new ControlClient(this.url, session);
+    return new ControlClient(this.url, session, this.#token);
   }
 
   sessions(): Promise<SessionsAnswer> {
@@ -75,6 +82,10 @@ export class ControlClient {
 
   health(): Promise<Health> {
     return this.#ask("GET", "health");
+  }
+
+  reload(): Promise<ReloadAnswer> {
+    return this.#ask("POST", "reload");
   }
 
   routes(): Promise<RoutesAnswer> {
@@ -170,10 +181,13 @@ export class ControlClient {
     try {
       const reply = await fetch(`${this.url}/__mockvia/${path}`, {
         method,
-        ...(body && {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }),
+        headers: {
+          ...(this.#token !== undefined && {
+            Authorization: `Bearer ${this.#token}`,
+          }),
+          ...(body && { "Content-Type": "application/json" }),
+        },
+        ...(body && { body: JSON.stringify(body) }),
       });
       return { status: reply.status, text: await reply.text() };
     } catch (cause) {

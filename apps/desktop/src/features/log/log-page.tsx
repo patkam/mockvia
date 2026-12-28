@@ -7,7 +7,7 @@ import { EngineText, useAttempt } from "../../app/failures.js";
 import { useLanguage } from "../../app/language.js";
 import { useNavigation } from "../../app/navigation.js";
 import { usePlatform } from "../../app/platform.js";
-import { useProject } from "../../app/project.js";
+import { useProject, useReadOnly } from "../../app/project.js";
 import { Button } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip, type Tone } from "../../components/ui/chip.js";
@@ -144,7 +144,7 @@ function useAnswerText() {
 
 function EntryDetails({ entry }: { entry: LogEntry }) {
   const { t } = useTranslation("log");
-  const { mocks, server, project } = useProject();
+  const { mocks, server, project, remote } = useProject();
   const { open, set, openNew, takenIds } = useDrafts();
   const { go } = useNavigation();
   const [tab, setTab] = useState<"match" | "request" | "response">("match");
@@ -181,7 +181,7 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
       )}
       <div className="flex flex-wrap gap-1.5">
         <CopyButton label={t("copyCurl")} text={() => toCurl(entry, address)} />
-        {file && (
+        {file && !remote && (
           <>
             <Button size="small" onClick={addMatcher}>
               {t("addMatcher")}
@@ -194,17 +194,19 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
             </Button>
           </>
         )}
-        <Button
-          size="small"
-          look={file ? "plain" : "primary"}
-          onClick={() =>
-            openNew(mockOf(request, takenIds), {
-              request: testRequestOf(request),
-            })
-          }
-        >
-          {t("createMock")}
-        </Button>
+        {!remote && (
+          <Button
+            size="small"
+            look={file ? "plain" : "primary"}
+            onClick={() =>
+              openNew(mockOf(request, takenIds), {
+                request: testRequestOf(request),
+              })
+            }
+          >
+            {t("createMock")}
+          </Button>
+        )}
       </div>
       <Tabs
         label={t("details")}
@@ -261,6 +263,7 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
 export function LogPage({ session: opened }: { session?: string | undefined }) {
   const { t } = useTranslation(["log", "layout", "common"]);
   const { path, project, server } = useProject();
+  const isReadOnly = useReadOnly();
   const language = useLanguage();
   const platform = usePlatform();
   const call = useCall();
@@ -301,7 +304,10 @@ export function LogPage({ session: opened }: { session?: string | undefined }) {
               <Download size={14} aria-hidden />
               {t("export")}
             </Button>
-            <Button onClick={() => attempt(() => call("log.clear", { path }))}>
+            <Button
+              disabled={isReadOnly}
+              onClick={() => attempt(() => call("log.clear", { path }))}
+            >
               <Trash2 size={14} aria-hidden />
               {t("clear")}
             </Button>

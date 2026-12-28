@@ -20,6 +20,13 @@ export interface StoreInfo extends StateRules {
 
 export type ControlState = ServerState | { problem: string };
 
+export interface RemoteServer {
+  url: string;
+  version: string;
+  folder: string;
+  readOnly: boolean;
+}
+
 export interface ReadyProject {
   path: string;
   state: "ready";
@@ -31,13 +38,17 @@ export interface ReadyProject {
   server: ServerState | null;
   control: ControlState | null;
   recording: boolean;
+  remote?: RemoteServer;
   warnings: Diagnostic[];
   problems: Diagnostic[];
 }
 
+export type RemoteTrouble =
+  "notConnected" | "unreachable" | "unauthorized" | "notMockvia";
+
 export interface BrokenProject {
   path: string;
-  state: "missing" | "noConfig" | "invalid";
+  state: "missing" | "noConfig" | "invalid" | RemoteTrouble;
   problems: Diagnostic[];
 }
 
@@ -54,6 +65,11 @@ export interface Recorded extends Proposal {
 
 export interface SavedRecords {
   saved: string[];
+}
+
+export interface ReloadedRemote {
+  mocks: number;
+  commit: string | null;
 }
 
 export interface TriedUrl {

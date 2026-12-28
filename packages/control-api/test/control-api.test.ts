@@ -22,6 +22,7 @@ test("tells which project runs, on which ports and with which problems", async (
     url: server.url,
     port: server.port,
     controlPort: control.port,
+    readOnly: false,
     problems,
   });
 });
@@ -134,7 +135,10 @@ test("the log is read from a point, by mock, and cleared", async () => {
   ]);
   expect((await client.log({ after: lastId })).entries).toHaveLength(2);
   await client.clearLog();
-  expect(await client.log()).toEqual({ entries: [], lastId: lastId + 2 });
+  expect(await client.log()).toMatchObject({
+    entries: [],
+    lastId: lastId + 2,
+  });
 });
 
 test.each([
@@ -286,6 +290,7 @@ test("the OpenAPI document names the calls that take a session", async () => {
   );
   expect(without).toEqual([
     "get /health",
+    "post /reload",
     "get /sessions",
     "delete /sessions/{name}",
     "get /drift",
@@ -408,6 +413,7 @@ test("a taken port is named with the setting to change", async () => {
     mockServer: server,
     version: "1",
     problems: () => [],
+    reload: async () => ({ warnings: [] }),
   };
   await expect(startControlApi(project, control.port)).rejects.toMatchObject({
     code: "PORT_IN_USE",

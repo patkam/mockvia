@@ -268,4 +268,23 @@ export const english: Readonly<Record<string, string>> = {
     "Webhooks were not imported, because the API sends those requests itself",
   "ไม่ได้ส่ง {0} ไป API จริง เพราะอาจเปลี่ยนข้อมูลจริง เปิดได้ทีละ mock":
     "{0} was not sent to the real API, because it could change real data. You can allow it for each mock",
+  "ต้องเป็น IP หรือชื่อเครื่อง ไม่มี http:// และ port เช่น 0.0.0.0":
+    "Must be an IP address or a host name, without http:// and without a port, such as 0.0.0.0",
+  "ต้องเป็น origin ตัวพิมพ์เล็ก ไม่มี path เช่น https://app.example.com":
+    "Must be an origin in lower case, without a path, such as https://app.example.com",
+  "ต้องเป็น true, false หรือรายการ origin เช่น [https://app.example.com]":
+    "Must be true, false or a list of origins, such as [https://app.example.com]",
+  "mock server นี้ต้องใช้ token ให้ส่งใน header X-Mockvia-Token":
+    "This mock server needs a token. Send it in the X-Mockvia-Token header",
+  "เปิดที่ host {0} ไม่ได้ เพราะไม่ใช่ที่อยู่ของเครื่องนี้ ให้ใช้ 0.0.0.0 เพื่อรับจากทุกเครื่อง หรือ 127.0.0.1 เพื่อใช้ในเครื่องนี้":
+    "Cannot listen on host {0}, because it is not an address of this machine. Use 0.0.0.0 to accept every machine, or 127.0.0.1 to use it on this machine only",
+  "แก้ server ของทีมจากแอปไม่ได้ ให้แก้ในโปรเจกต์บนเครื่องนี้ แล้ว push ผ่าน git":
+    "The team server cannot be edited from the app. Edit the project on this computer and push it with git",
+  "ต่อ server {0} ไม่ได้ ให้ตรวจ URL, network และว่า server ยังทำงานอยู่":
+    "The server {0} could not be reached. Check the URL, the network, and that the server is running",
+  "server {0} ไม่รับ token นี้ ให้ใส่ token ใหม่ในหน้าตั้งค่า":
+    "The server {0} does not accept this token. Enter a new token in Settings",
+  "server {0} เปิดให้ดูอย่างเดียว จึงเปลี่ยนอะไรไม่ได้":
+    "The server {0} is read-only, so nothing can be changed",
+  "ยังไม่ได้ต่อ server {0}": "Not connected to the server {0}",
 };

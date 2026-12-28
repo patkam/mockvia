@@ -29,7 +29,14 @@ export interface Health {
   url: string;
   port: number;
   controlPort: number;
+  readOnly: boolean;
   problems: Diagnostic[];
+}
+
+export interface ReloadAnswer {
+  mocks: number;
+  commit: string | null;
+  warnings: Diagnostic[];
 }
 
 export interface Route extends MockFile {
@@ -60,6 +67,7 @@ export interface LogFilter {
 export interface LogAnswer {
   entries: LogEntry[];
   lastId: number;
+  logId: string;
 }
 
 export interface SampleRequest {
@@ -101,6 +109,9 @@ export type ControlErrorCode =
   | "INVALID_REQUEST"
   | "PROJECT_PROBLEM"
   | "NOT_ALLOWED"
+  | "UNAUTHORIZED"
+  | "READ_ONLY"
+  | "SOURCE_UNAVAILABLE"
   | "INTERNAL";
 
 export interface ErrorAnswer {

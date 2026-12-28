@@ -10,6 +10,9 @@ export interface Platform {
   pickFile(title: string): Promise<string | undefined>;
   pickSaveFile(name: string): Promise<string | undefined>;
   showInFolder(path: string): Promise<void>;
+  readToken(server: string): Promise<string | null>;
+  saveToken(server: string, token: string): Promise<void>;
+  deleteToken(server: string): Promise<void>;
   setTitle(title: string): Promise<void>;
   setTheme(theme: Theme): Promise<void>;
 }

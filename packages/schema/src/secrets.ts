@@ -5,6 +5,7 @@ export const secretHeaders: ReadonlySet<string> = new Set([
   "proxy-authorization",
   "cookie",
   "set-cookie",
+  "x-mockvia-token",
 ]);
 
 const secretWord =

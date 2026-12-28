@@ -22,6 +22,9 @@ export function tauriPlatform(): Platform {
     pickSaveFile: async (name) =>
       (await save({ defaultPath: name })) ?? undefined,
     showInFolder: (path) => invoke("show_project", { path }),
+    readToken: (server) => invoke<string | null>("read_token", { server }),
+    saveToken: (server, token) => invoke("save_token", { server, token }),
+    deleteToken: (server) => invoke("delete_token", { server }),
     setTitle: (title) => getCurrentWindow().setTitle(title),
     setTheme: (theme) =>
       getCurrentWindow().setTheme(theme === "system" ? null : theme),

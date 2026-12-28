@@ -26,20 +26,21 @@ presets:
     post-orders: error-500
 ```
 
-| Key              | Meaning                                                                   | Default   |
-| ---------------- | ------------------------------------------------------------------------- | --------- |
-| `schemaVersion`  | version of the file format                                                | `1`       |
-| `name`           | project name, required                                                    |           |
-| `port`           | port of the mock server                                                   | `4000`    |
-| `controlPort`    | port of the control API                                                   | `4100`    |
-| `cors`           | answer preflight requests and add CORS headers                            | `true`    |
-| `matchHeader`    | add `X-Mockvia-Match` to responses                                        | `true`    |
-| `timeoutMs`      | longest wait of the `timeout` fault                                       | `120000`  |
-| `matchBodyBytes` | largest body that matchers read                                           | `1048576` |
-| `openapi`        | file or URL to compare mocks with                                         |           |
-| `presets`        | preset name, then mock id and response id                                 |           |
-| `state`          | settings of each store: `key` (default `id`) and `limit` (default `1000`) |           |
-| `proxy`          | the real API: `target`, `headers` and `record`                            |           |
+| Key              | Meaning                                                                                                             | Default     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `schemaVersion`  | version of the file format                                                                                          | `1`         |
+| `name`           | project name, required                                                                                              |             |
+| `port`           | port of the mock server                                                                                             | `4000`      |
+| `host`           | address that `mockvia serve` listens on; others than `127.0.0.1` need a token, and the app ignores it               | `127.0.0.1` |
+| `controlPort`    | port of the control API                                                                                             | `4100`      |
+| `cors`           | answer preflight requests and add CORS headers; a list such as `[https://app.example.com]` limits it to those pages | `true`      |
+| `matchHeader`    | add `X-Mockvia-Match` to responses                                                                                  | `true`      |
+| `timeoutMs`      | longest wait of the `timeout` fault                                                                                 | `120000`    |
+| `matchBodyBytes` | largest body that matchers read                                                                                     | `1048576`   |
+| `openapi`        | file or URL to compare mocks with                                                                                   |             |
+| `presets`        | preset name, then mock id and response id                                                                           |             |
+| `state`          | settings of each store: `key` (default `id`) and `limit` (default `1000`)                                           |             |
+| `proxy`          | the real API: `target`, `headers` and `record`                                                                      |             |
 
 ## routes/&lt;id&gt;.yaml
 

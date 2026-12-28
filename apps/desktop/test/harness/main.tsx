@@ -18,6 +18,11 @@ const platform: Platform = {
   pickFile: async () => params.get("file") ?? undefined,
   pickSaveFile: async (name) => `/tmp/${name}`,
   showInFolder: async () => undefined,
+  readToken: async (server) => localStorage.getItem(`token ${server}`),
+  saveToken: async (server, token) => {
+    localStorage.setItem(`token ${server}`, token);
+  },
+  deleteToken: async (server) => localStorage.removeItem(`token ${server}`),
   setTheme: async () => undefined,
   setTitle: async (title) => {
     document.title = title;

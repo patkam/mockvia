@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCall } from "../../app/engine.js";
 import { FailureText, useAttempt } from "../../app/failures.js";
-import { useProject } from "../../app/project.js";
+import { useProject, useReadOnly } from "../../app/project.js";
 import { Button } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
@@ -121,8 +121,22 @@ function PresetDialog({
 }
 
 export function PresetsPage() {
-  const { t } = useTranslation(["presets", "common", "layout", "mocks"]);
-  const { path, project, mocks, overrides, preset: active } = useProject();
+  const { t } = useTranslation([
+    "presets",
+    "common",
+    "layout",
+    "mocks",
+    "servers",
+  ]);
+  const {
+    path,
+    project,
+    mocks,
+    overrides,
+    preset: active,
+    remote,
+  } = useProject();
+  const isReadOnly = useReadOnly();
   const call = useCall();
   const attempt = useAttempt();
   const responsesOf = useResponseNames();
@@ -142,18 +156,23 @@ export function PresetsPage() {
       {hasOverrides && (
         <>
           <Button
+            disabled={isReadOnly}
             onClick={() => attempt(() => call("override.reset", { path }))}
           >
             <RotateCcw size={14} aria-hidden />
             {t("mocks:resetAll")}
           </Button>
-          <Button onClick={() => add(overrides)}>{t("fromCurrent")}</Button>
+          {!remote && (
+            <Button onClick={() => add(overrides)}>{t("fromCurrent")}</Button>
+          )}
         </>
       )}
-      <Button look="primary" onClick={() => add()}>
-        <Plus size={14} aria-hidden />
-        {t("create")}
-      </Button>
+      {!remote && (
+        <Button look="primary" onClick={() => add()}>
+          <Plus size={14} aria-hidden />
+          {t("create")}
+        </Button>
+      )}
     </>
   );
   return (
@@ -163,7 +182,7 @@ export function PresetsPage() {
       </PageHeader>
       {presets.length === 0 && (
         <EmptyCard title={t("empty")} actions={actions}>
-          {t("emptyHelp")}
+          {t(remote ? "servers:noPresets" : "emptyHelp")}
         </EmptyCard>
       )}
       <ul className="flex flex-col gap-2">
@@ -187,33 +206,37 @@ export function PresetsPage() {
                     </Chip>
                   )}
                   <span className="flex-1" />
-                  <Button
-                    size="small"
-                    aria-label={t("editName", { name })}
-                    onClick={() =>
-                      setEditing({
-                        previousName: name,
-                        name,
-                        overrides: wanted,
-                      })
-                    }
-                  >
-                    <Pencil size={13} aria-hidden />
-                    {t("editShort")}
-                  </Button>
-                  <Button
-                    size="small"
-                    look="danger"
-                    aria-label={t("deleteName", { name })}
-                    onClick={() => setDeleting(name)}
-                  >
-                    <Trash2 size={13} aria-hidden />
-                  </Button>
+                  {!remote && (
+                    <>
+                      <Button
+                        size="small"
+                        aria-label={t("editName", { name })}
+                        onClick={() =>
+                          setEditing({
+                            previousName: name,
+                            name,
+                            overrides: wanted,
+                          })
+                        }
+                      >
+                        <Pencil size={13} aria-hidden />
+                        {t("editShort")}
+                      </Button>
+                      <Button
+                        size="small"
+                        look="danger"
+                        aria-label={t("deleteName", { name })}
+                        onClick={() => setDeleting(name)}
+                      >
+                        <Trash2 size={13} aria-hidden />
+                      </Button>
+                    </>
+                  )}
                   <Button
                     size="small"
                     look="primary"
                     aria-label={t("applyName", { name })}
-                    disabled={isActive && !active.modified}
+                    disabled={isReadOnly || (isActive && !active.modified)}
                     onClick={() =>
                       attempt(() => call("preset.apply", { path, name }))
                     }

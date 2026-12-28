@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useCall } from "../../app/engine.js";
 import { ProblemList, useAttempt } from "../../app/failures.js";
 import { useNavigation } from "../../app/navigation.js";
-import { useProject } from "../../app/project.js";
+import { useProject, useReadOnly } from "../../app/project.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip, ChipButton } from "../../components/ui/chip.js";
@@ -20,7 +20,7 @@ import { CurlDialog } from "./curl-dialog.js";
 import { useDrafts } from "./drafts.js";
 import { useResponseNames } from "./response-name.js";
 
-const urlText = ({ url }: Pick<MockFile, "url">) =>
+export const urlText = ({ url }: Pick<MockFile, "url">) =>
   typeof url === "string" ? url : url.regex;
 
 export function OverrideChips({ mock }: { mock: MockFile }) {
@@ -29,6 +29,7 @@ export function OverrideChips({ mock }: { mock: MockFile }) {
   const call = useCall();
   const attempt = useAttempt();
   const responses = useResponseNames()(mock);
+  const isReadOnly = useReadOnly();
   const chosen = overrides[mock.id];
   const force = (response: string | null) =>
     attempt(() => call("override.set", { path, mock: mock.id, response }));
@@ -37,12 +38,17 @@ export function OverrideChips({ mock }: { mock: MockFile }) {
       aria-label={t("overrideOf", { mock: mock.id })}
       className="flex flex-wrap gap-1"
     >
-      <ChipButton pressed={chosen === undefined} onClick={() => force(null)}>
+      <ChipButton
+        disabled={isReadOnly}
+        pressed={chosen === undefined}
+        onClick={() => force(null)}
+      >
         {t("auto")}
       </ChipButton>
       {responses.map(({ id, name, status }) => (
         <ChipButton
           key={id}
+          disabled={isReadOnly}
           pressed={chosen === id}
           title={t("force", { name })}
           onClick={() => force(chosen === id ? null : id)}
@@ -59,6 +65,7 @@ export function OverridesNotice() {
   const { path, overrides, preset } = useProject();
   const call = useCall();
   const attempt = useAttempt();
+  const isReadOnly = useReadOnly();
   const count = Object.keys(overrides).length;
   if (count === 0) return null;
   return (
@@ -76,6 +83,7 @@ export function OverridesNotice() {
       <Button
         size="small"
         className="self-start"
+        disabled={isReadOnly}
         onClick={() => attempt(() => call("override.reset", { path }))}
       >
         <RotateCcw size={13} aria-hidden />

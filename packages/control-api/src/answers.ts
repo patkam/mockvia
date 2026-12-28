@@ -6,6 +6,7 @@ import type {
   LogAnswer,
   MatchAnswer,
   OverridesAnswer,
+  ReloadAnswer,
   RoutesAnswer,
   SessionsAnswer,
   StateAnswer,
@@ -36,10 +37,17 @@ export const health = z.strictObject({
   url: z.string(),
   port: count,
   controlPort: count,
+  readOnly: z.boolean().describe("true คือคำสั่งที่เปลี่ยนค่าใช้ไม่ได้"),
   problems: z
     .array(problem)
     .describe("จุดที่ทำให้ใช้ไฟล์ล่าสุดไม่ได้ ระหว่างนี้ยังใช้ mock ชุดก่อนหน้า"),
 }) satisfies z.ZodType<Health>;
+
+export const reload = z.strictObject({
+  mocks: count,
+  commit: z.string().nullable().describe("commit ที่ใช้อยู่ null คือไม่ได้โหลดจาก git"),
+  warnings: z.array(problem),
+}) satisfies z.ZodType<ReloadAnswer>;
 
 export const route = mockFileSchema.extend({
   override: z.string().nullable(),
@@ -159,6 +167,7 @@ export const log = z.strictObject({
     }),
   ),
   lastId: count.describe("id ล่าสุดที่เคยใช้ แม้ log ถูกล้างแล้ว"),
+  logId: z.string().describe("เปลี่ยนเมื่อ log ถูกล้างหรือ server เริ่มใหม่"),
 }) satisfies z.ZodType<LogAnswer>;
 
 export const coverage = z.strictObject({
@@ -238,6 +247,9 @@ export const failure = z.strictObject({
       "INVALID_REQUEST",
       "PROJECT_PROBLEM",
       "NOT_ALLOWED",
+      "UNAUTHORIZED",
+      "READ_ONLY",
+      "SOURCE_UNAVAILABLE",
       "INTERNAL",
     ]),
     message: z.string(),

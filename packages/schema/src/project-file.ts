@@ -16,6 +16,38 @@ const largestMatchBodyBytes = 100 * 1024 * 1024;
 
 const portSchema = z.int().min(1).max(65535);
 
+export const hostSchema = z
+  .string()
+  .regex(
+    /^[a-z0-9:._-]+$/i,
+    "ต้องเป็น IP หรือชื่อเครื่อง ไม่มี http:// และ port เช่น 0.0.0.0",
+  );
+
+function isOrigin(text: string): boolean {
+  if (!/^[a-z][a-z0-9+.-]*:\/\/[^/?#\s]+$/.test(text)) return false;
+  if (!/^https?:/.test(text)) return true;
+  return URL.canParse(text) && new URL(text).origin === text;
+}
+
+export const corsSchema = z.union(
+  [
+    z.boolean(),
+    z
+      .array(
+        z
+          .string()
+          .refine(
+            isOrigin,
+            "ต้องเป็น origin ตัวพิมพ์เล็ก ไม่มี path เช่น https://app.example.com",
+          ),
+      )
+      .min(1),
+  ],
+  {
+    error: "ต้องเป็น true, false หรือรายการ origin เช่น [https://app.example.com]",
+  },
+);
+
 const recordPathSchema = z.string().superRefine((path, context) => {
   const problem = urlPathProblem(path);
   if (problem) context.addIssue({ code: "custom", message: problem });
@@ -83,16 +115,22 @@ const storeSchema = z.strictObject({
 export const projectFileSchema = z.strictObject({
   schemaVersion: schemaVersionSchema.optional(),
   name: nonEmptyString.describe("ชื่อ project"),
+  host: hostSchema
+    .optional()
+    .describe(
+      "ที่อยู่ที่ mockvia serve เปิดรับ ไม่ใส่คือ 127.0.0.1 ค่าอื่นต้องตั้ง token ด้วย ส่วนแอปเปิดเฉพาะในเครื่องเสมอ",
+    ),
   port: portSchema
     .optional()
     .describe(`port ของ mock server ไม่ใส่คือ ${defaultPort}`),
   controlPort: portSchema
     .optional()
     .describe(`port ของ control API ไม่ใส่คือ ${defaultControlPort}`),
-  cors: z
-    .boolean()
+  cors: corsSchema
     .optional()
-    .describe("ตอบ preflight และใส่ header CORS ให้เอง ไม่ใส่คือ true"),
+    .describe(
+      "ตอบ preflight และใส่ header CORS ให้เอง ใส่รายการ origin เพื่อให้เฉพาะเว็บเหล่านั้น ไม่ใส่คือ true",
+    ),
   matchHeader: z
     .boolean()
     .optional()

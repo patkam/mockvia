@@ -19,7 +19,7 @@ import { applyHeaders, headerPairs, sentHeaders } from "./http-headers.js";
 import type { RequestBody } from "./request-body.js";
 import type { ReceivedBody } from "./request-log.js";
 import { errorResponse, type HeaderList } from "./response.js";
-import { sessionIn, withoutSession } from "./session-name.js";
+import { sessionIn, withoutOwnHeaders } from "./session-name.js";
 
 type Proxy = NonNullable<ProjectFile["proxy"]>;
 
@@ -66,7 +66,7 @@ async function sendOn(
       {
         method: request.method,
         url: request.originalUrl,
-        headers: withoutSession(headerPairs(request.raw)),
+        headers: withoutOwnHeaders(headerPairs(request.raw)),
         body: body.toSend,
       },
       { target, headers: fillHeaders(headers, env), fresh, signal },

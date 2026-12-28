@@ -171,6 +171,7 @@ export function compileResponse(
 }
 
 const errorStatuses: Partial<Record<EngineError["code"], number>> = {
+  UNAUTHORIZED: 401,
   MOCK_NOT_FOUND: 404,
   MATCHER_NOT_FOUND: 404,
   STATE_ITEM_INVALID: 400,

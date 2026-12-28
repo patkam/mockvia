@@ -1,4 +1,5 @@
 import { decode, type HeaderValues } from "./request.js";
+import { mockTokenHeader } from "./token.js";
 
 const sessionHeader = "x-mockvia-session";
 const sessionCookie = /^\s*mockvia_session=/;
@@ -19,12 +20,12 @@ export function sessionIn(headers: HeaderValues = {}): string | undefined {
   return decode(cookie?.replace(sessionCookie, "").trim() ?? "") || undefined;
 }
 
-export function withoutSession(
+export function withoutOwnHeaders(
   headers: readonly [string, string][],
 ): [string, string][] {
   return headers.flatMap(([name, value]): [string, string][] => {
     const key = name.toLowerCase();
-    if (key === sessionHeader) return [];
+    if (key === sessionHeader || key === mockTokenHeader) return [];
     const parts = value.split(";");
     const kept = parts.filter((part) => !sessionCookie.test(part));
     if (key !== "cookie" || kept.length === parts.length) {
