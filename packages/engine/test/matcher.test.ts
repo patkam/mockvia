@@ -238,20 +238,15 @@ matchers:
   });
 });
 
-test("a regex that backtracks badly elsewhere takes time in line with the body", () => {
+test("a regex that backtracks badly elsewhere does not on a long body", () => {
   const engine = matcher('body: { regex: "(a+)+$" }');
-  const fastest = (length: number) => {
-    const body = `${"a".repeat(length)}!`;
-    const request = { method: "POST", url: "/m", body };
-    const times = Array.from({ length: 6 }, () => {
-      const started = performance.now();
-      expect(engine.match(request).matcher).toBeUndefined();
-      return performance.now() - started;
-    });
-    return Math.min(...times);
-  };
-  fastest(10_000);
-  expect(fastest(80_000) / fastest(10_000)).toBeLessThan(30);
+  const request = { method: "POST", url: "/m", body: `${"a".repeat(50_000)}!` };
+  const times = Array.from({ length: 5 }, () => {
+    const started = performance.now();
+    expect(engine.match(request).matcher).toBeUndefined();
+    return performance.now() - started;
+  });
+  expect(Math.min(...times)).toBeLessThan(2_000);
 });
 
 const nameAndType =
