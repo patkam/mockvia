@@ -2,8 +2,9 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { expect, it, vi } from "vitest";
-import { folder, openHost, shopFiles } from "./open-host.js";
+import { folder, loginYaml, openHost, shopFiles } from "./open-host.js";
 
 async function freePort(): Promise<number> {
   const server = createServer().listen(0, "127.0.0.1");
@@ -63,6 +64,19 @@ it("keeps the last good mocks while a file is broken", async () => {
     const project = await ready(path);
     expect(project.problems.length).toBeGreaterThan(0);
     expect(project.mocks).toHaveLength(2);
+  });
+});
+
+it("says nothing when a file is written again with the same content", async () => {
+  const { events, ready } = await openHost();
+  const path = await folder(shopFiles);
+  await ready(path);
+  await writeFile(join(path, "routes/login.yaml"), loginYaml);
+  await sleep(500);
+  expect(events).toEqual([]);
+  await writeFile(join(path, "mockvia.yaml"), "name: store\n");
+  await vi.waitFor(async () => {
+    expect((await ready(path)).project.name).toBe("store");
   });
 });
 

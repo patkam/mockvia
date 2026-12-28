@@ -1,5 +1,10 @@
 import type { LogEntry } from "@mockvia/engine";
-import { freeId, type MockFile, mockFileSchema } from "@mockvia/schema";
+import {
+  freeId,
+  type Matcher,
+  type MockFile,
+  mockFileSchema,
+} from "@mockvia/schema";
 import { expect, test } from "vitest";
 import {
   autoId,
@@ -19,21 +24,34 @@ import {
 } from "../src/model/changes.js";
 import {
   conditionsInJson,
+  conditionsOfMatcher,
   draftProblems,
   isUnsaved,
   type MatcherDraft,
   type MockDraft,
   matcherDraft,
+  matcherFile,
   mockDraft,
   mockFile,
   type ResponseDraft,
   responseDraft,
   responseFile,
-  summaryOf,
   withBodyMode,
   withJson,
 } from "../src/model/draft.js";
+import {
+  type ConditionDraft,
+  groupFile,
+  newCondition,
+  newGroup,
+  operatorOf,
+  operators,
+  operatorsFor,
+  withOperator,
+  withSource,
+} from "../src/model/groups.js";
 import { newRow } from "../src/model/rows.js";
+import { sentenceOf, type Words } from "../src/model/sentence.js";
 import { templateNamesOf } from "../src/model/suggestions.js";
 
 const full: MockFile = {
@@ -219,22 +237,121 @@ test("problems the engine cannot see are listed", () => {
   expect(mockFile(wrong).responses.ok).toBeDefined();
 });
 
-test("a matcher is summed up in one line", () => {
-  const [one, two, , , five] = mockDraft(full).matchers as MatcherDraft[];
-  expect(summaryOf(one as MatcherDraft)).toEqual([
-    "?a=1",
-    "?b",
-    "Accept~.*json",
-    "body.user.name=x",
-    "body.items[0].id=2",
-    "state.filled",
-    "state[{{params.id}}]",
-    "!state[2]",
-  ]);
-  expect(summaryOf(two as MatcherDraft)).toEqual(["body~x+"]);
-  expect(summaryOf(five as MatcherDraft)).toEqual([]);
-  const missing = matcherDraft({ id: "m", query: { a: { exists: false } } });
-  expect(summaryOf(missing)).toEqual(["!?a"]);
+const words: Words = (phrase, values = {}) =>
+  [phrase, ...Object.values(values)].join(" ");
+const sentence = (matcher: MatcherDraft | undefined) =>
+  sentenceOf(conditionsOfMatcher(matcher as MatcherDraft), words);
+
+test("a matcher is summed up in one sentence", () => {
+  const [one, two, , , five] = mockDraft(full).matchers;
+  expect(sentence(one)).toBe(
+    [
+      "a = 1",
+      "exists b",
+      "only",
+      "regex Accept .*json",
+      "user.name = x",
+      "items[0].id = 2",
+      "filled",
+      "has {{params.id}}",
+      "lacks 2",
+    ].join(" and "),
+  );
+  expect(sentence(two)).toContain("regex body x+");
+  expect(sentence(five)).toBe("");
+  const other = matcherDraft({
+    id: "m",
+    query: { a: { exists: false }, b: { not: "" }, c: { not: { regex: "x" } } },
+    exactQuery: true,
+    state: { empty: true },
+  });
+  expect(sentence(other)).toBe(
+    'missing a and b ≠ "" and notRegex c x and only and empty',
+  );
+});
+
+const grouped: Matcher = {
+  id: "m",
+  query: { name: "xxx" },
+  groups: [
+    {
+      any: [
+        { body: "type", is: "vip" },
+        { body: "type", is: "gold", note: "ลูกค้าทอง" },
+        {
+          all: [
+            { header: "X-Role", is: { not: "admin" } },
+            { text: { regex: ".*z.*" } },
+          ],
+        },
+        { query: "off", is: 1, off: true },
+      ],
+    },
+  ],
+};
+
+test("groups are kept as written, and read as a sentence", () => {
+  const draft = matcherDraft(grouped);
+  expect(matcherFile(draft, [])).toEqual(grouped);
+  expect(sentence(draft)).toBe(
+    "name = xxx and (type = vip or gold or (X-Role ≠ admin and regex body .*z.*))",
+  );
+  const same = matcherDraft({
+    id: "m",
+    query: { type: "a" },
+    groups: [{ any: [{ body: "type", is: 1 }] }],
+  });
+  expect(sentence(same)).toBe("query type = a and body type = 1");
+  const alone = matcherDraft({
+    id: "m",
+    groups: [
+      {
+        any: [
+          { query: "a", is: 1 },
+          { query: "b", is: 2 },
+        ],
+      },
+    ],
+  });
+  expect(sentence(alone)).toBe("a = 1 or b = 2");
+});
+
+test("rows of a group change what they look at and how", () => {
+  const blank = newCondition();
+  expect(groupFile({ ...newGroup(), items: [blank] })).toEqual([]);
+  const named = { ...blank, row: newRow({ name: "a", value: "x" }) };
+  const file = (item: ConditionDraft) =>
+    groupFile({ ...newGroup("all"), items: [item] })[0]?.all?.[0];
+  expect(file(withOperator(named, "notRegex"))).toEqual({
+    query: "a",
+    is: { not: { regex: "x" } },
+  });
+  expect(file(withOperator(named, "missing"))).toEqual({
+    query: "a",
+    is: { exists: false },
+  });
+  const text = withSource(named, "text");
+  expect(file(text)).toEqual({ text: { regex: "x" } });
+  expect(withSource(text, "text")).toEqual(text);
+  expect(operatorsFor("text")).not.toContain("is");
+  expect(
+    operators.map((name) => operatorOf(withOperator(named, name).row)),
+  ).toEqual(operators);
+});
+
+test("a mock with groups is saved as version 2, and a sample meets it", () => {
+  const draft = mockDraft({ ...full, method: "POST", matchers: [grouped] });
+  expect(isUnsaved(draft)).toBe(false);
+  expect(mockFile(draft).schemaVersion).toBe(2);
+  expect(sampleRequest(draft, draft.matchers[0])).toMatchObject({
+    url: "/?name=xxx",
+    body: expect.stringContaining('"type": "vip"'),
+  });
+  const refusing = matcherDraft({ id: "m", query: { a: { not: 1 }, b: 2 } });
+  expect(sampleRequest(draft, refusing).url).toBe("/?b=2");
+  expect(templateNamesOf(draft, [])).toEqual(
+    expect.arrayContaining(["body.type", "headers.X-Role", "query.off"]),
+  );
 });
 
 test("new mocks and copies get their own names", () => {

@@ -1,8 +1,10 @@
 export * from "./common.js";
+export * from "./conditions.js";
 export * from "./diagnostics.js";
+export { exampleOf } from "./example.js";
 export * from "./field-path.js";
 export * from "./json-schema.js";
-export { isUsed, shadowedMatchers } from "./matcher-order.js";
+export { shadowedMatchers } from "./matcher-order.js";
 export * from "./mock-file.js";
 export { freeId, slug } from "./names.js";
 export { type ParsedMock, parseMock, parseProject } from "./parse.js";

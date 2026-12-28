@@ -93,6 +93,29 @@ test("changing one value changes only that value", async () => {
   );
 });
 
+test("a mock that starts using groups is saved as version 2", async () => {
+  await useExample();
+  const file = route("users-search.yaml");
+  const mock = await usersSearch();
+  await saveMock(folder, mock);
+  expect(await read(file)).toContain("schemaVersion: 1");
+  mock.matchers?.push({
+    id: "either",
+    groups: [
+      {
+        any: [
+          { body: "type", is: "vip" },
+          { body: "type", is: "gold" },
+        ],
+      },
+    ],
+    response: "a",
+  });
+  await saveMock(folder, mock);
+  expect(await read(file)).toContain("schemaVersion: 2");
+  expect((await usersSearch()).matchers?.at(-1)?.groups).toHaveLength(1);
+});
+
 test("adding, removing and reordering keeps comments and the order of keys", async () => {
   await write({
     "mockvia.yaml": "name: x\n",

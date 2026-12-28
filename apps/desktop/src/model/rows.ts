@@ -1,6 +1,7 @@
 import {
   type ConditionValue,
   type RegexCondition,
+  refusedBy,
   scalarText,
 } from "@mockvia/schema";
 
@@ -13,6 +14,7 @@ export interface Row {
   value: string;
   kind: RowKind;
   ignoreCase: boolean;
+  not: boolean;
   note: string;
   original?: ConditionValue;
 }
@@ -32,12 +34,15 @@ export function newRow(change: Partial<Row> = {}): Row {
     value: "",
     kind: "is",
     ignoreCase: false,
+    not: false,
     note: "",
     ...change,
   };
 }
 
-function rowOf(name: string, condition: ConditionValue): Row {
+export function rowOf(name: string, condition: ConditionValue): Row {
+  const refused = refusedBy(condition);
+  if (refused !== undefined) return { ...rowOf(name, refused), not: true };
   if (condition === null || typeof condition !== "object") {
     const value = scalarText(condition) as string;
     return newRow({ name, value, original: condition });
@@ -45,7 +50,7 @@ function rowOf(name: string, condition: ConditionValue): Row {
   if ("exists" in condition) {
     return newRow({ name, kind: condition.exists ? "exists" : "missing" });
   }
-  const { regex, ignoreCase = false } = condition;
+  const { regex, ignoreCase = false } = condition as RegexCondition;
   return newRow({ name, value: regex, kind: "regex", ignoreCase });
 }
 
@@ -56,7 +61,16 @@ export function regexOf({
   return ignoreCase ? { regex: value, ignoreCase } : { regex: value };
 }
 
+type Refusable = Exclude<ReturnType<typeof refusedBy>, undefined>;
+
 export function conditionOf(row: Row): ConditionValue {
+  const { kind, not, ...rest } = row;
+  return not && (kind === "is" || kind === "regex")
+    ? { not: conditionOf({ ...rest, kind, not: false }) as Refusable }
+    : wantedBy(row);
+}
+
+function wantedBy(row: Row): ConditionValue {
   switch (row.kind) {
     case "exists":
       return { exists: true };

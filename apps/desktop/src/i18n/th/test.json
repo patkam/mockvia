@@ -44,5 +44,9 @@
     "update": "จะแก้ {{key}} ใน store {{store}}",
     "remove": "จะลบ {{key}} จาก store {{store}}",
     "clear": "จะลบทุกรายการใน store {{store}}"
+  },
+  "groups": {
+    "all": "ตรงทุกข้อ",
+    "any": "ตรงข้อใดข้อหนึ่ง"
   }
 }

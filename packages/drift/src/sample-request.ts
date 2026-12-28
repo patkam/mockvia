@@ -1,5 +1,6 @@
 import {
   type ConditionValue,
+  exampleOf,
   isSecretName,
   jsonFromFields,
   type Matcher,
@@ -93,8 +94,9 @@ function bodyOf(
 
 export function sampleRequest(
   mock: MockFile,
-  matcher: Matcher | undefined,
+  wanted: Matcher | undefined,
 ): Sampled {
+  const matcher = wanted && exampleOf(wanted);
   const url = urlOf(mock, matcher);
   if (typeof url !== "string") return url;
   const body = bodyOf(mock, matcher);

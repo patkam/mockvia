@@ -35,6 +35,10 @@ function headersOf(
   ]);
 }
 
+function wantedText(is: unknown): string {
+  return is === undefined ? "" : JSON.stringify(is);
+}
+
 function isJson(text: string): boolean {
   try {
     JSON.parse(text);
@@ -52,16 +56,34 @@ async function readBody(file: string): Promise<string> {
   }
 }
 
+function conditionLines(
+  node: MatchAnswer["tried"][number]["conditions"][number],
+  indent: string,
+  inGroup = false,
+): string[] {
+  const mark = inGroup ? (node.matched ? "✓ " : "✗ ") : "";
+  if ("conditions" in node) {
+    return [
+      `${indent}${mark || "✗ "}${node.match === "any" ? "ตรงข้อใดข้อหนึ่ง" : "ตรงทุกข้อ"}`,
+      ...node.conditions.flatMap((inner) =>
+        conditionLines(inner, `${indent}  `, true),
+      ),
+    ];
+  }
+  const { part, name, message = wantedText(node.is) } = node;
+  return [`${indent}${mark}${[part, name, message].filter(Boolean).join(" ")}`];
+}
+
 function linesOf(answer: MatchAnswer): string[] {
   const { mock, response, outcome, tried, forwarded } = answer;
-  const missed = tried.flatMap(({ id, matched, mismatches }) =>
+  const missed = tried.flatMap(({ id, matched, conditions }) =>
     matched
       ? [`  ✓ ${id}`]
       : [
           `  ✗ ${id}`,
-          ...mismatches.map(({ part, name, message }) =>
-            [`     `, part, name, message].filter(Boolean).join(" "),
-          ),
+          ...conditions
+            .filter((node) => !node.matched)
+            .flatMap((node) => conditionLines(node, "      ")),
         ],
   );
   const by = { override: " (override)", default: " (default)" } as const;

@@ -103,11 +103,24 @@ matchers:
 | `exactQuery` | `true` refuses other params                                     |
 | `headers`    | headers that must match                                         |
 | `body`       | `{ fields: { ... } }`, or `{ regex: "..." }` for the whole body |
+| `groups`     | groups of conditions, see below                                 |
 | `state`      | `empty`, `has` or `missing`                                     |
 | `response`   | id of a response in this mock                                   |
 | `check`      | sample request of this matcher                                  |
 
-A condition is a value, `{ regex: "..." }`, `{ exists: true }` for any value, or `{ exists: false }` for absent.
+A condition is a value, `{ regex: "..." }`, `{ exists: true }` for any value, `{ exists: false }` for absent, or `{ not: ... }` around a value or a regex.
+
+Each entry of `groups` is `{ all: [...] }` or `{ any: [...] }`. Every group must be met, together with the other conditions of the matcher. An item in the list is one of these:
+
+| Item                               | Meaning                                                          |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| `{ query: type, is: vip }`         | a query param                                                    |
+| `{ header: X-Type, is: vip }`      | a header                                                         |
+| `{ body: user.type, is: vip }`     | a field of the body                                              |
+| `{ text: { regex: "..." } }`       | the whole body as text, or `{ text: { not: { regex: "..." } } }` |
+| `{ all: [...] }`, `{ any: [...] }` | a group inside the group; it cannot hold another group           |
+
+`off: true` turns one item off and `note` describes it. Mockvia writes `schemaVersion: 2` when it saves a mock that uses `groups` or `not`, so that an older Mockvia asks for an update instead of misreading the file. Files without them stay at version 1.
 
 The app also writes `off` for rows that are turned off and `notes` for descriptions. Neither affects matching.
 

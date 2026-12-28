@@ -109,6 +109,41 @@ it("puts the state back", async () => {
   expect(await count()).toBe(0);
 });
 
+it("shows which row of a group did not match", async () => {
+  const { mockvia, folder } = await serveShop();
+  await writeFile(
+    join(folder, "routes/typed.yaml"),
+    `id: typed
+method: GET
+url: /typed
+responses: { ok: {} }
+matchers:
+  - id: vip
+    query: { name: xxx }
+    groups:
+      - any:
+          - { query: type, is: vip }
+          - { all: [{ query: type, is: gold }, { query: age, is: 18 }] }
+          - { text: { regex: x } }
+    response: ok
+`,
+  );
+  await vi.waitFor(
+    async () =>
+      expect((await mockvia("match", "GET", "/typed")).out).toContain("typed"),
+    5000,
+  );
+  const { out } = await mockvia("match", "GET", "/typed?name=xxx&type=gold");
+  expect(out).toContain(`  ✗ vip
+      ✗ ตรงข้อใดข้อหนึ่ง
+        ✗ query type ต้องเป็น "vip" แต่ได้ "gold"
+        ✗ ตรงทุกข้อ
+          ✓ query type "gold"
+          ✗ query age ไม่มีใน request
+        ✗ body "" ไม่ตรงกับ regex x`);
+  expect(out).not.toContain("query name");
+});
+
 it("tells which response a request gets, and why the others do not match", async () => {
   const { folder, mockvia, send, control } = await serveShop();
   const login = { username: "user", password: "12345" };

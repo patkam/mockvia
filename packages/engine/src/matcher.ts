@@ -1,10 +1,16 @@
 import {
+  type Condition,
+  type ConditionNode,
   type ConditionValue,
   compileRegex,
+  conditionsIn,
   type FieldPath,
+  type GroupMatch,
   isUsed,
   type Matcher,
   parseFieldPath,
+  type RegexCondition,
+  refusedBy,
   scalarText,
   secretHeaders,
   valuesAt,
@@ -20,13 +26,36 @@ export interface Mismatch {
   message: string;
 }
 
+export interface CheckedCondition {
+  matched: boolean;
+  part: MatchPart;
+  name?: string;
+  is?: ConditionValue;
+  message?: string;
+}
+
+export interface CheckedGroup {
+  matched: boolean;
+  match: GroupMatch;
+  conditions: CheckedNode[];
+}
+
+export type CheckedNode = CheckedCondition | CheckedGroup;
+
+export interface Checked {
+  matched: boolean;
+  mismatches: Mismatch[];
+  conditions: CheckedNode[];
+}
+
 export interface CompiledMatcher {
   id: string;
   response: string;
-  mismatches(context: RenderContext): Mismatch[];
+  check(context: RenderContext): Checked;
 }
 
-type Check = (context: RenderContext) => Mismatch | undefined;
+type Check = (context: RenderContext) => CheckedNode;
+type Problem = (context: RenderContext) => string | undefined;
 type ValueCheck = (values: readonly unknown[]) => string | undefined;
 
 const longestShown = 80;
@@ -43,10 +72,26 @@ function showAll(values: readonly unknown[]): string {
     .join(", ");
 }
 
+function compileNot(
+  refused: Exclude<ReturnType<typeof refusedBy>, undefined>,
+  secret: boolean,
+): ValueCheck {
+  const accepts = compileCondition(refused);
+  return (values) => {
+    if (accepts(values) !== undefined) return undefined;
+    if (secret) return "เป็นค่าที่ห้ามไว้";
+    return refused !== null && typeof refused === "object"
+      ? `ต้องไม่ตรงกับ regex ${refused.regex} แต่ได้ ${showAll(values)}`
+      : `ต้องไม่เป็น ${show(scalarText(refused) as string)} แต่ได้ ${showAll(values)}`;
+  };
+}
+
 function compileCondition(
   condition: ConditionValue,
   secret = false,
 ): ValueCheck {
+  const refused = refusedBy(condition);
+  if (refused !== undefined) return compileNot(refused, secret);
   const got = (values: readonly unknown[]) =>
     secret ? "ค่าที่ถูกปิดบัง" : showAll(values);
   if (condition !== null && typeof condition === "object") {
@@ -58,10 +103,11 @@ function compileCondition(
               ? `ต้องไม่มี แต่ request ส่ง ${got(values)}`
               : undefined;
     }
-    const regex = compileRegex(condition);
+    const regex = compileRegex(condition as RegexCondition);
     return oneOf(
       (text) => regex.test(text),
-      (values) => `${got(values)} ไม่ตรงกับ regex ${condition.regex}`,
+      (values) =>
+        `${got(values)} ไม่ตรงกับ regex ${(condition as RegexCondition).regex}`,
     );
   }
   const expected = scalarText(condition) as string;
@@ -86,41 +132,13 @@ function oneOf(
   };
 }
 
-function queryChecks({ query = {}, exactQuery }: Matcher): Check[] {
-  const checks = Object.entries(query).map(([name, condition]): Check => {
-    const check = compileCondition(condition);
-    return ({ request }) => {
-      const message = check(request.query.get(name) ?? []);
-      return message ? { part: "query", name, message } : undefined;
-    };
-  });
-  if (!exactQuery) return checks;
-  return [
-    ...checks,
-    ({ request }) => {
-      const extra = [...request.query.keys()].filter(
-        (name) => !Object.hasOwn(query, name),
-      );
-      return extra.length > 0
-        ? { part: "query", message: `มี param อื่น: ${extra.join(", ")}` }
-        : undefined;
-    },
-  ];
-}
-
-function headerChecks({ headers = {} }: Matcher): Check[] {
-  return Object.entries(headers).map(([name, condition]) => {
-    const key = name.toLowerCase();
-    const check = compileCondition(condition, secretHeaders.has(key));
-    return ({ request }) => {
-      const value = request.headers.get(key);
-      const message = check(value === undefined ? [] : [value]);
-      return message ? { part: "headers", name, message } : undefined;
-    };
-  });
-}
-
 const tooLarge = "body ใหญ่เกินที่นำมาเทียบได้ เพิ่ม matchBodyBytes ใน mockvia.yaml ได้";
+const notFields = "body ไม่ใช่ JSON หรือ form";
+
+function fieldsProblem({ body }: RequestView): string | undefined {
+  if (body.kind === "too-large") return tooLarge;
+  return body.kind === "text" ? notFields : undefined;
+}
 
 function fieldValues({ body }: RequestView, path: FieldPath): unknown[] {
   if (!("value" in body)) return [];
@@ -128,96 +146,138 @@ function fieldValues({ body }: RequestView, path: FieldPath): unknown[] {
   return body.kind === "form" ? values.flat() : values;
 }
 
-function bodyChecks({ body: condition }: Matcher): Check[] {
-  if (!condition) return [];
-  if ("regex" in condition) {
-    const regex = compileRegex(condition);
-    return [
-      ({ request: { body } }) => {
-        if (body.kind === "too-large") {
-          return { part: "body", message: tooLarge };
-        }
-        const text = "text" in body ? body.text : "";
-        return regex.test(text)
-          ? undefined
-          : {
-              part: "body",
-              message: `${show(text)} ไม่ตรงกับ regex ${condition.regex}`,
-            };
-      },
-    ];
-  }
-  const problem: Check = ({ request: { body } }) => {
-    if (body.kind === "too-large") return { part: "body", message: tooLarge };
-    return body.kind === "text"
-      ? { part: "body", message: "body ไม่ใช่ JSON หรือ form" }
-      : undefined;
-  };
-  const checks = Object.entries(condition.fields).map(
-    ([name, value]): Check => {
-      const path = parseFieldPath(name);
-      const check = compileCondition(value);
-      return (context) => {
-        if (problem(context)) return undefined;
-        const message = check(fieldValues(context.request, path));
-        return message ? { part: "body", name, message } : undefined;
-      };
-    },
-  );
-  return [problem, ...checks];
-}
-
-function stateChecks({ state }: Matcher): Check[] {
-  if (!state) return [];
-  const checks: Check[] = [];
-  const { empty, has, missing } = state;
-  if (empty !== undefined) {
-    checks.push(({ store }) =>
-      (store?.count === 0) === empty
-        ? undefined
-        : {
-            part: "state",
-            message: empty
-              ? `store มี ${store?.count} รายการ แต่ต้องว่าง`
-              : "store ว่าง แต่ต้องมีรายการ",
-          },
+function valueCheck({
+  part,
+  name,
+  value,
+}: Condition & { type: "value" }): Check {
+  const key = name.toLowerCase();
+  const secret = part === "headers" && secretHeaders.has(key);
+  const check = compileCondition(value, secret);
+  const shown = { part, name, ...(!secret && { is: value }) };
+  if (part === "body") {
+    const path = parseFieldPath(name);
+    return answer(
+      shown,
+      ({ request }) =>
+        fieldsProblem(request) ?? check(fieldValues(request, path)),
     );
   }
-  for (const [template, wanted] of [
-    [has, true],
-    [missing, false],
-  ] as const) {
-    if (template === undefined) continue;
-    const render = compileText(template);
-    checks.push((context) => {
-      const key = render(context);
-      return (context.store?.has(key) ?? false) === wanted
-        ? undefined
-        : {
-            part: "state",
-            message: wanted
-              ? `ไม่มีรายการ ${show(key)} ใน store`
-              : `มีรายการ ${show(key)} ใน store แล้ว`,
-          };
-    });
+  if (part === "query") {
+    return answer(shown, ({ request }) => check(request.query.get(name) ?? []));
   }
-  return checks;
+  return answer(shown, ({ request }) => {
+    const sent = request.headers.get(key);
+    return check(sent === undefined ? [] : [sent]);
+  });
+}
+
+function textCheck({ value }: Condition & { type: "text" }): Check {
+  const check = compileCondition(value);
+  return answer({ part: "body", is: value }, ({ request: { body } }) => {
+    if (body.kind === "too-large") return tooLarge;
+    return check(["text" in body ? body.text : ""]);
+  });
+}
+
+function stateCheck(condition: Condition & { type: "empty" | "key" }): Problem {
+  if (condition.type === "empty") {
+    const { empty } = condition;
+    return ({ store }) => {
+      if ((store?.count === 0) === empty) return undefined;
+      return empty
+        ? `store มี ${store?.count} รายการ แต่ต้องว่าง`
+        : "store ว่าง แต่ต้องมีรายการ";
+    };
+  }
+  const { has } = condition;
+  const render = compileText(condition.key);
+  return (context) => {
+    const key = render(context);
+    if ((context.store?.has(key) ?? false) === has) return undefined;
+    return has
+      ? `ไม่มีรายการ ${show(key)} ใน store`
+      : `มีรายการ ${show(key)} ใน store แล้ว`;
+  };
+}
+
+function answer(
+  shown: Omit<CheckedCondition, "matched" | "message">,
+  problem: Problem,
+): Check {
+  return (context) => {
+    const message = problem(context);
+    return message === undefined
+      ? { matched: true, ...shown }
+      : { matched: false, ...shown, message };
+  };
+}
+
+function compileNode(node: ConditionNode): Check {
+  switch (node.type) {
+    case "value":
+      return valueCheck(node);
+    case "text":
+      return textCheck(node);
+    case "only": {
+      const { names } = node;
+      return answer({ part: "query" }, ({ request }) => {
+        const extra = [...request.query.keys()].filter(
+          (name) => !names.includes(name),
+        );
+        return extra.length > 0 ? `มี param อื่น: ${extra.join(", ")}` : undefined;
+      });
+    }
+    case "empty":
+    case "key":
+      return answer({ part: "state" }, stateCheck(node));
+    case "group": {
+      const { match } = node;
+      const checks = node.conditions.map(compileNode);
+      return (context) => {
+        const conditions = checks.map((check) => check(context));
+        const matched =
+          match === "all"
+            ? conditions.every((condition) => condition.matched)
+            : conditions.some((condition) => condition.matched);
+        return { matched, match, conditions };
+      };
+    }
+  }
+}
+
+function mismatchesIn(nodes: readonly CheckedNode[]): Mismatch[] {
+  return nodes.flatMap((node) => {
+    if (node.matched) return [];
+    if ("conditions" in node) return mismatchesIn(node.conditions);
+    const { part, name, message = "" } = node;
+    const isWhole = message === tooLarge || message === notFields;
+    return name === undefined || isWhole
+      ? { part, message }
+      : { part, name, message };
+  });
+}
+
+function withoutRepeats(mismatches: readonly Mismatch[]): Mismatch[] {
+  const known = new Map(
+    mismatches.map((mismatch) => [JSON.stringify(mismatch), mismatch]),
+  );
+  return [...known.values()];
 }
 
 export function compileMatchers(
   matchers: readonly Matcher[],
 ): CompiledMatcher[] {
   return matchers.filter(isUsed).map((matcher) => {
-    const checks = [
-      ...queryChecks(matcher),
-      ...headerChecks(matcher),
-      ...bodyChecks(matcher),
-      ...stateChecks(matcher),
-    ];
+    const checks = conditionsIn(matcher).map(compileNode);
     return {
       id: matcher.id,
       response: matcher.response as string,
-      mismatches: (context) => checks.flatMap((check) => check(context) ?? []),
+      check(context) {
+        const conditions = checks.map((check) => check(context));
+        const mismatches = withoutRepeats(mismatchesIn(conditions));
+        return { matched: mismatches.length === 0, mismatches, conditions };
+      },
     };
   });
 }

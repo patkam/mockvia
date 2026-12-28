@@ -42,6 +42,11 @@ describe.each(["en", "th"])("the docs in %s", (language) => {
   test("show parts of a mock that open", async () => {
     const responses = await page(`${language}/responses.md`);
     const matchers = await page(`${language}/matchers.md`);
+    const [, , groups = ""] = matchers.split(/^```yaml\n/m);
+    parseMock(
+      "groups.yaml",
+      `id: groups\nmethod: POST\nurl: /search\nresponses: { vip: {} }\n${groups.split("```")[0]}`,
+    );
     const part = (text: string) => /^```yaml\n(.*?)^```/ms.exec(text)?.[1];
     parseMock(
       "post-cart.yaml",

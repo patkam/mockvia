@@ -1,6 +1,6 @@
 import type { MockCoverage, Reply } from "@mockvia/engine";
 import type { MatcherDraft, MockDraft } from "../../model/draft.js";
-import { summaryOf } from "../../model/draft.js";
+import { conditionsOfMatcher } from "../../model/draft.js";
 import type { Selection } from "./drafts.js";
 
 export type TryState = "matched" | "missed" | "untried";
@@ -48,7 +48,5 @@ export type MatcherWarning = "noConditions" | "noWire";
 
 export function warningOf(matcher: MatcherDraft): MatcherWarning | undefined {
   if (matcher.response === undefined) return "noWire";
-  return summaryOf(matcher).length === 0 && !matcher.exactQuery
-    ? "noConditions"
-    : undefined;
+  return conditionsOfMatcher(matcher).length === 0 ? "noConditions" : undefined;
 }

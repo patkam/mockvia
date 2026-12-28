@@ -1,12 +1,13 @@
-import type { Reply, TriedMatcher } from "@mockvia/engine";
+import type { CheckedNode, Reply, TriedMatcher } from "@mockvia/engine";
 import { type Method, methods } from "@mockvia/schema";
-import { ClipboardPaste, WandSparkles } from "lucide-react";
+import { Check, ClipboardPaste, WandSparkles, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EngineText, FailureText } from "../../app/failures.js";
 import { Button } from "../../components/ui/button.js";
 import { Card, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
+import { classNames } from "../../components/ui/class-names.js";
 import { FieldProblem, Input, TextArea } from "../../components/ui/input.js";
 import { JsonEditor } from "../../components/ui/json-editor.js";
 import { Select } from "../../components/ui/select.js";
@@ -14,32 +15,76 @@ import { StatusChip } from "../../components/ui/status-chip.js";
 import { Tabs } from "../../components/ui/tabs.js";
 import { type TestRequest, testRequestOf } from "../../model/changes.js";
 import { formatJson, jsonProblem } from "../../model/json-text.js";
+import { valuePhrase } from "../../model/sentence.js";
 import { headerNames } from "./checks.js";
 import { CurlDialog } from "./curl-dialog.js";
 import { KeyValueTable } from "./key-value-table.js";
+import { useWords } from "./sentence.js";
 
 const testMethods = methods.filter(
   (method): method is Exclude<Method, "ANY"> => method !== "ANY",
 );
 
-function Reasons({ matcher }: { matcher: TriedMatcher }) {
+function ConditionResult({ node }: { node: CheckedNode }) {
   const { t } = useTranslation("test");
+  const words = useWords();
+  const Icon = node.matched ? Check : X;
+  const icon = (
+    <Icon
+      size={12}
+      aria-label={t(node.matched ? "matched" : "missed")}
+      className={classNames(
+        "mt-[3px] shrink-0",
+        node.matched ? "text-passed" : "text-failed",
+      )}
+    />
+  );
+  if ("conditions" in node) {
+    return (
+      <li
+        className={classNames(
+          "flex gap-1 rounded",
+          !node.matched && "bg-failed-soft",
+        )}
+      >
+        {icon}
+        <div className="min-w-0 flex-1">
+          {t(`groups.${node.match}`)}
+          <ConditionResults nodes={node.conditions} />
+        </div>
+      </li>
+    );
+  }
+  const { part, name, is, message } = node;
+  const wanted =
+    is === undefined ? name : valuePhrase(words, name ?? "", is).trim();
   return (
-    <ul className="flex list-disc flex-col gap-0.5 pl-4 text-xs">
-      {matcher.mismatches.map(({ part, name, message }) => (
-        <li
-          key={`${part}.${name}.${message}`}
-          className="[overflow-wrap:anywhere]"
-        >
-          <span className="text-muted">
-            {t(`parts.${part}`)}
-            {name !== undefined && (
-              <span className="font-mono">{` ${name}`}</span>
-            )}
-            {": "}
-          </span>
-          <EngineText text={message} />
-        </li>
+    <li className="flex gap-1">
+      {icon}
+      <span
+        className={classNames(
+          "min-w-0 [overflow-wrap:anywhere]",
+          node.matched && "text-muted",
+        )}
+      >
+        <span className="text-muted">
+          {t(`parts.${part}`)}
+          {wanted !== undefined && (
+            <span className="font-mono">{` ${wanted}`}</span>
+          )}
+          {message !== undefined && ": "}
+        </span>
+        {message !== undefined && <EngineText text={message} />}
+      </span>
+    </li>
+  );
+}
+
+function ConditionResults({ nodes }: { nodes: readonly CheckedNode[] }) {
+  return (
+    <ul className="flex flex-col gap-0.5 text-xs">
+      {[...nodes.entries()].map(([position, node]) => (
+        <ConditionResult key={position} node={node} />
       ))}
     </ul>
   );
@@ -58,7 +103,7 @@ export function TriedList({ tried }: { tried: readonly TriedMatcher[] }) {
             </Chip>
             <span className="font-semibold">{matcher.id}</span>
           </span>
-          <Reasons matcher={matcher} />
+          <ConditionResults nodes={matcher.conditions} />
         </li>
       ))}
     </ol>

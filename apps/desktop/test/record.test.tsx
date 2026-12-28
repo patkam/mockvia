@@ -141,8 +141,8 @@ test("real answers are recorded, reviewed and saved", async () => {
   await (await orders()).findByText(/พบค่าลับ/);
 
   const queries = within(await region("GET /a"));
-  queries.getByText("?q=1 · Default");
-  queries.getByText("?q=2");
+  queries.getByText("q = 1 · Default");
+  queries.getByText("q = 2");
   const none = within(await region("GET /none"));
   await user.click(none.getByRole("button", { name: "no-content" }));
   await none.findByText("ไม่มี body");

@@ -187,7 +187,7 @@ test.each([
   ],
   [
     "{ id: x, response: ok, query: { a: [1] } }",
-    ['"a" ต้องเป็นค่าเดียว, { regex: "..." } หรือ { exists: true }'],
+    ['"a" ต้องเป็นค่าเดียว, { regex: "..." }, { exists: true } หรือ { not: ... }'],
   ],
   [
     "{ id: x, response: 404 }",
@@ -257,8 +257,8 @@ test.each([
 });
 
 test("a file from a newer Mockvia asks for an update", () => {
-  expect(mockErrors("schemaVersion: 2\nnew: thing\n")).toEqual([
-    "m.yaml:1:16 ไฟล์นี้ใช้รูปแบบเวอร์ชัน 2 แต่ Mockvia ตัวนี้รองรับถึง 1 ให้อัปเดต Mockvia",
+  expect(mockErrors("schemaVersion: 3\nnew: thing\n")).toEqual([
+    "m.yaml:1:16 ไฟล์นี้ใช้รูปแบบเวอร์ชัน 3 แต่ Mockvia ตัวนี้รองรับถึง 2 ให้อัปเดต Mockvia",
   ]);
 });
 

@@ -2,10 +2,17 @@ import { z } from "zod";
 import { regexProblem } from "./regex.js";
 
 export const schemaVersion = 1;
+export const groupsVersion = 2;
 
 export const schemaVersionSchema = z
   .literal(schemaVersion)
   .describe("เวอร์ชันของรูปแบบไฟล์ ไม่ใส่คือ 1");
+
+export const mockVersionSchema = z
+  .literal([schemaVersion, groupsVersion])
+  .describe(
+    "เวอร์ชันของรูปแบบไฟล์ ไม่ใส่คือ 1 ไฟล์ที่ใช้ groups หรือ not คือ 2 Mockvia ใส่ให้ตอนบันทึก",
+  );
 
 export const nonEmptyString = z.string().min(1);
 

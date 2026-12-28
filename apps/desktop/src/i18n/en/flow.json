@@ -16,7 +16,6 @@
   "dragHint": "Drag to reorder",
   "matched": "Matched",
   "missed": "Not matched",
-  "exactQuery": "No other params",
   "noWire": "Not wired to a response",
   "noConditions": "No conditions, so it is not used",
   "default": "Default",
@@ -38,5 +37,18 @@
   "respondTo": "{{name}} responds with",
   "nothing": "Nothing",
   "moveUp": "Move {{name}} up",
-  "moveDown": "Move {{name}} down"
+  "moveDown": "Move {{name}} down",
+  "sentence": {
+    "and": "and",
+    "or": "or",
+    "regex": "{{name}} matches regex {{value}}",
+    "notRegex": "{{name}} does not match regex {{value}}",
+    "exists": "has {{name}}",
+    "missing": "no {{name}}",
+    "only": "no other params",
+    "empty": "the store is empty",
+    "filled": "the store has items",
+    "has": "the store has key {{key}}",
+    "lacks": "the store has no key {{key}}"
+  }
 }

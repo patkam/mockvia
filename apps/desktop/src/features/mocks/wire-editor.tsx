@@ -17,11 +17,7 @@ import { useTranslation } from "react-i18next";
 import { Chip } from "../../components/ui/chip.js";
 import { classNames } from "../../components/ui/class-names.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
-import {
-  type MatcherDraft,
-  type ResponseDraft,
-  summaryOf,
-} from "../../model/draft.js";
+import type { MatcherDraft, ResponseDraft } from "../../model/draft.js";
 import {
   type FlowProps,
   isDefaultChosen,
@@ -33,6 +29,7 @@ import {
   warningOf,
 } from "./flow-parts.js";
 import { useResponseName } from "./response-name.js";
+import { useSentence } from "./sentence.js";
 
 const rowHeight = 62;
 const nodeHeight = 50;
@@ -92,7 +89,7 @@ function Out() {
 function MatcherBox({ data }: NodeProps<MatcherNode>) {
   const { t } = useTranslation("flow");
   const { matcher, order, tried, warning, selected, onSelect } = data;
-  const conditions = summaryOf(matcher).join("  ");
+  const conditions = useSentence()(matcher);
   return (
     <div
       className={classNames(
@@ -130,7 +127,7 @@ function MatcherBox({ data }: NodeProps<MatcherNode>) {
           title={conditions}
           className={classNames(
             "block truncate text-[11px]",
-            warning ? "text-warning" : "font-mono text-muted",
+            warning ? "text-warning" : "text-muted",
           )}
         >
           {warning ? (
@@ -139,7 +136,7 @@ function MatcherBox({ data }: NodeProps<MatcherNode>) {
               {t(warning)}
             </>
           ) : (
-            conditions || t("exactQuery")
+            conditions
           )}
         </span>
       </button>
