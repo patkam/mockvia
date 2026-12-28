@@ -1,4 +1,4 @@
-import type { BrokenProject } from "@mockvia/protocol";
+import { type BrokenProject, isRemote } from "@mockvia/protocol";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
@@ -8,6 +8,7 @@ import { ProjectContext } from "../../app/project.js";
 import { baseName, parentOf } from "../../app/saved-state.js";
 import { Button } from "../../components/ui/button.js";
 import { EmptyCard } from "../../components/ui/card.js";
+import { ReconnectServer, ServerTrouble } from "../servers/server-trouble.js";
 import { useCreateProject } from "./create-project-dialog.js";
 import { BrokenProjectText, useOpenProject } from "./open-project.js";
 
@@ -72,8 +73,12 @@ export function ProjectStatePage({
   }, [name, path, renameProject]);
   if (error) return <FailureText error={error} />;
   if (!data) return <p role="status">{t("loading")}</p>;
-  return data.state === "ready" ? (
-    <ProjectContext value={data}>{children}</ProjectContext>
+  if (data.state === "ready") {
+    return <ProjectContext value={data}>{children}</ProjectContext>;
+  }
+  if (data.state === "notConnected") return <ReconnectServer url={path} />;
+  return isRemote(path) ? (
+    <ServerTrouble project={data} />
   ) : (
     <UnreadableProject project={data} />
   );

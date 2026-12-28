@@ -4,7 +4,13 @@
 
 เครื่องมือเทสต์ใช้ API นี้อ่านและสั่ง mock server ที่ทำงานอยู่ มันเปิดพร้อม server ทั้งในแอปและใน `mockvia serve` ที่ `http://127.0.0.1:4100/__mockvia` เปลี่ยน port ได้ที่ `controlPort` ใน `mockvia.yaml`
 
-API นี้ไม่มีรหัสผ่าน ตอบเฉพาะโปรแกรมบนเครื่องเดียวกัน และปฏิเสธ request จากหน้าเว็บ จึงต้องเรียกจาก Node.js หรือ shell ไม่ใช่จากโค้ดในหน้าเว็บ
+ค่าเริ่มต้นไม่มีรหัสผ่าน และตอบเฉพาะโปรแกรมบนเครื่องเดียวกัน ส่วน server ที่ [ใช้กันทั้งทีม](reference-cli.md#ใช้-server-เดียวกันทั้งทีม) มี token ทุกคำสั่งต้องส่ง token ด้วย:
+
+```sh
+curl -H "Authorization: Bearer $MOCKVIA_TOKEN" http://mock.team:4100/__mockvia/health
+```
+
+API นี้ปฏิเสธ request จากหน้าเว็บเสมอ จึงต้องเรียกจาก Node.js หรือ shell ไม่ใช่จากโค้ดในหน้าเว็บ
 
 รายละเอียดของทุก request และคำตอบอยู่ในเอกสาร OpenAPI ที่ `/__mockvia/openapi.json`
 
@@ -15,6 +21,7 @@ path ทั้งหมดอยู่ใต้ `/__mockvia`
 | Endpoint                            | ทำอะไร                                                                                 |
 | ----------------------------------- | -------------------------------------------------------------------------------------- |
 | `GET /health`                       | สถานะ, version, ชื่อ project, โฟลเดอร์ และ port                                           |
+| `POST /reload`                      | อ่าน project ใหม่ ถ้าเปิดจาก git จะดึงมาก่อน                                                 |
 | `GET /routes`                       | ทุก mock พร้อม response, matcher, default, override และรายการ preset                     |
 | `PUT /routes/{routeId}/override`    | บังคับ response: `{ "response": "error-500" }`                                           |
 | `DELETE /routes/{routeId}/override` | ยกเลิก override นั้น                                                                      |
@@ -69,7 +76,7 @@ curl -X PUT 'http://127.0.0.1:4100/__mockvia/preset?session=test-1' \
 
 ## รอ request ใหม่
 
-`GET /log` คืน `lastId` ให้เก็บค่านี้ไว้ สั่งงานหน้าเว็บ แล้วเรียก `/log?after=<lastId>` จะได้เฉพาะ request ที่เข้ามาหลังจากนั้น
+`GET /log` คืน `lastId` ให้เก็บค่านี้ไว้ สั่งงานหน้าเว็บ แล้วเรียก `/log?after=<lastId>` จะได้เฉพาะ request ที่เข้ามาหลังจากนั้น ส่วน `logId` เปลี่ยนเมื่อ log ถูกล้างหรือ server เริ่มใหม่
 
 ## Coverage
 
@@ -83,18 +90,21 @@ error มี `code` ที่คงที่ให้โปรแกรมใช
 { "error": { "code": "ROUTE_NOT_FOUND", "message": "..." } }
 ```
 
-| Code                 | Status | ความหมาย                            |
-| -------------------- | ------ | ----------------------------------- |
-| `INVALID_REQUEST`    | 400    | body หรือ query ไม่ถูกต้อง              |
-| `STATE_ITEM_INVALID` | 400    | มีรายการที่ไม่มี key หรือ key ซ้ำกัน        |
-| `NOT_ALLOWED`        | 403    | เรียกจากหน้าเว็บหรือจากเครื่องอื่น          |
-| `ROUTE_NOT_FOUND`    | 404    | ไม่มี mock นี้                          |
-| `RESPONSE_NOT_FOUND` | 404    | mock นี้ไม่มี response นี้                |
-| `PRESET_NOT_FOUND`   | 404    | ไม่มี preset นี้                        |
-| `STATE_NOT_FOUND`    | 404    | ไม่มี store นี้                         |
-| `ENDPOINT_NOT_FOUND` | 404    | ไม่มี endpoint นี้                      |
-| `PROJECT_PROBLEM`    | 422    | project ยังไม่พร้อม เช่น ไม่มีไฟล์ OpenAPI |
-| `INTERNAL`           | 500    | ข้อผิดพลาดใน Mockvia เอง              |
+| Code                 | Status | ความหมาย                                           |
+| -------------------- | ------ | -------------------------------------------------- |
+| `INVALID_REQUEST`    | 400    | body หรือ query ไม่ถูกต้อง                             |
+| `STATE_ITEM_INVALID` | 400    | มีรายการที่ไม่มี key หรือ key ซ้ำกัน                       |
+| `UNAUTHORIZED`       | 401    | ไม่มี token หรือ token ผิด                             |
+| `NOT_ALLOWED`        | 403    | เรียกจากหน้าเว็บ หรือจากเครื่องอื่นโดย server ไม่ได้ตั้ง token |
+| `READ_ONLY`          | 403    | server เปิดด้วย `--read-only`                        |
+| `ROUTE_NOT_FOUND`    | 404    | ไม่มี mock นี้                                         |
+| `RESPONSE_NOT_FOUND` | 404    | mock นี้ไม่มี response นี้                               |
+| `PRESET_NOT_FOUND`   | 404    | ไม่มี preset นี้                                       |
+| `STATE_NOT_FOUND`    | 404    | ไม่มี store นี้                                        |
+| `ENDPOINT_NOT_FOUND` | 404    | ไม่มี endpoint นี้                                     |
+| `PROJECT_PROBLEM`    | 422    | project ยังไม่พร้อม เช่น ไม่มีไฟล์ OpenAPI                |
+| `SOURCE_UNAVAILABLE` | 502    | ดึง project จาก git ไม่ได้                            |
+| `INTERNAL`           | 500    | ข้อผิดพลาดใน Mockvia เอง                             |
 
 ## เรียกจาก TypeScript
 
@@ -111,4 +121,6 @@ await mockvia.reset();
 const own = mockvia.withSession("test-1");
 await own.setOverride("post-orders", "error-500");
 await mockvia.endSession("test-1");
+
+const team = new ControlClient("https://control.mock.team", "test-1", token);
 ```

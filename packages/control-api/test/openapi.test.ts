@@ -16,6 +16,7 @@ test("the document opens as OpenAPI with every reference in place", async () => 
     expect(problems).toEqual([]);
     expect(operations.map(({ method, path }) => `${method} ${path}`)).toEqual([
       "GET /health",
+      "POST /reload",
       "GET /routes",
       "PUT /routes/{routeId}/override",
       "DELETE /routes/{routeId}/override",

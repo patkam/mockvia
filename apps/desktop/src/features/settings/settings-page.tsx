@@ -1,5 +1,6 @@
 import { languages, translate } from "@mockvia/messages";
-import { openApiSourceSchema } from "@mockvia/schema";
+import type { ParamsOf } from "@mockvia/protocol";
+import { corsSchema, openApiSourceSchema } from "@mockvia/schema";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
 import { useCall } from "../../app/engine.js";
@@ -17,6 +18,7 @@ import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { Tick } from "../../components/ui/tick.js";
 import { languageNames } from "../../i18n/index.js";
+import { ServersCard } from "../servers/servers-card.js";
 
 function AppCard() {
   const { t } = useTranslation("settings");
@@ -91,11 +93,48 @@ function OpenApiField() {
   );
 }
 
+const originsIn = (text: string) => text.split(/[\s,]+/).filter(Boolean);
+
+function OriginsField({
+  origins,
+  onSave,
+}: {
+  origins: readonly string[];
+  onSave(cors: true | string[]): Promise<boolean>;
+}) {
+  const { t } = useTranslation("settings");
+  const language = useLanguage();
+  return (
+    <div className="flex max-w-[560px] flex-col gap-1 pt-1.5 pl-5">
+      <SavedInput
+        aria-label={t("origins")}
+        className="font-mono"
+        placeholder={t("everyOrigin")}
+        value={origins.join(", ")}
+        check={(text) => {
+          const [first] = originsIn(text).flatMap(
+            (origin) => corsSchema.safeParse([origin]).error?.issues ?? [],
+          );
+          return first && translate(first.message, language);
+        }}
+        onSave={(text) => {
+          const list = originsIn(text);
+          return onSave(list.length > 0 ? list : true);
+        }}
+      />
+      <p className="text-muted text-xs">{t("originsHelp")}</p>
+    </div>
+  );
+}
+
 function ProjectCard() {
   const { t } = useTranslation("settings");
   const { path, project } = useProject();
   const call = useCall();
   const attempt = useAttempt();
+  const { cors = true } = project;
+  const change = (changes: ParamsOf<"project.update">["changes"]) =>
+    attempt(() => call("project.update", { path, changes }));
   return (
     <Card className="flex flex-col gap-3 p-3.5">
       <div className="flex items-baseline gap-2">
@@ -107,14 +146,16 @@ function ProjectCard() {
         <div key={name}>
           <Tick
             label={t(name)}
-            checked={project[name] ?? true}
-            onChange={(checked) =>
-              attempt(() =>
-                call("project.update", { path, changes: { [name]: checked } }),
-              )
-            }
+            checked={project[name] !== false}
+            onChange={(checked) => change({ [name]: checked })}
           />
           <p className="pl-5 text-muted text-xs">{t(`${name}Help`)}</p>
+          {name === "cors" && cors !== false && (
+            <OriginsField
+              origins={cors === true ? [] : cors}
+              onSave={(origins) => change({ cors: origins })}
+            />
+          )}
         </div>
       ))}
     </Card>
@@ -127,6 +168,7 @@ export function SettingsPage({ inProject = false }: { inProject?: boolean }) {
     <>
       <PageHeader title={t("settings")} />
       <AppCard />
+      <ServersCard />
       {inProject && <ProjectCard />}
     </>
   );

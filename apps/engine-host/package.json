@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@mockvia/control-api": "workspace:*",
+    "@mockvia/control-client": "workspace:*",
     "@mockvia/drift": "workspace:*",
     "@mockvia/engine": "workspace:*",
     "@mockvia/importers": "workspace:*",
@@ -26,7 +27,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@mockvia/control-client": "workspace:*",
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2"
   }

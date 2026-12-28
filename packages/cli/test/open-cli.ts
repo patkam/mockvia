@@ -34,12 +34,14 @@ export async function freePort() {
 export function cliIn(
   folder: string,
   untilStopped: () => Promise<void> = async () => {},
+  env: Record<string, string> = {},
 ) {
   const out: string[] = [];
   const errors: string[] = [];
   const start = (...args: string[]) =>
     run(args, {
       folder,
+      env,
       print: (line) => out.push(line),
       printError: (line) => errors.push(line),
       untilStopped,
@@ -53,14 +55,19 @@ export function cliIn(
   return { out, errors, start, mockvia };
 }
 
-export async function serveShop() {
+export async function serveShop(
+  options: string[] = [],
+  env: Record<string, string> = {},
+) {
   const folder = await shopCopy();
   let stop = () => {};
   const stopped = new Promise<void>((resolve) => {
     stop = resolve;
   });
-  const server = cliIn(folder, () => stopped);
-  const running = server.start("serve", "--port", "0", "--control-port", "0");
+  const server = cliIn(folder, () => stopped, env);
+  const running = server.start(
+    ...["serve", "--port", "0", "--control-port", "0", ...options],
+  );
   cleanups.push(async () => {
     stop();
     await running;

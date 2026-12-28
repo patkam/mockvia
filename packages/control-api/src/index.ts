@@ -1,2 +1,10 @@
-export type { ControlChange, ControlledProject } from "./project.js";
-export { startControlApi } from "./server.js";
+export type {
+  ControlChange,
+  ControlledProject,
+  Reloaded,
+} from "./project.js";
+export {
+  type ControlOptions,
+  checkExposure,
+  startControlApi,
+} from "./server.js";

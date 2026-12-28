@@ -1,4 +1,8 @@
-import { type ControlChange, startControlApi } from "@mockvia/control-api";
+import {
+  type ControlChange,
+  type Reloaded,
+  startControlApi,
+} from "@mockvia/control-api";
 import {
   EngineError,
   type LocalServer,
@@ -59,7 +63,7 @@ export class ProjectSession {
     send: Send,
   ): Promise<ProjectSession> {
     const session = new ProjectSession(path, version, send);
-    await session.#reload();
+    await session.#open();
     session.#watcher = await watchFolder(
       path,
       (loaded) => {
@@ -201,6 +205,7 @@ export class ProjectSession {
         mockServer,
         version: this.#version,
         problems: () => this.#problems,
+        reload: () => this.#inTurn(() => this.#readAgain()),
         onChange: (change) => this.#tell(change),
       });
     } catch (error) {
@@ -222,7 +227,20 @@ export class ProjectSession {
     return running;
   }
 
-  async #reload(): Promise<void> {
+  async #readAgain(): Promise<Reloaded> {
+    try {
+      const loaded = await loadProject(this.path);
+      this.#take(loaded);
+      return { warnings: loaded.warnings };
+    } catch (error) {
+      if (error instanceof MockviaError) this.#problems = error.diagnostics;
+      throw error;
+    } finally {
+      this.changed();
+    }
+  }
+
+  async #open(): Promise<void> {
     try {
       this.#take(await loadProject(this.path));
     } catch (error) {

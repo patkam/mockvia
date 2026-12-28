@@ -3,6 +3,7 @@ import { MockviaError } from "@mockvia/schema";
 
 export interface Terminal {
   folder: string;
+  env: Readonly<Record<string, string | undefined>>;
   print(line: string): void;
   printError(line: string): void;
   untilStopped(): Promise<void>;

@@ -1,7 +1,7 @@
 import { ControlError } from "@mockvia/control-client";
 import { MockviaError } from "@mockvia/schema";
 import { type Command, exitCodes, type Terminal } from "./command.js";
-import { override, presetApply, reset, stateReset } from "./control.js";
+import { health, override, presetApply, reset, stateReset } from "./control.js";
 import { drift } from "./drift.js";
 import { importMocks } from "./import.js";
 import { match } from "./match.js";
@@ -10,6 +10,7 @@ import { serve } from "./serve.js";
 
 export const commands: Readonly<Record<string, Command>> = {
   serve,
+  health,
   override,
   "preset apply": presetApply,
   reset,

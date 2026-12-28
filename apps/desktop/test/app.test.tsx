@@ -18,7 +18,7 @@ import {
 import { startApp } from "../src/app/start.js";
 import { tauriPlatform } from "../src/app/tauri-platform.js";
 import { languageOf } from "../src/i18n/index.js";
-import { button, nav, openApp, openShop } from "./open-app.js";
+import { button, nav, openApp, openShop, retype } from "./open-app.js";
 
 const root = document.documentElement;
 
@@ -32,6 +32,7 @@ test("the app shell does everything outside the page", async () => {
     "plugin:store|get": [{ projects: [] }, true],
     "plugin:dialog|open": null,
     "plugin:dialog|save": "/a.har",
+    read_token: "secret",
   };
   mockWindows("main");
   mockIPC((command, args) => {
@@ -48,6 +49,12 @@ test("the app shell does everything outside the page", async () => {
   await platform.setTitle("Mockvia");
   await platform.setTheme("dark");
   await platform.setTheme("system");
+  const server = "http://a.test";
+  expect(await platform.readToken(server)).toBe("secret");
+  await platform.saveToken(server, "new");
+  await platform.deleteToken(server);
+  expect(asked).toContainEqual(["save_token", { server, token: "new" }]);
+  expect(asked).toContainEqual(["delete_token", { server }]);
   const commands = asked.map(([command]) => command);
   expect(commands).toContain("plugin:store|save");
   expect(commands).toContain("plugin:window|set_title");
@@ -154,6 +161,28 @@ test("CORS and the match header can be turned off", async () => {
   );
   await waitFor(async () =>
     expect(await read("mockvia.yaml")).toContain("cors: false"),
+  );
+});
+
+test("CORS can be limited to some sites", async () => {
+  const { user, read } = await openShop();
+  await user.click(nav("ตั้งค่า"));
+  const origins = await screen.findByRole("textbox", {
+    name: "เว็บที่เรียกได้",
+  });
+  await user.type(origins, "example.com{Enter}");
+  await screen.findByText(/ต้องเป็น origin/);
+  await retype(user, origins, "https://a.test, http://localhost:3000");
+  await user.tab();
+  await waitFor(async () =>
+    expect(await read("mockvia.yaml")).toMatch(
+      /cors:\s+(\[ ?|- )"?https:\/\/a\.test/,
+    ),
+  );
+  await retype(user, origins, "");
+  await user.tab();
+  await waitFor(async () =>
+    expect(await read("mockvia.yaml")).toContain("cors: true"),
   );
 });
 

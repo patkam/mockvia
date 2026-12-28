@@ -34,7 +34,7 @@ export function ChipButton({
       aria-pressed={pressed}
       className={classNames(
         chipClass,
-        "min-h-6",
+        "min-h-6 disabled:opacity-60",
         tones[pressed ? "accent" : "neutral"],
       )}
       {...props}

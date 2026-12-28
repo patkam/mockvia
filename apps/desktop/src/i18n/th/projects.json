@@ -33,12 +33,20 @@
   "states": {
     "missing": "ไม่พบโฟลเดอร์",
     "noConfig": "ไม่มี mockvia.yaml",
-    "invalid": "อ่านโปรเจกต์ไม่ได้"
+    "invalid": "อ่านโปรเจกต์ไม่ได้",
+    "notConnected": "กำลังต่อ server",
+    "unreachable": "ต่อ server ไม่ได้",
+    "unauthorized": "Token ใช้ไม่ได้",
+    "notMockvia": "ไม่ใช่ control API ของ Mockvia"
   },
   "stateHelp": {
     "missing": "โฟลเดอร์นี้ถูกย้าย เปลี่ยนชื่อ หรือลบไปแล้ว ถ้าย้ายไปที่อื่น ให้เปิดจากที่ใหม่ แล้วเอารายการนี้ออก",
     "noConfig": "โฟลเดอร์นี้ไม่มี mockvia.yaml จึงยังไม่ใช่โปรเจกต์ของ Mockvia สร้างโปรเจกต์ในโฟลเดอร์นี้ หรือเลือกโฟลเดอร์อื่น",
-    "invalid": "แก้ไฟล์ตามรายการนี้ แล้วแอปจะอ่านใหม่เอง"
+    "invalid": "แก้ไฟล์ตามรายการนี้ แล้วแอปจะอ่านใหม่เอง",
+    "notConnected": "แอปกำลังต่อ server นี้",
+    "unreachable": "ตรวจ URL, network หรือ VPN และว่า server ยังทำงานอยู่",
+    "unauthorized": "server นี้ต้องใช้ token หรือ token ถูกเปลี่ยนแล้ว ขอ token จากคนที่ดูแล server",
+    "notMockvia": "ที่อยู่นี้ตอบกลับมา แต่ไม่ใช่ control API ของ Mockvia ปกติ control API อยู่ที่ port 4100 ไม่ใช่ port ของ mock"
   },
   "server": "Mock server",
   "running": "ทำงานอยู่",

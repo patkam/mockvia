@@ -57,6 +57,8 @@ jobs:
         run: |
           rm -rf "$installers"
           pnpm tauri build --bundles ${{ matrix.bundle }}
+      - name: keep a token in the keychain of the computer
+        run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: let the test reach the page of the app
         if: runner.os == 'Windows'
         shell: pwsh

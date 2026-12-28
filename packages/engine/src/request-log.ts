@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { hiddenValue, secretHeaders } from "@mockvia/schema";
 import type { Outcome, Reply, TriedMatcher } from "./engine.js";
 import { type HarLog, toHar } from "./har.js";
@@ -87,10 +88,15 @@ function logBody(bytes: Uint8Array, size: number): LoggedBody {
 export class RequestLog {
   #entries: LogEntry[] = [];
   #lastId = 0;
+  #id = randomUUID();
   readonly #listeners = new Set<(event: LogEvent) => void>();
 
   get entries(): readonly LogEntry[] {
     return this.#entries;
+  }
+
+  get id(): string {
+    return this.#id;
   }
 
   get lastId(): number {
@@ -168,6 +174,7 @@ export class RequestLog {
   }
 
   clear(session?: string): void {
+    this.#id = randomUUID();
     this.#entries =
       session === undefined
         ? []

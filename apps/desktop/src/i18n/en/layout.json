@@ -28,5 +28,9 @@
   "unsaved_other": "{{count}} unsaved mocks",
   "unsaved_one": "{{count}} unsaved mock",
   "toLight": "Switch to light mode",
-  "toDark": "Switch to dark mode"
+  "toDark": "Switch to dark mode",
+  "server": "Team server",
+  "onServer": "Using the team server {{url}}",
+  "serverLost": "Not connected to the team server {{url}}",
+  "readOnly": "Read-only"
 }

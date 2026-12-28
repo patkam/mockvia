@@ -5,7 +5,12 @@ import { ControlClient } from "@mockvia/control-client";
 import { startProject } from "@mockvia/engine";
 import type { Diagnostic } from "@mockvia/schema";
 import { afterEach } from "vitest";
-import { type ControlChange, startControlApi } from "../src/index.js";
+import {
+  type ControlChange,
+  type ControlledProject,
+  type ControlOptions,
+  startControlApi,
+} from "../src/index.js";
 
 const cleanups: (() => unknown)[] = [];
 
@@ -43,7 +48,11 @@ responses:
   "state/cart.json": '[{ "id": "a" }]',
 };
 
-export async function openControl(changes: Record<string, string> = {}) {
+export async function openControl(
+  changes: Record<string, string> = {},
+  options: ControlOptions = {},
+  parts: Partial<ControlledProject> = {},
+) {
   const folder = await realpath(await mkdtemp(join(tmpdir(), "mockvia-")));
   cleanups.push(() =>
     rm(folder, { recursive: true, force: true, maxRetries: 5 }),
@@ -52,7 +61,7 @@ export async function openControl(changes: Record<string, string> = {}) {
     await mkdir(dirname(join(folder, path)), { recursive: true });
     await writeFile(join(folder, path), text);
   }
-  const server = await startProject(folder, { port: 0 });
+  const server = await startProject(folder, { settings: { port: 0 } });
   cleanups.push(server.close);
   const heard: ControlChange[] = [];
   const problems: Diagnostic[] = [];
@@ -63,8 +72,11 @@ export async function openControl(changes: Record<string, string> = {}) {
       version: "9.9.9",
       problems: () => problems,
       onChange: (change) => heard.push(change),
+      reload: async () => ({ warnings: await server.reload() }),
+      ...parts,
     },
     0,
+    options,
   );
   cleanups.push(control.close);
   const send = (path: string, body: unknown) =>
@@ -74,6 +86,6 @@ export async function openControl(changes: Record<string, string> = {}) {
     });
   const ask = (path: string, init?: RequestInit) =>
     fetch(`${control.url}/__mockvia/${path}`, init);
-  const client = new ControlClient(control.url);
+  const client = new ControlClient(control.url, undefined, options.token);
   return { folder, server, control, client, heard, problems, send, ask };
 }

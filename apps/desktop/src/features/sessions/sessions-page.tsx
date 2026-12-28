@@ -6,7 +6,7 @@ import { useCall, useProjectQuery } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { useLanguage } from "../../app/language.js";
 import { useNavigation } from "../../app/navigation.js";
-import { useProject } from "../../app/project.js";
+import { useProject, useReadOnly } from "../../app/project.js";
 import { Button } from "../../components/ui/button.js";
 import { Card, EmptyCard } from "../../components/ui/card.js";
 import { ChipButton } from "../../components/ui/chip.js";
@@ -33,6 +33,7 @@ function SessionDetails({ session }: { session: SessionInfo }) {
   const { go } = useNavigation();
   const call = useCall();
   const attempt = useAttempt();
+  const isReadOnly = useReadOnly();
   const [opened, setOpened] = useState<string>();
   const { name, activePreset } = session;
   const overrides = Object.entries(session.overrides);
@@ -52,6 +53,7 @@ function SessionDetails({ session }: { session: SessionInfo }) {
         <Button
           size="small"
           look="danger"
+          disabled={isReadOnly}
           onClick={() => attempt(() => call("sessions.end", { path, name }))}
         >
           <Trash2 size={13} aria-hidden />

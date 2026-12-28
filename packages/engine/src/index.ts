@@ -13,8 +13,15 @@ export {
   type TriedMatcher,
 } from "./engine.js";
 export { EngineError, type EngineErrorCode } from "./engine-error.js";
-export type { HarLog } from "./har.js";
-export { type LocalServer, listenLocally } from "./listen.js";
+export { type HarLog, toHar } from "./har.js";
+export {
+  isEveryAddress,
+  isLoopback,
+  type LocalServer,
+  listenOn,
+  localHost,
+  urlOf,
+} from "./listen.js";
 export type {
   CheckedCondition,
   CheckedGroup,
@@ -25,6 +32,7 @@ export type {
 export {
   type ProjectServer,
   type ProjectServerOptions,
+  type ProjectSettings,
   startProject,
 } from "./project-server.js";
 export type { MockRequest } from "./request.js";
@@ -37,14 +45,18 @@ export {
   type RequestLog,
 } from "./request-log.js";
 export type { HeaderList, StateChange } from "./response.js";
-export { type MockServer, startServer } from "./server.js";
+export {
+  type MockServer,
+  type MockServerOptions,
+  startServer,
+} from "./server.js";
 export type { ActivePreset, MockSession } from "./session.js";
 export { sessionIn } from "./session-name.js";
 export type { SessionInfo } from "./sessions.js";
+export { sameToken } from "./token.js";
 export { matchUrl, type Params } from "./url-pattern.js";
 export {
   type ProjectWatcher,
   type ReloadEvent,
   watchFolder,
-  watchProject,
 } from "./watch.js";

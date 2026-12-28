@@ -13,19 +13,77 @@
 ## serve
 
 ```sh
-mockvia serve [folder] [--port <number>] [--control-port <number>]
+mockvia serve [folder] [--port <number>] [--control-port <number>] [--cors <origins>] [--host <address>] [--token <text>] [--mock-token <text>] [--read-only] [--public-url <URL>] [--git-url <URL>] [--git-branch <name>] [--git-folder <path>]
 ```
 
-เปิด mock server และ control API โดยไม่ต้องเปิดแอป ถ้าไม่บอกโฟลเดอร์จะใช้โฟลเดอร์ปัจจุบัน ตัวเลือกใช้แทน port ใน `mockvia.yaml` และ 0 คือให้เลือก port ที่ว่าง กด Ctrl+C เพื่อหยุด
+เปิด mock server และ control API โดยไม่ต้องเปิดแอป ถ้าไม่บอกโฟลเดอร์จะใช้โฟลเดอร์ปัจจุบัน ตัวเลือกใช้แทนค่าใน `mockvia.yaml` และ port 0 คือให้เลือก port ที่ว่าง กด Ctrl+C เพื่อหยุด
+
+ทุกตัวเลือกตั้งด้วย environment variable ได้ เช่น `--control-port` คือ `MOCKVIA_CONTROL_PORT`
+
+### ใช้ server เดียวกันทั้งทีม
+
+ค่าเริ่มต้นให้เฉพาะโปรแกรมบนเครื่องเดียวกันเชื่อมต่อได้ ถ้าจะเปิดให้เครื่องอื่น ให้ตั้ง `--host` กับ token ยาวอย่างน้อย 16 ตัวอักษร ถ้าไม่มี token จะไม่เริ่มทำงาน
+
+```sh
+export MOCKVIA_TOKEN="$(openssl rand -hex 32)" && mockvia serve --host 0.0.0.0
+```
+
+| ตัวเลือก         | ความหมาย                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| `--host`       | ที่อยู่ที่เปิดรับ `0.0.0.0` คือรับจากทุกเครื่อง                                                             |
+| `--token`      | ผู้ที่เรียก control API ต้องส่ง token นี้ ควรใช้ `MOCKVIA_TOKEN` แทน เพราะผู้ใช้อื่นบนเครื่องเห็นตัวเลือกของคำสั่งได้ |
+| `--mock-token` | ผู้ที่เรียก mock ต้องส่ง token นี้ใน header `X-Mockvia-Token` ถ้าไม่ตั้งใครก็เรียก mock ได้                    |
+| `--read-only`  | ไม่ให้ใครเปลี่ยน override, state, log และ coverage ผ่าน control API                                 |
+| `--cors`       | หน้าเว็บที่เรียก mock ได้ คั่นด้วยจุลภาค หรือ `true` คือทุกเว็บ `false` คือไม่ใส่ header CORS                   |
+| `--public-url` | URL ของ mock ที่คนอื่นใช้ เมื่อ server อยู่หลัง reverse proxy                                            |
+
+token ที่ส่งผ่าน `http://` ไม่ถูกเข้ารหัส ถ้าไม่ใช่เครือข่ายของทีมเอง ให้วาง reverse proxy ที่มี HTTPS ไว้ข้างหน้า และอย่าใส่ข้อมูลจริงของลูกค้าใน mock คำสั่ง `mockvia serve` ไม่อัด request
+
+### ดู server ในแอป
+
+ในหน้า **ตั้งค่า** กด **เชื่อมต่อ server ของทีม** แล้วใส่ URL ของ control API และ token แอปเก็บ token ไว้ใน keychain ของเครื่อง จากนั้นดู request, session และ coverage ของทุกคน บังคับ response และโหลด mock ใหม่หลัง push ได้ แถบสถานะบอกว่ากำลังใช้ server ของทีมอยู่ ส่วน mock แก้ในโปรเจกต์บนเครื่อง
+
+### โหลด project จาก git
+
+```sh
+MOCKVIA_GIT_TOKEN=<token> mockvia serve --git-url https://github.com/acme/mocks.git --git-branch main --git-folder shop
+```
+
+| ตัวเลือก         | ความหมาย                   |
+| -------------- | -------------------------- |
+| `--git-url`    | repo ที่จะใช้แทนโฟลเดอร์       |
+| `--git-branch` | branch ถ้าไม่ใส่คือ branch หลัก |
+| `--git-folder` | โฟลเดอร์ของ project ใน repo |
+
+ต้องติดตั้ง `git` ก่อน ถ้าเป็น repo ส่วนตัวที่ใช้ HTTPS ให้ใส่ access token ใน `MOCKVIA_GIT_TOKEN` เมื่อแก้ mock แล้ว push ให้เรียก `POST /__mockvia/reload` เพื่อดึงมาใช้ ถ้าไฟล์ใหม่มีที่ผิดจะยังใช้ mock ชุดก่อนหน้า
+
+### เปิดใน Docker
+
+ในโฟลเดอร์ที่ clone repo นี้มา:
+
+```sh
+docker build -t mockvia .
+docker run -p 4000:4000 -p 4100:4100 -e MOCKVIA_TOKEN -v "$PWD/examples/shop-demo:/project:ro" mockvia
+```
+
+image นี้เปิด project ใน `/project` หรือใน `MOCKVIA_GIT_URL` และรับจากทุกเครื่อง จึงต้องตั้ง `MOCKVIA_TOKEN` มันไม่ได้ทำงานเป็น root และเช็กสถานะด้วย `mockvia health`
 
 ## คำสั่งสำหรับ server ที่ทำงานอยู่
 
-คำสั่งกลุ่มนี้สั่ง server ในแอปหรือใน `mockvia serve` โดยใช้ `controlPort` จาก `mockvia.yaml` ในโฟลเดอร์ปัจจุบัน หรือ 4100 ถ้าต้องการ control API ตัวอื่นให้ใส่ `--url <URL>` ใส่ `--session <name>` เพื่อสั่งเฉพาะ [session](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) เดียว
+คำสั่งกลุ่มนี้สั่ง server ในแอปหรือใน `mockvia serve` โดยใช้ `controlPort` จาก `mockvia.yaml` ในโฟลเดอร์ปัจจุบัน หรือ 4100 ถ้าต้องการ control API ตัวอื่นให้ใส่ `--url <URL>` และใส่ token ของมันใน `--token` หรือ `MOCKVIA_TOKEN` ใส่ `--session <name>` เพื่อสั่งเฉพาะ [session](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) เดียว
+
+### health
+
+```sh
+mockvia health [--session <name>] [--url <URL>] [--token <text>]
+```
+
+บอกว่า server ตอบอยู่หรือไม่
 
 ### match
 
 ```sh
-mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--session <name>] [--url <URL>]
+mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--session <name>] [--url <URL>] [--token <text>]
 ```
 
 บอกว่า request จะได้ response ไหน และ matcher อื่นไม่ตรงเพราะอะไร โดยไม่ส่ง request จริง ใส่ `--header` ได้หลายครั้ง
@@ -33,7 +91,7 @@ mockvia match <method> <url> [--body <file>] [--header "Name: value"] [--session
 ### override
 
 ```sh
-mockvia override <mock> <response> [--session <name>] [--url <URL>]
+mockvia override <mock> <response> [--session <name>] [--url <URL>] [--token <text>]
 ```
 
 บังคับ response เดียวกับทุก request ของ mock นั้น
@@ -41,7 +99,7 @@ mockvia override <mock> <response> [--session <name>] [--url <URL>]
 ### preset apply
 
 ```sh
-mockvia preset apply <name> [--session <name>] [--url <URL>]
+mockvia preset apply <name> [--session <name>] [--url <URL>] [--token <text>]
 ```
 
 ใช้ preset ส่วน mock ที่ไม่อยู่ใน preset กลับไปใช้ matcher
@@ -49,7 +107,7 @@ mockvia preset apply <name> [--session <name>] [--url <URL>]
 ### reset
 
 ```sh
-mockvia reset [--session <name>] [--url <URL>]
+mockvia reset [--session <name>] [--url <URL>] [--token <text>]
 ```
 
 ยกเลิก override ทุกตัว
@@ -57,7 +115,7 @@ mockvia reset [--session <name>] [--url <URL>]
 ### state reset
 
 ```sh
-mockvia state reset [store] [--session <name>] [--url <URL>]
+mockvia state reset [store] [--session <name>] [--url <URL>] [--token <text>]
 ```
 
 คืนค่าตั้งต้นของ store เดียว หรือทุก store

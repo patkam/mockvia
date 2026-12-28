@@ -39,6 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@mockvia/control-api": "workspace:*",
     "@mockvia/control-client": "workspace:*",
     "@mockvia/engine-host": "workspace:*",
     "@mockvia/fonts": "workspace:*",

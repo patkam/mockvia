@@ -1,37 +1,37 @@
 import { ControlClient } from "@mockvia/control-client";
+import { localHost, urlOf } from "@mockvia/engine";
 import { defaultControlPort } from "@mockvia/schema";
 import { readProjectFile } from "@mockvia/schema/project-folder";
-import {
-  type Command,
-  exitCodes,
-  readArgs,
-  refuse,
-  type Terminal,
-} from "./command.js";
+import { type Command, exitCodes, readArgs, type Terminal } from "./command.js";
+import { Settings } from "./settings.js";
 
 export const controlOptions = {
   url: { type: "string" },
   session: { type: "string" },
+  token: { type: "string" },
 } as const;
 
 export const controlHelp = `  --session <ชื่อ>   สั่งเฉพาะ session นี้ ไม่ใส่คือค่ากลาง
-  --url <URL>      control API ที่จะสั่ง ไม่ใส่คือ controlPort ใน mockvia.yaml ของโฟลเดอร์นี้ หรือ port ${defaultControlPort}`;
+  --url <URL>      control API ที่จะสั่ง ไม่ใส่คือ controlPort ใน mockvia.yaml ของโฟลเดอร์นี้ หรือ port ${defaultControlPort}
+  --token <ข้อความ>  token ของ server ที่จะสั่ง ไม่ใส่คือ MOCKVIA_TOKEN`;
 
 export async function clientOf(
-  { folder }: Terminal,
-  { url, session }: { url?: string | undefined; session?: string | undefined },
+  { folder, env }: Terminal,
+  values: {
+    url?: string | undefined;
+    session?: string | undefined;
+    token?: string | undefined;
+  },
 ): Promise<ControlClient> {
-  if (url !== undefined) {
-    if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
-      throw refuse(
-        `--url ต้องเป็น URL เช่น http://127.0.0.1:${defaultControlPort}`,
-      );
-    }
-    return new ControlClient(url, session);
-  }
+  const settings = new Settings({ url: values.url, token: values.token }, env);
+  const token = settings.text("token");
+  const url = settings.url("url");
+  if (url !== undefined) return new ControlClient(url, values.session, token);
   const project = await readProjectFile(folder);
-  const port = project?.controlPort ?? defaultControlPort;
-  return new ControlClient(`http://127.0.0.1:${port}`, session);
+  const host = settings.host() ?? project?.host ?? localHost;
+  const port =
+    settings.port("control-port") ?? project?.controlPort ?? defaultControlPort;
+  return new ControlClient(urlOf(host, port), values.session, token);
 }
 
 interface ControlCommand {
@@ -75,6 +75,16 @@ ${controlHelp}`;
     },
   };
 }
+
+export const health = controlCommand({
+  usage: "health",
+  summary: "ดูว่าพร้อมใช้หรือไม่",
+  most: 0,
+  act: async (client) => {
+    const { project, url } = await client.health();
+    return `${project} พร้อมใช้ที่ ${url}`;
+  },
+});
 
 export const override = controlCommand({
   usage: "override <mock> <response>",

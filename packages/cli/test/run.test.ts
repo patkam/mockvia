@@ -51,6 +51,7 @@ async function project(config = "openapi: api.json", url = "/user") {
     const errors: string[] = [];
     const code = await run(args, {
       folder,
+      env: {},
       print: (line) => out.push(line),
       printError: (line) => errors.push(line),
       untilStopped: async () => {},
