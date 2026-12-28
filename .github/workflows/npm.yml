@@ -1,0 +1,36 @@
+name: npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm
+
+jobs:
+  stage:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "mockvia..." build
+      - run: pnpm --filter mockvia pack --pack-destination "$RUNNER_TEMP/package"
+      - name: install the package and run it
+        run: |
+          npm install --prefix "$RUNNER_TEMP/try" "$RUNNER_TEMP"/package/mockvia-*.tgz
+          "$RUNNER_TEMP/try/node_modules/.bin/mockvia" --help
+      - name: send it to npm to wait for approval
+        run: npx --yes npm@12 stage publish "$RUNNER_TEMP"/package/mockvia-*.tgz
