@@ -6,7 +6,7 @@ The installer has everything the app needs, so you do not install Node.js. Mockv
 
 ## Download
 
-Open [Releases](https://github.com/patkam/mockvia/releases) and download the file for your computer. If the page is empty, the first version is not out yet, and you can [build the app from source](../../README.md#develop).
+Open [Releases](https://github.com/patkam/mockvia/releases) and download the file for your computer. You can also [build the app from source](../../README.md#develop).
 
 | Computer                                  | File                              |
 | ----------------------------------------- | --------------------------------- |
@@ -45,10 +45,10 @@ To remove Mockvia on Windows, use **Settings > Apps > Installed apps**. On macOS
 
 ## Install the command line
 
-The `mockvia` command is for developers and CI, and the app does not need it. It needs Node.js 22.18 or later. Download `mockvia-<version>.tgz` from the release, then:
+The `mockvia` command is for developers and CI, and the app does not need it. It needs Node.js 22.18 or later. Install it from [npm](https://www.npmjs.com/package/@mockvia/cli):
 
 ```sh
-npm install --global ./mockvia-0.1.0.tgz
+npm install --global @mockvia/cli
 mockvia --help
 ```
 
