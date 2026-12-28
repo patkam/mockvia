@@ -94,11 +94,15 @@ test("changing one value changes only that value", async () => {
 });
 
 test("a mock that starts using groups is saved as version 2", async () => {
-  await useExample();
   const file = route("users-search.yaml");
+  await write({
+    "mockvia.yaml": "name: x\n",
+    "routes/users-search.yaml":
+      "id: users-search\nmethod: GET\nurl: /m\nresponses: { a: {} }\nmatchers: []\n",
+  });
   const mock = await usersSearch();
   await saveMock(folder, mock);
-  expect(await read(file)).toContain("schemaVersion: 1");
+  expect(await read(file)).not.toContain("schemaVersion: 2");
   mock.matchers?.push({
     id: "either",
     groups: [

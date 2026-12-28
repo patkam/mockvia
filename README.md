@@ -30,8 +30,9 @@ Create or open a project, press Start, and point the app under test at `http://1
 - fill responses with realistic Thai or English names, addresses and lists, the same on every run if you want
 - find mocks that no longer match OpenAPI, the GraphQL schema or the real API, and fix them there
 - let Claude read, create and change the mocks on your computer
+- connect to a server that the whole team uses
 
-The app is in Thai and English. It runs only on your computer, with no account and no telemetry.
+The app is in Thai and English. It runs on your computer, with no account and no telemetry.
 
 ## Command line and control API
 
@@ -44,9 +45,9 @@ mockvia preset apply ระบบล่ม
 mockvia drift examples/shop-demo
 ```
 
-`mockvia mcp` lets [Claude](docs/en/claude.md) read, create and change the mocks. Test tools can do the same as the commands over HTTP. See the [command line](docs/en/reference-cli.md), the [control API](docs/en/reference-control-api.md) and the [project files](docs/en/reference-files.md).
+`mockvia mcp` lets [Claude](docs/en/claude.md) read, create and change the mocks. Test tools can do the same as the commands over HTTP. See the [command line](docs/en/reference-cli.md), the [control API](docs/en/reference-control-api.md) and the [project files](docs/en/reference-files.md). To run one server for a team, with Docker or without it, see [the deploy guide](docs/en/deploy.md).
 
-To see mocks in a web page, run `node examples/shop-demo/web/serve.mjs` next to `mockvia serve examples/shop-demo`, and open `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000`. Sign in with `user` and `1234`. The page `/orders/1001` with the same `?api=` shows an order status that changes over a WebSocket.
+To see mocks in a web page, run `node examples/shop-demo/web/serve.mjs` next to `mockvia serve examples/shop-demo`, and open `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000`. Sign in with `user` and `1234`. From there, the products come from a GraphQL mock, and the status of an order changes over a WebSocket. `node --test examples/shop-demo/tests/sessions.mjs` runs five tests at the same time against the same mocks.
 
 ## Develop
 

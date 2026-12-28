@@ -22,6 +22,7 @@
 - [นำเข้า mock และหา mock ที่เก่าแล้ว](import.md)
 - [ใช้ Mockvia คู่กับ Probevia](probevia.md)
 - [ให้ Claude จัดการ mock](claude.md)
+- [เปิด server เดียวให้ทั้งทีม](deploy.md)
 
 ## อ้างอิง
 

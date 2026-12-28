@@ -1,0 +1,7 @@
+{$MOCKS_HOST} {
+	reverse_proxy mockvia:4000
+}
+
+{$CONTROL_HOST} {
+	reverse_proxy mockvia:4100
+}

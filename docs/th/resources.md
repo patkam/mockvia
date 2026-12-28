@@ -29,7 +29,7 @@ mockvia serve --resource db.json
 mockvia import db.json shop --prefix /api
 ```
 
-คำสั่งแรกเปิดไฟล์โดยไม่ต้องมี project คำสั่งที่สองสร้าง project จากไฟล์ หรือเพิ่มเข้า project ที่อยู่ในโฟลเดอร์นั้น
+คำสั่งแรกเปิดไฟล์โดยไม่ต้องมี project ถ้าไม่อยากติดตั้งอะไรให้สั่ง `npx @mockvia/cli serve --resource db.json` คำสั่งที่สองสร้าง project จากไฟล์ หรือเพิ่มเข้า project ที่อยู่ในโฟลเดอร์นั้น
 
 ## Route
 
@@ -92,3 +92,20 @@ matchers:
 ข้อมูลเริ่มจากไฟล์ทุกครั้งที่เริ่ม server การทดสอบจึงเริ่มจากจุดเดิม แต่ละ [session](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) มีข้อมูลของตัวเอง
 
 ถ้าต้องการเก็บที่แก้ไว้ เปิด **เขียนข้อมูลที่เปลี่ยนกลับลงไฟล์** แต่การทดสอบจะไม่ได้เริ่มจากข้อมูลเดิม และไม่มีค่าตั้งต้นให้คืน ข้อมูลที่เปลี่ยนใน session และ project ที่โหลดจาก git ไม่ถูกเขียนกลับ
+
+## ย้ายจาก json-server
+
+ใช้ `db.json` ไฟล์เดิมได้ ถ้าใช้ json-server 0.17 ให้เปลี่ยนคำสั่งตามนี้:
+
+| json-server                            | Mockvia                                        |
+| -------------------------------------- | ---------------------------------------------- |
+| `json-server db.json`                  | `mockvia serve --resource db.json --port 3000` |
+| `--watch`                              | ไม่ต้องใช้ แก้ไฟล์แล้วอ่านใหม่เองเสมอ                  |
+| เขียนข้อมูลที่เปลี่ยนลง `db.json`             | ไม่เขียน จนกว่าจะเปิดให้เขียนกลับตามข้างบน             |
+| `--delay 500`                          | **หน่วงเวลา (ms)** ที่ response ของ route         |
+| `--routes` สำหรับ path นำหน้า เช่น `/api` | `mockvia import db.json shop --prefix /api`    |
+| `--middlewares` เช่นใช้ปฏิเสธบาง request  | [matcher ที่ route นั้น](#ให้-route-หนึ่งตอบอย่างอื่น)   |
+
+- query ใช้ได้เหมือนรุ่น 0.17 ถ้ามาจากรุ่น 1 ให้เปลี่ยน `views:gte` เป็น `views_gte`, `_per_page` เป็น `_limit` และ `_sort=-views` เป็น `_sort=views&_order=desc`
+- การเขียน URL ใหม่แบบอื่นใน `--routes`, ไฟล์ใน `--static` และ `--id` สำหรับ field อื่น ยังทำไม่ได้
+- Mockvia ใช้ port 4000 ถ้าไม่ได้เลือก port อื่น

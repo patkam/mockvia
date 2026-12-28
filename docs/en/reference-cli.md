@@ -32,17 +32,16 @@ By default only programs on the same computer can connect. To open the server to
 export MOCKVIA_TOKEN="$(openssl rand -hex 32)" && mockvia serve --host 0.0.0.0
 ```
 
-| Option          | Meaning                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| `--graphql-url` | GraphQL schema only: URL that answers GraphQL, `/graphql` when left out                                |
-| `--host`        | the address to listen on; `0.0.0.0` accepts every computer                                             |
-| `--token`       | callers of the control API must send it; prefer `MOCKVIA_TOKEN`, because other users can see options   |
-| `--mock-token`  | callers of the mocks must send this one in the `X-Mockvia-Token` header; without it the mocks are open |
-| `--read-only`   | nobody can change overrides, state, the log or coverage through the control API                        |
-| `--cors`        | web pages that may call the mocks, separated by commas; or `true` for all, `false` for no CORS headers |
-| `--public-url`  | the URL that others use for the mocks, when the server is behind a reverse proxy                       |
+| Option         | Meaning                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `--host`       | the address to listen on; `0.0.0.0` accepts every computer                                             |
+| `--token`      | callers of the control API must send it; prefer `MOCKVIA_TOKEN`, because other users can see options   |
+| `--mock-token` | callers of the mocks must send this one in the `X-Mockvia-Token` header; without it the mocks are open |
+| `--read-only`  | nobody can change overrides, state, the log or coverage through the control API                        |
+| `--cors`       | web pages that may call the mocks, separated by commas; or `true` for all, `false` for no CORS headers |
+| `--public-url` | the URL that others use for the mocks, when the server is behind a reverse proxy                       |
 
-Tokens travel as plain text over `http://`. Put a reverse proxy with HTTPS in front when the network is not your own, and keep real customer data out of mocks. `mockvia serve` never records.
+[Run one server for the team](deploy.md) shows how to set this up with HTTPS, in Docker or without it. `mockvia serve` never records.
 
 ### See the server in the app
 
@@ -61,17 +60,6 @@ MOCKVIA_GIT_TOKEN=<token> mockvia serve --git-url https://github.com/acme/mocks.
 | `--git-folder` | the folder of the project inside the repository |
 
 `git` must be installed. For a private repository over HTTPS, put an access token in `MOCKVIA_GIT_TOKEN`. Edit and push the mocks, then call `POST /__mockvia/reload` to pull them. If the new files have an error, the previous mocks stay in use.
-
-### Run in Docker
-
-In a clone of this repository:
-
-```sh
-docker build -t mockvia .
-docker run -p 4000:4000 -p 4100:4100 -e MOCKVIA_TOKEN -v "$PWD/examples/shop-demo:/project:ro" mockvia
-```
-
-The image serves the project in `/project`, or the one in `MOCKVIA_GIT_URL`. It listens on every address, so it needs `MOCKVIA_TOKEN`. It does not run as root, and its health check is `mockvia health`.
 
 ## Commands for a running server
 
@@ -137,16 +125,17 @@ mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | -
 
 Makes mocks from OpenAPI 3, Swagger 2.0, a [GraphQL schema](graphql.md), Postman Collection v2.1 or [HAR](import.md#import-a-har-file). A `db.json` in the style of json-server becomes a [resource](resources.md) instead, and the project is created if the folder has none.
 
-| Option           | Meaning                                                  |
-| ---------------- | -------------------------------------------------------- |
-| `--dry-run`      | show the result without saving                           |
-| `--overwrite`    | replace mocks that already exist                         |
-| `--base-path`    | always start URLs with the base path in the file         |
-| `--no-base-path` | never do so                                              |
-| `--prefix`       | path that starts the URLs of a `db.json`, such as `/api` |
-| `--host`         | HAR only: import this host, can be repeated              |
-| `--path`         | HAR only: import this path and below, can be repeated    |
-| `--merge-ids`    | HAR only: join paths that differ only by id              |
+| Option           | Meaning                                                                 |
+| ---------------- | ----------------------------------------------------------------------- |
+| `--dry-run`      | show the result without saving                                          |
+| `--overwrite`    | replace mocks that already exist                                        |
+| `--base-path`    | always start URLs with the base path in the file                        |
+| `--no-base-path` | never do so                                                             |
+| `--prefix`       | path that starts the URLs of a `db.json`, such as `/api`                |
+| `--graphql-url`  | GraphQL schema only: URL that answers GraphQL, `/graphql` when left out |
+| `--host`         | HAR only: import this host, can be repeated                             |
+| `--path`         | HAR only: import this path and below, can be repeated                   |
+| `--merge-ids`    | HAR only: join paths that differ only by id                             |
 
 ### drift
 

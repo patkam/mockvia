@@ -22,6 +22,10 @@
         font: inherit;
         padding: 0.4rem;
       }
+      input[type="checkbox"] {
+        display: inline;
+        width: auto;
+      }
       button {
         font: inherit;
         padding: 0.4rem 0.9rem;
@@ -42,7 +46,15 @@
     </main>
     <main id="home" hidden>
       <h1>หน้าแรก</h1>
-      <a href="/checkout">ไปที่ตะกร้า</a>
+      <p><a href="/products">ดูสินค้า</a></p>
+      <p><a href="/checkout">ไปที่ตะกร้า</a></p>
+    </main>
+    <main id="products" hidden>
+      <h1>สินค้า</h1>
+      <label>
+        <input type="checkbox" id="only-drinks" /> เฉพาะเครื่องดื่ม
+      </label>
+      <ul></ul>
     </main>
     <main id="checkout" hidden>
       <h1>ตะกร้าสินค้า</h1>

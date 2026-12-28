@@ -1,0 +1,34 @@
+services:
+  mockvia:
+    build: ../..
+    restart: unless-stopped
+    environment:
+      MOCKVIA_TOKEN: ${MOCKVIA_TOKEN:?ตั้ง MOCKVIA_TOKEN ก่อน ยาวอย่างน้อย 16 ตัวอักษร}
+      MOCKVIA_PUBLIC_URL: https://${MOCKS_HOST}
+      MOCKVIA_MOCK_TOKEN: ${MOCKVIA_MOCK_TOKEN:-}
+      MOCKVIA_CORS: ${MOCKVIA_CORS:-}
+      MOCKVIA_GIT_URL: ${MOCKVIA_GIT_URL:-}
+      MOCKVIA_GIT_BRANCH: ${MOCKVIA_GIT_BRANCH:-}
+      MOCKVIA_GIT_FOLDER: ${MOCKVIA_GIT_FOLDER:-}
+      MOCKVIA_GIT_TOKEN: ${MOCKVIA_GIT_TOKEN:-}
+    volumes:
+      - ${PROJECT_FOLDER:-../shop-demo}:/project:ro
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      mockvia:
+        condition: service_healthy
+    environment:
+      MOCKS_HOST: ${MOCKS_HOST:?ตั้งชื่อ host ของ mock เช่น mocks.example.com}
+      CONTROL_HOST: ${CONTROL_HOST:?ตั้งชื่อ host ของ control API เช่น mocks-control.example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  caddy:

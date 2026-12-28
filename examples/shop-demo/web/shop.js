@@ -2,6 +2,8 @@ const params = new URLSearchParams(location.search);
 const api = params.get("api") ?? "https://api.example.com";
 const status = document.querySelector("[role=status]");
 const items = document.querySelector("#checkout ul");
+const products = document.querySelector("#products ul");
+const onlyDrinks = document.querySelector("#only-drinks");
 const say = (text) => {
   status.textContent = text;
 };
@@ -58,14 +60,39 @@ async function busy(action) {
   }
 }
 
-async function showCart() {
-  const cart = await call("GET", "/cart");
-  items.replaceChildren(
-    ...cart.items.map(({ name }) => {
+const fill = (list, texts) =>
+  list.replaceChildren(
+    ...texts.map((text) => {
       const item = document.createElement("li");
-      item.textContent = name;
+      item.textContent = text;
       return item;
     }),
+  );
+
+const productsQuery = `query Products($type: String) {
+  products(type: $type) { name price }
+}`;
+
+async function showProducts() {
+  fill(products, []);
+  const { data, errors } = await call("POST", "/graphql", {
+    operationName: "Products",
+    query: productsQuery,
+    variables: onlyDrinks.checked ? { type: "drink" } : {},
+  });
+  if (errors) return errors[0].message;
+  fill(
+    products,
+    data.products.map(({ name, price }) => `${name} ${price} บาท`),
+  );
+  return `มี ${data.products.length} รายการ`;
+}
+
+async function showCart() {
+  const cart = await call("GET", "/cart");
+  fill(
+    items,
+    cart.items.map(({ name }) => name),
   );
   return cart.count === 0 ? "ตะกร้าว่าง" : `มี ${cart.count} ชิ้น`;
 }
@@ -103,7 +130,11 @@ document.querySelector("#order").addEventListener("click", () =>
   }),
 );
 
-document.querySelector("#home a").search = location.search;
+onlyDrinks.addEventListener("change", () => busy(showProducts));
+
+for (const link of document.querySelectorAll("#home a")) {
+  link.search = location.search;
+}
 
 const [, orderId] = /^\/orders\/([^/]+)$/.exec(location.pathname) ?? [];
 
@@ -111,6 +142,9 @@ if (orderId) {
   show("tracking");
   say("กำลังโหลด…");
   track(orderId);
+} else if (location.pathname === "/products") {
+  show("products");
+  busy(showProducts);
 } else if (location.pathname === "/checkout") {
   show("checkout");
   busy(showCart);

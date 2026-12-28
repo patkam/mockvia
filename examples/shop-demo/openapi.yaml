@@ -57,6 +57,19 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /users:
+    get:
+      summary: รายชื่อผู้ใช้
+      parameters:
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: ผู้ใช้ทั้งหมด
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Member" }
   /users/search:
     post:
       summary: ค้นหาผู้ใช้
@@ -107,7 +120,14 @@ components:
       properties:
         id: { type: integer, example: 1 }
         name: { type: string, example: Ann }
-        type: { type: string, enum: [normal, vip] }
+        type: { type: string, enum: [normal, vip, gold] }
+    Member:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, example: 7c0b2f1e-3a55-4d0e-9d53-6f0d3b7f7a10 }
+        name: { type: string, example: กนกพร จันทรโชติ }
+        email: { type: string, example: malee@example.com }
     Problem:
       type: object
       required: [message]
