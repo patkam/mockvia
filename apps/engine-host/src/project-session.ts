@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { type ControlChange, startControlApi } from "@mockvia/control-api";
 import {
   EngineError,
@@ -63,6 +64,7 @@ export class ProjectSession {
     session.#watcher = await watchFolder(
       path,
       (loaded) => {
+        if (session.#isCurrent(loaded)) return;
         session.#take(loaded);
         session.changed();
       },
@@ -229,6 +231,13 @@ export class ProjectSession {
       if (!(error instanceof MockviaError)) throw error;
       this.#problems = error.diagnostics;
     }
+  }
+
+  #isCurrent(loaded: LoadedProject): boolean {
+    return (
+      this.#problems.length === 0 &&
+      isDeepStrictEqual(loaded, this.#content?.loaded)
+    );
   }
 
   #take(loaded: LoadedProject): void {

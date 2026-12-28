@@ -50,7 +50,7 @@ test.each(["th", "en"] as const)(
   (language) => {
     const engine = engineWith(language);
     for (const forced of [undefined, ...responseIds]) {
-      if (forced) engine.setOverride("post-login", forced);
+      if (forced) engine.shared.setOverride("post-login", forced);
       for (const login of logins) {
         const reply = engine.preview({
           method: "POST",
