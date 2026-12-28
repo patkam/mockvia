@@ -85,6 +85,23 @@ test.each([
 });
 
 test.each([
+  ["{{fake.name}}", { kind: "name" }],
+  ["{{ fake.uuid }}", { kind: "uuid" }],
+  ["{{fake.number}}", { kind: "number", least: 1, most: 100 }],
+  ["{{fake.number -5  5}}", { kind: "number", least: -5, most: 5 }],
+])("reads the fake template %s", (text, expression) => {
+  expect(parseTemplate(text)).toEqual([
+    { text, expression: { source: "fake", ...expression } },
+  ]);
+});
+
+test.each([
+  ["{{fake.nmae}}", 'หมายถึง "fake.name" ใช่ไหม'],
+  ["{{fake}}", "ใช้ได้คือ fake.name, fake.email"],
+  ["{{fake.name.first}}", "fake.name ใช้เดี่ยวๆ"],
+  ["{{fake.number 1}}", "เช่น fake.number 1 100"],
+  ["{{fake.number 5 1}}", "เช่น fake.number 1 100"],
+  ["{{fake.number 1 99999999999999999999}}", "เช่น fake.number 1 100"],
   ["{{body.name", "ขาด }} ปิดท้าย"],
   ["{{}}", "ใช้ได้คือ body, query"],
   ["{{boddy.name}}", 'หมายถึง "body" ใช่ไหม'],

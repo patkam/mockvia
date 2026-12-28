@@ -422,6 +422,9 @@ importers:
       '@apidevtools/swagger-parser':
         specifier: ~13.0.0
         version: 13.0.0(openapi-types@13.1.1)
+      '@faker-js/faker':
+        specifier: 10.6.0
+        version: 10.6.0
       '@fastify/cors':
         specifier: ^11.4.3
         version: 11.4.3
@@ -517,6 +520,9 @@ importers:
 
   packages/engine:
     dependencies:
+      '@faker-js/faker':
+        specifier: 10.6.0
+        version: 10.6.0
       '@fastify/cors':
         specifier: ^11.4.3
         version: 11.4.3
@@ -944,6 +950,10 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@faker-js/faker@10.6.0':
+    resolution: {integrity: sha512-3RQHgEtvL1Frl/d1cSreo7qhJ3Gk1OdNUai/CtZ8G+wYeRQnJih3s9xJ9/kgYekPQRdwgh0HXRPqMlzWGwivIQ==}
+    engines: {node: ^20.19.0 || ^22.13.0 || ^23.5.0 || >=24.0.0, npm: '>=10'}
 
   '@fastify/ajv-compiler@4.0.9':
     resolution: {integrity: sha512-r7l+tGli5qCwRda9RUxpm97PweKFAQQtSNjqSPaArN6Jhz0iEm1K1Gd+e07WeccEqZtR3UpYS3sQ4kA4U0UBrQ==}
@@ -3253,6 +3263,8 @@ snapshots:
     optional: true
 
   '@exodus/bytes@1.16.0': {}
+
+  '@faker-js/faker@10.6.0': {}
 
   '@fastify/ajv-compiler@4.0.9':
     dependencies:

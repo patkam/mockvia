@@ -19,5 +19,11 @@
   "openapi": "ไฟล์ OpenAPI",
   "openapiHelp": "ไฟล์หรือ URL ของ spec ล่าสุด ใช้ตรวจว่า mock ยังตรงอยู่ไหม",
   "pickOpenapi": "เลือกไฟล์ OpenAPI",
-  "pick": "เลือกไฟล์"
+  "pick": "เลือกไฟล์",
+  "fakeLocale": "ภาษาของข้อมูลปลอม",
+  "fakeLocaleHelp": "ใช้กับ fake.* เช่นชื่อและที่อยู่ ตั้งแยกในแต่ละ response ได้",
+  "fakeSeed": "Seed ของข้อมูลปลอม",
+  "fakeSeedHelp": "ใส่ตัวเลขเพื่อให้ request เดิมได้ค่าเดิมทุกครั้ง ปล่อยว่างคือสุ่มใหม่ทุก request",
+  "fakeRandom": "สุ่มใหม่",
+  "fakeSeedProblem": "seed ต้องเป็นจำนวนเต็ม"
 }

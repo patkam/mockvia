@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idSchema, nonEmptyString, schemaVersionSchema } from "./common.js";
+import { defaultFakeLocale, fakeLocales } from "./fake.js";
 import { headerNameSchema, headerText } from "./mock-file.js";
 import { isSecretName, variablesIn } from "./secrets.js";
 import { defaultStateKey, defaultStateLimit } from "./state-items.js";
@@ -130,6 +131,17 @@ export const resourceSettingsSchema = z.strictObject({
     .describe("เขียนข้อมูลที่เปลี่ยนกลับลงไฟล์ ไม่ใส่คือ false"),
 });
 
+export const fakeSettingsSchema = z.strictObject({
+  locale: z
+    .enum(fakeLocales)
+    .optional()
+    .describe(`ภาษาของ {{fake.*}} ไม่ใส่คือ ${defaultFakeLocale}`),
+  seed: z
+    .int()
+    .optional()
+    .describe("ให้ request เดิมได้ค่าเดิมทุกครั้ง ไม่ใส่คือสุ่มใหม่ทุก request"),
+});
+
 export const projectFileSchema = z.strictObject({
   schemaVersion: schemaVersionSchema.optional(),
   name: nonEmptyString.describe("ชื่อ project"),
@@ -177,6 +189,7 @@ export const projectFileSchema = z.strictObject({
     .describe(
       "ค่าของ API ที่สร้างจากไฟล์ resources/<ชื่อ>.json รูปแบบเดียวกับ db.json ของ json-server",
     ),
+  fake: fakeSettingsSchema.optional().describe("ค่าของข้อมูลปลอม {{fake.*}}"),
   proxy: proxySchema.optional(),
   openapi: openApiSourceSchema
     .optional()
@@ -187,6 +200,7 @@ export const projectFileSchema = z.strictObject({
     .describe("ชื่อ preset กับ response ที่บังคับของแต่ละ mock (mock id: response id)"),
 });
 
+export type FakeSettings = z.infer<typeof fakeSettingsSchema>;
 export type ProjectFile = z.infer<typeof projectFileSchema>;
 
 export const projectFileKeys = [
@@ -194,4 +208,5 @@ export const projectFileKeys = [
   proxySchema,
   storeSchema,
   resourceSettingsSchema,
+  fakeSettingsSchema,
 ].flatMap((schema) => Object.keys(schema.shape));

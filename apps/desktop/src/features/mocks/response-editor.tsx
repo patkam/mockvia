@@ -1,14 +1,21 @@
-import { faults, templateProblem } from "@mockvia/schema";
-import { useState } from "react";
+import {
+  defaultFakeLocale,
+  fakeLocales,
+  faults,
+  templateProblem,
+} from "@mockvia/schema";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EngineText } from "../../app/failures.js";
 import { useLanguage } from "../../app/language.js";
+import { useProject } from "../../app/project.js";
 import { Field, TopField } from "../../components/ui/field.js";
 import { FieldProblem, Input, TextArea } from "../../components/ui/input.js";
 import { JsonEditor } from "../../components/ui/json-editor.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
 import { Tabs } from "../../components/ui/tabs.js";
+import { languageNames } from "../../i18n/index.js";
 import {
   type BodyType,
   isDelay,
@@ -16,11 +23,13 @@ import {
   type ResponseDraft,
 } from "../../model/draft.js";
 import { isNamed } from "../../model/rows.js";
+import { type Suggestion, suggestionsWith } from "../../model/suggestions.js";
 import { headerNames, templateCheck } from "./checks.js";
 import { KeyValueTable } from "./key-value-table.js";
 
 const bodyTypes = ["json", "text", "none"] as const;
 const actions = ["none", "add", "update", "remove", "clear"] as const;
+const fakeChoices = ["project", ...fakeLocales] as const;
 const faultKinds = ["none", ...faults] as const;
 const knownStatuses = [
   200, 201, 202, 204, 301, 302, 304, 400, 401, 403, 404, 405, 409, 410, 415,
@@ -33,7 +42,7 @@ type Tab = "body" | "headers" | "settings";
 interface EditorProps {
   response: ResponseDraft;
   store: string;
-  suggestions: readonly string[];
+  suggestions: readonly Suggestion[];
   onChange(change: Partial<ResponseDraft>): void;
 }
 
@@ -122,7 +131,7 @@ function BodyTab({ response, suggestions, onChange }: EditorProps) {
 
 function SettingsTab({ response, store, suggestions, onChange }: EditorProps) {
   const { t } = useTranslation("editor");
-  const { fault, action, actionKey, actionValue } = response;
+  const { fault, fakeLocale, action, actionKey, actionValue } = response;
   return (
     <div className="flex flex-col gap-2.5">
       <Field label={t("fault")} help={t(`faultHelp.${fault}`)}>
@@ -135,6 +144,21 @@ function SettingsTab({ response, store, suggestions, onChange }: EditorProps) {
             label: t(`faults.${value}`),
           }))}
           onChange={(next) => onChange({ fault: next })}
+        />
+      </Field>
+      <Field label={t("fakeLocale")} help={t("fakeLocaleHelp")}>
+        <Select
+          label={t("fakeLocale")}
+          className="w-[260px]"
+          value={fakeLocale}
+          options={fakeChoices.map((value) => ({
+            value,
+            label:
+              value === "project"
+                ? t("fakeLocaleOfProject")
+                : languageNames[value],
+          }))}
+          onChange={(next) => onChange({ fakeLocale: next })}
         />
       </Field>
       {response.resource !== "" ? null : store === "" ? (
@@ -277,15 +301,30 @@ export function ResponseTop({
   );
 }
 
-export function ResponseTabs(props: EditorProps) {
+export function ResponseTabs({
+  names,
+  ...given
+}: Omit<EditorProps, "suggestions"> & { names: readonly string[] }) {
   const { t } = useTranslation("editor");
-  const { response, onChange } = props;
+  const { project } = useProject();
+  const { response, onChange } = given;
+  const locale =
+    response.fakeLocale === "project"
+      ? (project.fake?.locale ?? defaultFakeLocale)
+      : response.fakeLocale;
+  const suggestions = useMemo(
+    () => suggestionsWith(names, locale),
+    [names, locale],
+  );
+  const props = { ...given, suggestions };
   const [tab, setTab] = useState<Tab>("body");
   const counts: Record<Tab, number> = {
     body: 0,
     headers: response.headers.filter((row) => row.on && isNamed(row)).length,
     settings:
-      Number(response.fault !== "none") + Number(response.action !== "none"),
+      Number(response.fault !== "none") +
+      Number(response.fakeLocale !== "project") +
+      Number(response.action !== "none"),
   };
   return (
     <Tabs

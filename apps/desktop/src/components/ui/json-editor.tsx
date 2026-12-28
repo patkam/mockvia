@@ -45,6 +45,7 @@ import {
   jsonProblem,
   minifyJson,
 } from "../../model/json-text.js";
+import type { Suggestion } from "../../model/suggestions.js";
 import { Button } from "./button.js";
 import { CopyButton } from "./copy-button.js";
 import { FieldProblem } from "./input.js";
@@ -59,7 +60,7 @@ export interface JsonEditorProps {
   label: string;
   value: string;
   onChange?(value: string): void;
-  suggestions?: readonly string[];
+  suggestions?: readonly Suggestion[];
   templates?: boolean;
   optional?: boolean;
   minLines?: number;
@@ -140,7 +141,7 @@ function templateProblems(text: string): TextProblem[] {
   });
 }
 
-export function templateSource(names: () => readonly string[]) {
+export function templateSource(suggestions: () => readonly Suggestion[]) {
   return (context: CompletionContext): CompletionResult | null => {
     const typed = context.matchBefore(/\{\{[^{}|]*/);
     if (!typed) return null;
@@ -148,14 +149,15 @@ export function templateSource(names: () => readonly string[]) {
     return {
       from: typed.from + 2,
       validFor: /^[^{}|]*$/,
-      options: names().map((name) => ({
-        label: name,
+      options: suggestions().map(({ label, detail }) => ({
+        label,
+        detail,
         type: "variable",
         apply: (view, _completion, from, to) => {
           const closed = state.sliceDoc(to, to + 2) === "}}";
           view.dispatch({
-            changes: { from, to, insert: closed ? name : `${name}}}` },
-            selection: { anchor: from + name.length + 2 },
+            changes: { from, to, insert: closed ? label : `${label}}}` },
+            selection: { anchor: from + label.length + 2 },
             userEvent: "input.complete",
           });
         },

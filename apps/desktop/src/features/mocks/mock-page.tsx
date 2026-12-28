@@ -135,7 +135,7 @@ function SelectedPart({ draft, selection, onChange }: PartsProps) {
     selection?.type === "response"
       ? responses.find(({ key }) => key === selection.key)
       : undefined;
-  const suggestions = useMemo(
+  const templateValues = useMemo(
     () => templateNamesOf(draft, stores),
     [draft, stores],
   );
@@ -251,7 +251,7 @@ function SelectedPart({ draft, selection, onChange }: PartsProps) {
           key={response.key}
           response={response}
           store={store}
-          suggestions={suggestions}
+          names={templateValues}
           onChange={change}
         />
       </Card>

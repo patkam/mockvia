@@ -22,6 +22,42 @@ If a template is the whole value, as in `"id": "{{params.id}}"`, its type is kep
 
 When a value is missing, the template is left empty. To give a fallback, write it after a bar, as in `{{query.page | 1}}`. To write `{{` itself, use `\{{`.
 
+## Make up realistic data
+
+Type `{{fake.` for values that look real:
+
+| Template                | Gives, for example                                                              |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `{{fake.name}}`         | `กนกพร จันทรโชติ`, or `Cordie Robel` in English                                   |
+| `{{fake.email}}`        | `monte.white@example.com`, always at an example domain so that no mail goes out |
+| `{{fake.phone}}`        | `081-234-5678`, or `(433) 555-0116` in English                                  |
+| `{{fake.address}}`      | one line with the road, district, province and postcode                         |
+| `{{fake.company}}`      | `บริษัท ฟ้าใสการค้า จำกัด`, or `Carroll Inc` in English                              |
+| `{{fake.number 1 100}}` | a whole number from 1 to 100; both numbers can be left out                      |
+| `{{fake.date}}`         | a day in the past year, such as `2025-06-30`                                    |
+| `{{fake.uuid}}`         | an id                                                                           |
+
+Thai phone numbers are random and may belong to someone, so do not call or text them.
+
+Values are Thai unless you choose English, for the project under **Settings** or for one response in its **Settings** tab. In the files this is `fake: { locale: en }`.
+
+Every request gets new values. For the same values on every run, give the project a **Fake data seed**, which is `fake: { seed: 42 }` in `mockvia.yaml`. A request with the same method, URL and body then always gets the same values, and another request gets others. `{{now}}` and `{{uuid}}` still change every time. A new version of Mockvia may make other values from the same seed.
+
+### Make a list
+
+To make a list from one item, use `$repeat`:
+
+```json
+{
+  "users": {
+    "$repeat": 20,
+    "item": { "id": "{{fake.uuid}}", "name": "{{fake.name}}" }
+  }
+}
+```
+
+The number can come from the request, as in `"$repeat": "{{query.limit | 20}}"`. One response makes at most 10,000 items.
+
 ## Answer slowly or fail
 
 **Delay (ms)** waits before answering. In a response's **Settings** tab, **Break the response** can:

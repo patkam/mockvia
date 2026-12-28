@@ -1,6 +1,12 @@
 import { languages, translate } from "@mockvia/messages";
 import type { ParamsOf } from "@mockvia/protocol";
-import { corsSchema, openApiSourceSchema } from "@mockvia/schema";
+import {
+  corsSchema,
+  defaultFakeLocale,
+  fakeLocales,
+  fakeSettingsSchema,
+  openApiSourceSchema,
+} from "@mockvia/schema";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
 import { useCall } from "../../app/engine.js";
@@ -127,6 +133,56 @@ function OriginsField({
   );
 }
 
+function FakeFields({
+  onSave,
+}: {
+  onSave(changes: ParamsOf<"project.update">["changes"]): Promise<boolean>;
+}) {
+  const { t } = useTranslation("settings");
+  const { project } = useProject();
+  const { fake = {} } = project;
+  return (
+    <>
+      <Field label={t("fakeLocale")} help={t("fakeLocaleHelp")}>
+        <Segmented
+          label={t("fakeLocale")}
+          value={fake.locale ?? defaultFakeLocale}
+          options={fakeLocales.map((value) => ({
+            value,
+            label: languageNames[value],
+            lang: value,
+          }))}
+          onChange={(locale) => onSave({ fake: { ...fake, locale } })}
+        />
+      </Field>
+      <Field label={t("fakeSeed")} help={t("fakeSeedHelp")}>
+        <div className="flex w-[220px]">
+          <SavedInput
+            aria-label={t("fakeSeed")}
+            className="font-mono"
+            inputMode="numeric"
+            placeholder={t("fakeRandom")}
+            value={fake.seed?.toString() ?? ""}
+            check={(text) =>
+              text === "" ||
+              fakeSettingsSchema.safeParse({ seed: Number(text) }).success
+                ? undefined
+                : t("fakeSeedProblem")
+            }
+            onSave={(text) => {
+              const { seed: _seed, ...rest } = fake;
+              const next = text === "" ? rest : { ...rest, seed: Number(text) };
+              return onSave({
+                fake: Object.keys(next).length > 0 ? next : null,
+              });
+            }}
+          />
+        </div>
+      </Field>
+    </>
+  );
+}
+
 function ProjectCard() {
   const { t } = useTranslation("settings");
   const { path, project } = useProject();
@@ -142,6 +198,7 @@ function ProjectCard() {
         <span className="text-muted text-xs">{t("savedAtOnce")}</span>
       </div>
       <OpenApiField />
+      <FakeFields onSave={change} />
       {(["cors", "matchHeader"] as const).map((name) => (
         <div key={name}>
           <Tick

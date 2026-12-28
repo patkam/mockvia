@@ -121,7 +121,13 @@ it("tries a sample against a URL", async () => {
 
 it("changes the settings of a project", async () => {
   const { client, ready, path } = await openShop();
+  const setFake = (fake: { seed: number } | null) =>
+    client.call("project.update", { path, changes: { fake } });
+  await setFake({ seed: 7 });
   await client.call("project.update", { path, changes: { port: 4555 } });
+  expect((await ready(path)).project.fake).toEqual({ seed: 7 });
+  await setFake(null);
+  expect((await ready(path)).project.fake).toBeUndefined();
   expect((await ready(path)).project).toMatchObject({
     name: "shop",
     port: 4555,

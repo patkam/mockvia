@@ -1,5 +1,11 @@
 import type { StoreInfo } from "@mockvia/protocol";
+import {
+  defaultFakeNumbers,
+  type FakeLocale,
+  fakeKinds,
+} from "@mockvia/schema";
 import type { MockDraft } from "./draft.js";
+import fakeExamples from "./fake-examples.json" with { type: "json" };
 import { type ConditionSource, conditionsWithin } from "./groups.js";
 import { isNamed, type Row } from "./rows.js";
 
@@ -44,5 +50,24 @@ export function templateNamesOf(
       "now",
       "uuid",
     ]),
+  ];
+}
+
+export interface Suggestion {
+  label: string;
+  detail?: string;
+}
+
+export function suggestionsWith(
+  names: readonly string[],
+  locale: FakeLocale,
+): Suggestion[] {
+  const { least, most } = defaultFakeNumbers;
+  return [
+    ...names.map((label) => ({ label })),
+    ...fakeKinds.map((kind) => ({
+      label: `fake.${kind}${kind === "number" ? ` ${least} ${most}` : ""}`,
+      detail: fakeExamples[locale][kind],
+    })),
   ];
 }

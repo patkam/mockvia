@@ -1,10 +1,14 @@
 import {
+  isRepeat,
+  mostRepeats,
   parseTemplate,
+  type Repeat,
   scalarText,
   type TemplateExpression,
   type TemplateSlot,
   valuesAt,
 } from "@mockvia/schema";
+import type { Fake } from "./fake.js";
 import type { RequestView } from "./request.js";
 import type { Resource } from "./resource.js";
 import type { StateStore } from "./state-store.js";
@@ -16,6 +20,8 @@ export interface RenderContext {
   store: StateStore | undefined;
   resource(name: string): Resource;
   now: string;
+  fake: Fake;
+  repeats: { left: number };
   uuid(): string;
   warn(message: string): void;
 }
@@ -44,6 +50,8 @@ function evaluate(
       return context.now;
     case "uuid":
       return context.uuid();
+    case "fake":
+      return context.fake(expression);
     case "query": {
       const values = request.query.get(expression.name);
       return values && urlValues(values);
@@ -94,6 +102,30 @@ export function compileText(text: string): Render<string> {
       .join("");
 }
 
+function countOf(value: unknown, context: RenderContext): number {
+  const text = asText(value);
+  if (text === "") return 0;
+  const count = /^\d+$/.test(text) ? Number(text) : undefined;
+  if (count === undefined) {
+    context.warn(`$repeat ต้องเป็นจำนวนเต็มตั้งแต่ 0 แต่ได้ "${text.slice(0, 40)}"`);
+    return 0;
+  }
+  if (count > context.repeats.left) {
+    context.warn(`$repeat สร้างได้ไม่เกิน ${mostRepeats} รายการต่อ response`);
+  }
+  return Math.min(count, context.repeats.left);
+}
+
+function compileRepeat({ $repeat, item }: Repeat): Render<unknown[]> {
+  const wanted = compileValue($repeat);
+  const one = compileValue(item);
+  return (context) => {
+    const count = countOf(wanted(context), context);
+    context.repeats.left -= count;
+    return Array.from({ length: count }, () => one(context));
+  };
+}
+
 export function compileValue(value: unknown): Render<unknown> {
   if (typeof value === "string") {
     const [first, ...others] = parseTemplate(value);
@@ -106,6 +138,7 @@ export function compileValue(value: unknown): Render<unknown> {
     const items = value.map(compileValue);
     return (context) => items.map((item) => item(context));
   }
+  if (isRepeat(value)) return compileRepeat(value);
   if (value !== null && typeof value === "object") {
     const entries = Object.entries(value).map(
       ([key, item]) => [key, compileValue(item)] as const,

@@ -1,3 +1,4 @@
+import { defaultFakeNumbers, type FakeValue, fakeKinds } from "./fake.js";
 import {
   anyItem,
   type FieldPath,
@@ -10,6 +11,7 @@ export type TemplateExpression =
   | { source: "body"; path: FieldPath }
   | { source: "query" | "params" | "headers"; name: string }
   | { source: "now" | "uuid" }
+  | ({ source: "fake" } & FakeValue)
   | { source: "text"; value: string }
   | { source: "state"; store: string; read: "list" }
   | { source: "state"; store: string; read: "count" }
@@ -34,7 +36,16 @@ export interface TemplateText {
   text: string;
 }
 
-const sources = ["body", "query", "params", "headers", "state", "now", "uuid"];
+const sources = [
+  "body",
+  "query",
+  "params",
+  "headers",
+  "state",
+  "fake",
+  "now",
+  "uuid",
+];
 const open = "{{";
 const close = "}}";
 const escapedOpen = "\\{{";
@@ -95,6 +106,40 @@ function readState(rest: string): TemplateExpression {
   };
 }
 
+function readNumbers(text: string): { least: number; most: number } {
+  if (text === "") return defaultFakeNumbers;
+  const [, least, most] = /^(-?\d+)\s+(-?\d+)$/.exec(text) ?? [];
+  const range = { least: Number(least), most: Number(most) };
+  if (
+    !Number.isSafeInteger(range.least) ||
+    !Number.isSafeInteger(range.most) ||
+    range.least > range.most
+  ) {
+    throw new TemplateSyntaxError(
+      "fake.number ต้องตามด้วยจำนวนเต็มน้อยสุดและมากสุด เช่น fake.number 1 100",
+    );
+  }
+  return range;
+}
+
+function readFake(rest: string): TemplateExpression {
+  const [, name = "", after = ""] = /^\.?([\w-]*)(.*)$/s.exec(rest) ?? [];
+  const kind = fakeKinds.find((known) => known === name);
+  if (kind === undefined) {
+    const text = `fake${rest}`;
+    const known = fakeKinds.map((one) => `fake.${one}`);
+    throw new TemplateSyntaxError(
+      `ไม่รู้จัก "${text}"${didYouMean(`fake.${name}`, known)} ใช้ได้คือ ${known.join(", ")}`,
+    );
+  }
+  if (kind === "number") {
+    return { source: "fake", kind, ...readNumbers(after.trim()) };
+  }
+  if (after === "") return { source: "fake", kind };
+  const source = `fake.${kind}`;
+  throw new TemplateSyntaxError(`${source} ใช้เดี่ยวๆ ไม่มีอะไรต่อท้าย`);
+}
+
 function readExpression(text: string): TemplateExpression {
   const [, source = "", rest = ""] = /^([\w-]*)(.*)$/s.exec(text) ?? [];
   switch (source) {
@@ -111,6 +156,8 @@ function readExpression(text: string): TemplateExpression {
       return { source, path: rest === "" ? [] : readPath(rest) };
     case "state":
       return readState(rest);
+    case "fake":
+      return readFake(rest);
     default:
       throw new TemplateSyntaxError(
         `ไม่รู้จัก "${text}"${didYouMean(source, sources)} ใช้ได้คือ ${sources.join(", ")}`,

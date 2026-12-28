@@ -72,7 +72,7 @@
     "none": "None"
   },
   "noBody": "Answers without a body",
-  "templateHelp": "Type {{open}} to insert values from the request, such as body, params or the current time",
+  "templateHelp": "Type {{open}} to insert values from the request, such as body or params, the current time, or fake data such as fake.name",
   "responseBody": "Response body",
   "fault": "Break the response",
   "faults": {
@@ -175,5 +175,8 @@
       "missing": "Must be absent"
     },
     "sentence": "Reads as"
-  }
+  },
+  "fakeLocale": "Fake data language",
+  "fakeLocaleHelp": "For fake.*, such as names and addresses in this response",
+  "fakeLocaleOfProject": "Same as the project"
 }

@@ -384,7 +384,10 @@ test("the JSON editor formats, shortens and pastes neatly", async () => {
 });
 
 test("typing {{ offers names and closes the braces once", () => {
-  const complete = templateSource(() => ["body.id", "now"]);
+  const complete = templateSource(() => [
+    { label: "body.id" },
+    { label: "now" },
+  ]);
   const at = (text: string) =>
     new CompletionContext(EditorState.create({ doc: text }), text.length, true);
   expect(complete(at('{"a": '))).toBeNull();

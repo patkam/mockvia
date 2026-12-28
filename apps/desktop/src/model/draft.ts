@@ -2,6 +2,7 @@ import {
   type ConditionNode,
   type ConditionValue,
   conditionsIn,
+  type FakeLocale,
   type Fault,
   fieldsFromJson,
   jsonFromFields,
@@ -45,6 +46,7 @@ export interface ResponseDraft {
   body: string;
   delayMs: string;
   fault: Fault | "none";
+  fakeLocale: FakeLocale | "project";
   action: ActionKind;
   actionKey: string;
   actionValue: string;
@@ -175,6 +177,7 @@ export function responseDraft(id: string, file: MockResponse): ResponseDraft {
     ...bodyDraft(file.body, headers),
     delayMs: file.delayMs === undefined ? "" : String(file.delayMs),
     fault: file.fault ?? "none",
+    fakeLocale: file.fake?.locale ?? "project",
     ...actionDraft(file.state),
   };
 }
@@ -300,7 +303,8 @@ function actionFile(draft: ResponseDraft): StateAction | undefined {
 }
 
 export function responseFile(draft: ResponseDraft): MockResponse {
-  const { label, resource, status, headers, delayMs, fault } = draft;
+  const { label, resource, status, headers, delayMs, fault, fakeLocale } =
+    draft;
   return omitUndefined({
     label: filled(label),
     resource: resource || undefined,
@@ -309,6 +313,7 @@ export function responseFile(draft: ResponseDraft): MockResponse {
     off: filledParts({ headers: filled(headersOf(headers, false)) }),
     notes: filledParts({ headers: filled(notesOf(headers)) }),
     state: actionFile(draft),
+    fake: fakeLocale === "project" ? undefined : { locale: fakeLocale },
     delayMs: numberOf(delayMs),
     fault: fault === "none" ? undefined : fault,
   });

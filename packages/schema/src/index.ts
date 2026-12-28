@@ -2,6 +2,7 @@ export * from "./common.js";
 export * from "./conditions.js";
 export * from "./diagnostics.js";
 export { exampleOf } from "./example.js";
+export * from "./fake.js";
 export * from "./field-path.js";
 export * from "./json-schema.js";
 export { shadowedMatchers } from "./matcher-order.js";
@@ -17,6 +18,7 @@ export {
   type FullMatch,
   regexProblem,
 } from "./regex.js";
+export { isRepeat, mostRepeats, type Repeat } from "./repeat.js";
 export * from "./resources.js";
 export { scalarText } from "./scalar-text.js";
 export {

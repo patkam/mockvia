@@ -27,22 +27,23 @@ presets:
     post-orders: error-500
 ```
 
-| Key              | ความหมาย                                                                                       | ค่าเริ่มต้น     |
-| ---------------- | ---------------------------------------------------------------------------------------------- | ----------- |
-| `schemaVersion`  | เวอร์ชันของรูปแบบไฟล์                                                                              | `1`         |
-| `name`           | ชื่อ project ต้องมี                                                                                |             |
-| `port`           | port ของ mock server                                                                           | `4000`      |
-| `host`           | ที่อยู่ที่ `mockvia serve` เปิดรับ ค่าอื่นนอกจาก `127.0.0.1` ต้องตั้ง token ส่วนแอปไม่ใช้ค่านี้                    | `127.0.0.1` |
-| `controlPort`    | port ของ control API                                                                           | `4100`      |
-| `cors`           | ตอบ preflight และใส่ header CORS ให้ ใส่รายการเช่น `[https://app.example.com]` เพื่อให้เฉพาะเว็บเหล่านั้น | `true`      |
-| `matchHeader`    | ใส่ `X-Mockvia-Match` ใน response                                                               | `true`      |
-| `timeoutMs`      | fault `timeout` ค้างได้นานสุด                                                                     | `120000`    |
-| `matchBodyBytes` | body ใหญ่สุดที่ matcher อ่าน                                                                        | `1048576`   |
-| `openapi`        | ไฟล์หรือ URL ที่ใช้เทียบกับ mock                                                                      |             |
-| `presets`        | ชื่อ preset ตามด้วย mock id กับ response id                                                        |             |
-| `state`          | ค่าของแต่ละ store: `key` (ค่าเริ่มต้น `id`) และ `limit` (ค่าเริ่มต้น `1000`)                             |             |
-| `resources`      | ค่าของแต่ละ resource: `prefix`, `newId` (`number` หรือ `uuid`) และ `persist` (ค่าเริ่มต้น `false`)    |             |
-| `proxy`          | API จริง: `target`, `headers` และ `record`                                                      |             |
+| Key              | ความหมาย                                                                                          | ค่าเริ่มต้น     |
+| ---------------- | ------------------------------------------------------------------------------------------------- | ----------- |
+| `schemaVersion`  | เวอร์ชันของรูปแบบไฟล์                                                                                 | `1`         |
+| `name`           | ชื่อ project ต้องมี                                                                                   |             |
+| `port`           | port ของ mock server                                                                              | `4000`      |
+| `host`           | ที่อยู่ที่ `mockvia serve` เปิดรับ ค่าอื่นนอกจาก `127.0.0.1` ต้องตั้ง token ส่วนแอปไม่ใช้ค่านี้                       | `127.0.0.1` |
+| `controlPort`    | port ของ control API                                                                              | `4100`      |
+| `cors`           | ตอบ preflight และใส่ header CORS ให้ ใส่รายการเช่น `[https://app.example.com]` เพื่อให้เฉพาะเว็บเหล่านั้น    | `true`      |
+| `matchHeader`    | ใส่ `X-Mockvia-Match` ใน response                                                                  | `true`      |
+| `timeoutMs`      | fault `timeout` ค้างได้นานสุด                                                                        | `120000`    |
+| `matchBodyBytes` | body ใหญ่สุดที่ matcher อ่าน                                                                           | `1048576`   |
+| `openapi`        | ไฟล์หรือ URL ที่ใช้เทียบกับ mock                                                                         |             |
+| `presets`        | ชื่อ preset ตามด้วย mock id กับ response id                                                           |             |
+| `state`          | ค่าของแต่ละ store: `key` (ค่าเริ่มต้น `id`) และ `limit` (ค่าเริ่มต้น `1000`)                                |             |
+| `resources`      | ค่าของแต่ละ resource: `prefix`, `newId` (`number` หรือ `uuid`) และ `persist` (ค่าเริ่มต้น `false`)       |             |
+| `fake`           | ค่าของ[ข้อมูลปลอม](responses.md#สร้างข้อมูลปลอมที่ดูจริง): `locale` (`th` หรือ `en` ค่าเริ่มต้น `th`) และ `seed` |             |
+| `proxy`          | API จริง: `target`, `headers` และ `record`                                                         |             |
 
 ## routes/&lt;id&gt;.yaml
 
@@ -97,6 +98,7 @@ matchers:
 | `delayMs`  | รอก่อนตอบ                                                                          |
 | `fault`    | `timeout`, `reset` หรือ `empty`                                                    |
 | `state`    | หนึ่งอย่างจาก `add`, `update` (`key` กับ `value`), `remove` หรือ `clear: true`         |
+| `fake`     | `locale` ของ[ข้อมูลปลอม](responses.md#สร้างข้อมูลปลอมที่ดูจริง): `th` หรือ `en`             |
 
 ### Matcher
 

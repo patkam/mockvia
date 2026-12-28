@@ -49,6 +49,33 @@ describe("comparing with OpenAPI", () => {
     });
   });
 
+  it("compares the item of $repeat and keeps the repeat when fixing", async () => {
+    const list = { type: "array", items: userSchema };
+    const repeat = (item: object) => ({ $repeat: 20, item });
+    const name = "{{fake.name}}";
+    const project = await open(
+      [userMock(repeat({ id: "{{fake.number}}", name, old: 1 }))],
+      list,
+    );
+    expect((await project.check("openapi"))["user/ok"]).toEqual({
+      result: "changed",
+      changes: [
+        { kind: "removed", path: "[*].old", mock: "number" },
+        { kind: "added", path: "[*].age", real: "number", isOptional: true },
+      ],
+    });
+    const { mock } = await project.propose({ mock: "user" });
+    expect(mock.responses.ok?.body).toEqual(
+      repeat({ id: "{{fake.number}}", name, old: 1, age: 20 }),
+    );
+    await project.writeMock(userMock(repeat({ id: 1, name })));
+    await project.write(openapi, apiWith(userSchema));
+    expect((await project.check("openapi"))["user/ok"]).toEqual({
+      result: "changed",
+      changes: [{ kind: "type", path: "", mock: "array", real: "object" }],
+    });
+  });
+
   it("looks inside lists, choices, templates and odd names", async () => {
     const schema = {
       properties: {
