@@ -72,6 +72,7 @@ test("the app starts even when nothing saved can be read", async () => {
     connectEngine: () => new Promise(() => {}),
     setTitle: async () => {},
     setTheme: () => Promise.reject(new Error("refused")),
+    onNotificationClick: () => () => {},
   } as Partial<Platform> as Platform;
   await act(() => startApp(platform, place));
   expect(screen.getByRole("heading").textContent).toBe("Start with a project");

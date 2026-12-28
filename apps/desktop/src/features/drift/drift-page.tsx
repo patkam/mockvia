@@ -1,15 +1,18 @@
+import type { DriftFailure } from "@mockvia/protocol";
 import type { MockFile } from "@mockvia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCall } from "../../app/engine.js";
-import { useAttempt } from "../../app/failures.js";
+import { useAppState } from "../../app/app-state.js";
+import { useCall, useProjectQuery } from "../../app/engine.js";
+import { ProblemList, useAttempt } from "../../app/failures.js";
 import { useNavigation } from "../../app/navigation.js";
 import { useProject } from "../../app/project.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
-import { Card, EmptyCard } from "../../components/ui/card.js";
+import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
+import { AutoCheckCard } from "./auto-check.js";
 import { type Against, type Drift, useDrifts, useTimeText } from "./drifts.js";
 import { ResponseDrift } from "./response-drift.js";
 import { SampleDialog } from "./sample-dialog.js";
@@ -22,12 +25,14 @@ function SideCard({
   against,
   source,
   drifts,
+  failure,
   checking,
   onCheck,
 }: {
   against: Against;
   source: string | undefined;
   drifts: readonly Drift[];
+  failure: DriftFailure | undefined;
   checking: Against | undefined;
   onCheck(): void;
 }) {
@@ -72,6 +77,14 @@ function SideCard({
               ? t("lastCheck", { time: timeText(last) })
               : t("neverChecked")}
           </span>
+          {failure && (last === undefined || last < failure.at) && (
+            <Notice
+              tone="warning"
+              title={t("autoFailed", { time: timeText(failure.at) })}
+            >
+              <ProblemList problems={failure.problems} />
+            </Notice>
+          )}
         </>
       )}
       {against === "live" && (
@@ -136,6 +149,8 @@ export function DriftPage({ mock: only }: { mock?: string | undefined }) {
   const call = useCall();
   const attempt = useAttempt();
   const drifts = useDrifts();
+  const { current } = useAppState();
+  const { data: failures = [] } = useProjectQuery("drift.failures", { path });
   const [filter, setFilter] = useState<Filter>(only ? "all" : "changed");
   const [checking, setChecking] = useState<Against>();
   const inView = mocks.filter(({ id }) => only === undefined || id === only);
@@ -170,11 +185,13 @@ export function DriftPage({ mock: only }: { mock?: string | undefined }) {
             against={against}
             source={sources[against]}
             drifts={known}
+            failure={failures.find((failure) => failure.against === against)}
             checking={checking}
             onCheck={() => check(against)}
           />
         ))}
       </div>
+      {only === undefined && current && <AutoCheckCard project={current} />}
       {known.length === 0 ? (
         <EmptyCard title={t("empty")}>{t("emptyHelp")}</EmptyCard>
       ) : (

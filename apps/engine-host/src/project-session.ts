@@ -34,6 +34,7 @@ import {
   loadProject,
 } from "@mockvia/schema/project-folder";
 
+import { DriftTimer } from "./drift-timer.js";
 import { checkNames, mocksWith } from "./edits.js";
 
 export type Send = (event: EngineEvent) => void;
@@ -48,6 +49,7 @@ interface Content {
 
 export class ProjectSession {
   readonly path: string;
+  readonly driftTimer: DriftTimer;
   readonly #send: Send;
   readonly #version: string;
   #content: Content | undefined;
@@ -61,6 +63,10 @@ export class ProjectSession {
     this.path = path;
     this.#version = version;
     this.#send = send;
+    this.driftTimer = new DriftTimer({
+      loaded: () => this.#content?.loaded,
+      onChecked: (news) => send({ type: "driftChecked", path, news }),
+    });
   }
 
   static async open(
@@ -197,6 +203,7 @@ export class ProjectSession {
   }
 
   async close(): Promise<void> {
+    this.driftTimer.stop();
     await this.#watcher?.close();
     await this.#closeServers();
     await this.#content?.keeper.close();

@@ -64,5 +64,16 @@
   "send": "Allow sending {{method}} to the real API",
   "sendHelp": "This could create, change or delete real data. Allow it only for a test system",
   "badJson": "Must be a JSON object or array",
-  "openMock": "Open the mock"
+  "openMock": "Open the mock",
+  "auto": "Check for outdated mocks automatically",
+  "everyHours": "When the project opens, and every so many hours",
+  "hoursProblem": "Enter a whole number from 1 to {{most}}",
+  "autoLive": "Compare with the real API too",
+  "autoLiveHelp": "Sends requests to the real API without asking. Only GET is sent, even for mocks that allow other methods",
+  "autoHelp": "You are notified when the result changes. Kept on this computer only, and only the open project is checked",
+  "autoFailed": "The automatic check at {{time}} failed",
+  "news_other": "{{count}} mocks are outdated",
+  "news_one": "{{count}} mock is outdated",
+  "noneOutdated": "No mock is outdated anymore",
+  "newsBody": "The result for {{project}} has changed. Click to see the differences"
 }

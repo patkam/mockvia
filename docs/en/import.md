@@ -29,6 +29,12 @@ A mock is outdated when the fields of its response differ from the API: a field 
 
 Only `GET` is sent to the real API, because other methods could change data. You can allow them for each mock when it is a test system.
 
+### Automatic checks
+
+The app compares the mocks with OpenAPI by itself when you open a project, and every 24 hours while it stays open. When the result differs from last time, you get a notification with the number of outdated mocks. Click it to see the differences. The status bar shows the number too.
+
+You can change the hours or turn this off on the **Outdated mocks** page. To include the real API, tick **Compare with the real API too**. These checks only ever send `GET`, even for mocks that allow other methods. The settings are kept on your computer, not in the project.
+
 ## Check in CI
 
 ```sh

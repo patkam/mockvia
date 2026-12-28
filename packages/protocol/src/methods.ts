@@ -21,6 +21,7 @@ import {
   type StateItem,
 } from "@mockvia/schema";
 import { z } from "zod";
+import { type DriftFailure, driftScheduleSchema } from "./drift-schedule.js";
 import type {
   OpenedProject,
   Recorded,
@@ -162,6 +163,11 @@ export const methodParams = {
   "import.save": z.strictObject({ path, mocks: z.array(editedMock).min(1) }),
   "drift.read": z.strictObject({ path }),
   "drift.check": z.strictObject({ path, against, mock: idSchema.optional() }),
+  "drift.schedule": z.strictObject({
+    path,
+    settings: driftScheduleSchema.nullable(),
+  }),
+  "drift.failures": z.strictObject({ path }),
   "drift.propose": z.strictObject({
     path,
     mock: idSchema,
@@ -238,6 +244,8 @@ export interface MethodResults extends Record<Method, unknown> {
   "import.save": SavedImport;
   "drift.read": ResponseDrift[];
   "drift.check": ResponseDrift[];
+  "drift.schedule": null;
+  "drift.failures": DriftFailure[];
   "drift.propose": Fix;
   "store.create": null;
   "store.saveSeed": null;

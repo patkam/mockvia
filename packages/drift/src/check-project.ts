@@ -13,17 +13,17 @@ import type { LoadedProject } from "@mockvia/schema/project-folder";
 import { type Against, type Finding, unchecked } from "./check.js";
 import { checkWithRealApi, RealApi } from "./live-check.js";
 import { checkWithOpenApi } from "./openapi-check.js";
-import {
-  type ResponseDrift,
-  readReport,
-  withDrifts,
-  writeReport,
-} from "./report.js";
+import { type ResponseDrift, saveDrifts } from "./report.js";
 
 export interface CheckOptions {
   against: Against;
   mock?: string | undefined;
   openapi?: string | undefined;
+}
+
+interface Checking extends CheckOptions {
+  wanted: readonly MockFile[];
+  signal?: AbortSignal;
 }
 
 export function openProjectDocument(
@@ -44,10 +44,12 @@ async function checkAll(
   mocks: readonly MockFile[],
   against: Against,
   checkOne: CheckOne,
+  signal?: AbortSignal,
 ): Promise<ResponseDrift[]> {
   const drifts: ResponseDrift[] = [];
   for (const mock of mocks) {
     for (const [response, { resource }] of Object.entries(mock.responses)) {
+      signal?.throwIfAborted();
       const finding =
         resource === undefined
           ? await checkOne(mock, response)
@@ -64,34 +66,57 @@ async function checkAll(
   return drifts;
 }
 
-export async function checkProject(
+async function check(
   loaded: LoadedProject,
-  { against, mock: only, openapi }: CheckOptions,
-): Promise<ResponseDrift[]> {
+  { against, openapi, wanted, signal }: Checking,
+): Promise<{ drifts: ResponseDrift[]; isNews: boolean }> {
   const { folder, project, mocks } = loaded;
-  const wanted =
-    only === undefined
-      ? writtenMocks(loaded)
-      : mocks.filter(({ id }) => id === only);
   let drifts: ResponseDrift[];
   if (against === "openapi") {
     const document = await openProjectDocument(loaded, openapi);
-    drifts = await checkAll(wanted, against, (mock, id) =>
-      checkWithOpenApi(mock, mock.responses[id] as MockResponse, document),
+    drifts = await checkAll(
+      wanted,
+      against,
+      (mock, id) =>
+        checkWithOpenApi(mock, mock.responses[id] as MockResponse, document),
+      signal,
     );
   } else {
     const api = await RealApi.open(folder, project);
     try {
-      drifts = await checkAll(wanted, against, (mock, id) =>
-        checkWithRealApi(mock, id, api),
+      drifts = await checkAll(
+        wanted,
+        against,
+        (mock, id) => checkWithRealApi(mock, id, api),
+        signal,
       );
     } finally {
       await api.close();
     }
   }
-  await writeReport(
-    folder,
-    withDrifts(await readReport(folder), mocks, drifts),
+  signal?.throwIfAborted();
+  return { drifts, isNews: await saveDrifts(folder, mocks, drifts) };
+}
+
+export async function checkProject(
+  loaded: LoadedProject,
+  options: CheckOptions,
+): Promise<ResponseDrift[]> {
+  const { mock } = options;
+  const wanted =
+    mock === undefined
+      ? writtenMocks(loaded)
+      : loaded.mocks.filter(({ id }) => id === mock);
+  return (await check(loaded, { ...options, wanted })).drifts;
+}
+
+export async function checkUnasked(
+  loaded: LoadedProject,
+  against: Against,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const wanted = writtenMocks(loaded).filter(
+    ({ method }) => against === "openapi" || method === "GET",
   );
-  return drifts;
+  return (await check(loaded, { against, wanted, signal })).isNews;
 }

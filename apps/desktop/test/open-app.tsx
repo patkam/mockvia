@@ -17,7 +17,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { WebSocket } from "ws";
 import { App } from "../src/app/app.js";
-import type { Platform } from "../src/app/platform.js";
+import type { Platform, ProjectNotification } from "../src/app/platform.js";
 import { baseName, readSavedState } from "../src/app/saved-state.js";
 import { i18next, startI18n } from "../src/i18n/index.js";
 
@@ -111,6 +111,8 @@ export async function openApp(options: OpenOptions = {}) {
     saveTo: undefined as string | undefined,
     fileNames: [] as string[],
     tokens: new Map<string, string>(),
+    notifications: [] as ProjectNotification[],
+    clickNotification: (_path: string) => {},
   };
   cleanups.push(() => Promise.all(servers.map((server) => server.close())));
   await startI18n(language);
@@ -148,6 +150,15 @@ export async function openApp(options: OpenOptions = {}) {
         },
         setTheme: async (theme) => {
           calls.theme = theme;
+        },
+        notify: (notification) => {
+          calls.notifications.push(notification);
+        },
+        onNotificationClick: (open) => {
+          calls.clickNotification = open;
+          return () => {
+            calls.clickNotification = () => {};
+          };
         },
         setTitle: async (title) => {
           calls.title = title;

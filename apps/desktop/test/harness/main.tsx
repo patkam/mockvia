@@ -24,6 +24,10 @@ const platform: Platform = {
   },
   deleteToken: async (server) => localStorage.removeItem(`token ${server}`),
   setTheme: async () => undefined,
+  notify: (notification) => {
+    localStorage.setItem("notification", JSON.stringify(notification));
+  },
+  onNotificationClick: () => () => undefined,
   setTitle: async (title) => {
     document.title = title;
   },

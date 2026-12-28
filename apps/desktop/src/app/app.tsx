@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { DraftsProvider } from "../features/mocks/drafts.js";
 import { AppStateProvider } from "./app-state.js";
+import { DriftWatch } from "./drift-watch.js";
 import { EngineProvider } from "./engine.js";
 import { Layout } from "./layout.js";
 import { NavigationProvider } from "./navigation.js";
@@ -37,6 +38,7 @@ export function App({
             <DraftsProvider>
               <NavigationProvider>
                 <ProjectWatch />
+                <DriftWatch />
                 <Layout />
               </NavigationProvider>
             </DraftsProvider>

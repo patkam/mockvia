@@ -15,6 +15,7 @@ const changedBy = {
   recordChanged: "record.read",
   coverageChanged: "coverage.read",
   sessionsChanged: "sessions.read",
+  driftChecked: "drift.read",
 } as const;
 
 export const logKey = (path: string) => [path, "log.read", { path }];
@@ -74,6 +75,9 @@ export function ProjectWatch() {
           void refresh(JSON.stringify([path, "record.read"]));
           void refresh(JSON.stringify([path, "drift.read"]));
           void refresh(JSON.stringify([path, "coverage.read"]));
+        }
+        if (type === "driftChecked") {
+          void refresh(JSON.stringify([path, "drift.failures"]));
         }
         if (type === "sessionsChanged") {
           void refresh(JSON.stringify([path, "state.read"]));

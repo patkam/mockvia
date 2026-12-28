@@ -311,6 +311,13 @@ export function createHandlers(version: string, send: Send): Host {
       session.changed();
       return drifts;
     },
+    "drift.schedule": async ({ path, settings }) => {
+      if (settings) (await sessionOf(path)).driftTimer.set(settings);
+      else (await sessions.get(path))?.driftTimer.stop();
+      return null;
+    },
+    "drift.failures": async ({ path }) =>
+      (await sessionOf(path)).driftTimer.failures,
     "drift.propose": async ({ path, ...options }) =>
       proposeFix((await sessionOf(path)).content.loaded, options),
     "store.create": async ({ path, name }) => {

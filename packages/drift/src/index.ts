@@ -2,6 +2,7 @@ export type { Against, CheckResult, Finding } from "./check.js";
 export {
   type CheckOptions,
   checkProject,
+  checkUnasked,
   openProjectDocument,
 } from "./check-project.js";
 export type { Change } from "./compare.js";

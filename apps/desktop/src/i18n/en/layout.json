@@ -26,6 +26,8 @@
   "recording": "Recording the real API",
   "overrides_other": "{{count}} mocks overridden",
   "overrides_one": "{{count}} mock overridden",
+  "outdated_other": "{{count}} outdated mocks",
+  "outdated_one": "{{count}} outdated mock",
   "unsaved_other": "{{count}} unsaved mocks",
   "unsaved_one": "{{count}} unsaved mock",
   "toLight": "Switch to light mode",
