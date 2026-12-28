@@ -4,7 +4,11 @@ import { join, relative, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const source = join(root, "apps/desktop/src");
 const appTexts = join(source, "i18n");
-const catalogs = [{ folder: appTexts, slot: /\{\{(\w+)\}\}/g }];
+const slot = /\{\{(\w+)\}\}/g;
+const catalogs = [
+  { folder: appTexts, slot },
+  { folder: join(root, "apps/web/src/messages"), slot: /\{([\w.]+)\}/g },
+];
 const pluralSuffix = /_(zero|one|two|few|many|other)$/;
 const problems = [];
 
