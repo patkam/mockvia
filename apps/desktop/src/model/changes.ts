@@ -1,6 +1,7 @@
 import type { LogEntry } from "@mockvia/engine";
 import {
   type ConditionValue,
+  exampleOf,
   fieldsFromJson,
   freeId,
   hiddenValue,
@@ -16,6 +17,7 @@ import {
   type MatcherDraft,
   type MockDraft,
   matcherDraft,
+  matcherFile,
   mockDraft,
   type ResponseDraft,
   responseDraft,
@@ -261,10 +263,15 @@ export function samplePath({
 
 export function sampleRequest(
   draft: MockDraft,
-  matcher?: MatcherDraft,
+  wanted?: MatcherDraft,
 ): TestRequest {
+  const matcher = wanted?.groups.length
+    ? matcherDraft(exampleOf(matcherFile(wanted, [])))
+    : wanted;
   const used = (rows: readonly Row[] = []) =>
-    rows.filter((row) => row.on && isNamed(row) && row.kind !== "missing");
+    rows.filter(
+      (row) => row.on && isNamed(row) && row.kind !== "missing" && !row.not,
+    );
   const query = new URLSearchParams(
     used(matcher?.query).map((row) => [row.name, sampleOf(row)]),
   );

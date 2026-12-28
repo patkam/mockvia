@@ -1,5 +1,4 @@
 import type { z } from "zod";
-import { schemaVersion } from "./common.js";
 import { type Diagnostic, MockviaError } from "./diagnostics.js";
 import { closest, didYouMean } from "./suggest.js";
 import type { Path, YamlSource } from "./yaml-source.js";
@@ -31,6 +30,7 @@ function isMissing(issue: Issue, input: unknown): boolean {
 function describe(issue: Issue, input: unknown): string {
   switch (issue.code) {
     case "invalid_type": {
+      if (issue.expected === "never") return issue.message;
       const value = valueAt(input, issue.path);
       const quote =
         issue.expected === "string" &&
@@ -120,15 +120,15 @@ function toDiagnostics(
   });
 }
 
-function checkVersion(source: YamlSource): void {
+function checkVersion(source: YamlSource, newest: number): void {
   const { schemaVersion: version } = (source.value ?? {}) as {
     schemaVersion?: unknown;
   };
-  if (typeof version === "number" && version > schemaVersion) {
+  if (typeof version === "number" && version > newest) {
     throw new MockviaError([
       source.at(
         ["schemaVersion"],
-        `ไฟล์นี้ใช้รูปแบบเวอร์ชัน ${version} แต่ Mockvia ตัวนี้รองรับถึง ${schemaVersion} ให้อัปเดต Mockvia`,
+        `ไฟล์นี้ใช้รูปแบบเวอร์ชัน ${version} แต่ Mockvia ตัวนี้รองรับถึง ${newest} ให้อัปเดต Mockvia`,
       ),
     ]);
   }
@@ -138,8 +138,9 @@ export function validate<Schema extends z.ZodType>(
   source: YamlSource,
   schema: Schema,
   knownKeys: readonly string[],
+  newest: number,
 ): z.output<Schema> {
-  checkVersion(source);
+  checkVersion(source, newest);
   const result = schema.safeParse(source.value);
   if (result.success) return result.data;
   throw new MockviaError(

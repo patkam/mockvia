@@ -20,6 +20,7 @@ import {
 } from "../../model/draft.js";
 import { isNamed, type Row } from "../../model/rows.js";
 import { fieldCheck, headerNames, regexCheck } from "./checks.js";
+import { GroupEditor } from "./group-editor.js";
 import { KeyValueTable } from "./key-value-table.js";
 
 const bodyModes = ["none", "json", "fields", "form", "regex"] as const;
@@ -199,46 +200,51 @@ export function MatcherTabs({
       ) ?? "params",
   );
   return (
-    <Tabs
-      label={t("conditions")}
-      value={tab}
-      tabs={(["params", "headers", "body", "state"] as const).map((value) => ({
-        value,
-        label: t(`tabs.${value}`),
-        count: counts[value],
-      }))}
-      onChange={setTab}
-    >
-      {tab === "params" && (
-        <KeyValueTable
-          label={t("tabs.params")}
-          conditions
-          rows={query}
-          check={regexCheck}
-          above={
-            <Tick
-              label={t("exactQuery")}
-              checked={matcher.exactQuery}
-              onChange={(exactQuery) => onChange({ ...matcher, exactQuery })}
-            />
-          }
-          onChange={(rows) => onChange({ ...matcher, query: rows })}
-        />
-      )}
-      {tab === "headers" && (
-        <KeyValueTable
-          label={t("tabs.headers")}
-          conditions
-          rows={headers}
-          names={headerNames}
-          check={regexCheck}
-          onChange={(rows) => onChange({ ...matcher, headers: rows })}
-        />
-      )}
-      {tab === "body" && <BodyTab matcher={matcher} onChange={onChange} />}
-      {tab === "state" && (
-        <StateTab matcher={matcher} store={store} onChange={onChange} />
-      )}
-    </Tabs>
+    <>
+      <Tabs
+        label={t("conditions")}
+        value={tab}
+        tabs={(["params", "headers", "body", "state"] as const).map(
+          (value) => ({
+            value,
+            label: t(`tabs.${value}`),
+            count: counts[value],
+          }),
+        )}
+        onChange={setTab}
+      >
+        {tab === "params" && (
+          <KeyValueTable
+            label={t("tabs.params")}
+            conditions
+            rows={query}
+            check={regexCheck}
+            above={
+              <Tick
+                label={t("exactQuery")}
+                checked={matcher.exactQuery}
+                onChange={(exactQuery) => onChange({ ...matcher, exactQuery })}
+              />
+            }
+            onChange={(rows) => onChange({ ...matcher, query: rows })}
+          />
+        )}
+        {tab === "headers" && (
+          <KeyValueTable
+            label={t("tabs.headers")}
+            conditions
+            rows={headers}
+            names={headerNames}
+            check={regexCheck}
+            onChange={(rows) => onChange({ ...matcher, headers: rows })}
+          />
+        )}
+        {tab === "body" && <BodyTab matcher={matcher} onChange={onChange} />}
+        {tab === "state" && (
+          <StateTab matcher={matcher} store={store} onChange={onChange} />
+        )}
+      </Tabs>
+      <GroupEditor matcher={matcher} onChange={onChange} />
+    </>
   );
 }

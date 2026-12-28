@@ -1,5 +1,5 @@
 import type { Recorded } from "@mockvia/protocol";
-import type { MockResponse } from "@mockvia/schema";
+import { conditionsIn, type MockResponse } from "@mockvia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/button.js";
@@ -8,7 +8,8 @@ import { Chip } from "../../components/ui/chip.js";
 import { MethodName } from "../../components/ui/method.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
 import { Tick } from "../../components/ui/tick.js";
-import { matcherDraft, summaryOf } from "../../model/draft.js";
+import { sentenceOf } from "../../model/sentence.js";
+import { useWords } from "../mocks/sentence.js";
 import { BodyText } from "../mocks/test-panel.js";
 
 type RecordedMock = Recorded["mocks"][number];
@@ -25,10 +26,11 @@ function ResponseRow({
   const { t } = useTranslation("record");
   const [open, setOpen] = useState(false);
   const { status = 200, headers = {}, body } = response;
+  const words = useWords();
   const uses = [
     ...(mock.matchers ?? [])
       .filter((matcher) => matcher.response === id)
-      .map((matcher) => summaryOf(matcherDraft(matcher)).join("  ")),
+      .map((matcher) => sentenceOf(conditionsIn(matcher), words)),
     ...(mock.default === id ? [t("default")] : []),
   ];
   const text =

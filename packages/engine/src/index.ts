@@ -15,7 +15,13 @@ export {
 export { EngineError, type EngineErrorCode } from "./engine-error.js";
 export type { HarLog } from "./har.js";
 export { type LocalServer, listenLocally } from "./listen.js";
-export type { MatchPart, Mismatch } from "./matcher.js";
+export type {
+  CheckedCondition,
+  CheckedGroup,
+  CheckedNode,
+  MatchPart,
+  Mismatch,
+} from "./matcher.js";
 export {
   type ProjectServer,
   type ProjectServerOptions,

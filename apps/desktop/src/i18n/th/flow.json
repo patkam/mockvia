@@ -16,7 +16,6 @@
   "dragHint": "ลากเพื่อเปลี่ยนลำดับ",
   "matched": "ตรง",
   "missed": "ไม่ตรง",
-  "exactQuery": "ห้ามมี param อื่น",
   "noWire": "ยังไม่ได้โยงไป response",
   "noConditions": "ยังไม่มีเงื่อนไข จึงไม่ถูกใช้",
   "default": "Default",
@@ -37,5 +36,18 @@
   "respondTo": "{{name}} ตอบด้วย",
   "nothing": "ยังไม่เลือก",
   "moveUp": "เลื่อน {{name}} ขึ้น",
-  "moveDown": "เลื่อน {{name}} ลง"
+  "moveDown": "เลื่อน {{name}} ลง",
+  "sentence": {
+    "and": "และ",
+    "or": "หรือ",
+    "regex": "{{name}} ตรงกับ regex {{value}}",
+    "notRegex": "{{name}} ไม่ตรงกับ regex {{value}}",
+    "exists": "มี {{name}}",
+    "missing": "ไม่มี {{name}}",
+    "only": "ไม่มี param อื่น",
+    "empty": "store ว่าง",
+    "filled": "store มีรายการ",
+    "has": "store มี key {{key}}",
+    "lacks": "store ไม่มี key {{key}}"
+  }
 }

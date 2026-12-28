@@ -137,5 +137,41 @@
     "502": "Bad gateway",
     "503": "Service unavailable",
     "504": "Gateway timeout"
+  },
+  "mustBe": "Must be this value",
+  "mustNotBe": "Must not be this value",
+  "isNot": "is not",
+  "groups": {
+    "title": "Condition groups",
+    "help": "For \"this or that\". Every group must be met together with the conditions above.",
+    "add": "Add group",
+    "addInner": "Add inner group",
+    "addRow": "Add condition",
+    "remove": "Delete group {{group}}",
+    "removeRow": "Delete condition {{row}}",
+    "on": "Use condition {{row}}",
+    "match": "How group {{group}} matches",
+    "matches": {
+      "all": "All of these",
+      "any": "Any of these"
+    },
+    "source": "Look at",
+    "sources": {
+      "query": "Param",
+      "header": "Header",
+      "body": "Body",
+      "text": "Whole body"
+    },
+    "path": "such as user.name",
+    "operator": "Condition",
+    "operators": {
+      "is": "is",
+      "not": "is not",
+      "regex": "matches regex",
+      "notRegex": "does not match regex",
+      "exists": "Any value",
+      "missing": "Must be absent"
+    },
+    "sentence": "Reads as"
   }
 }

@@ -6,7 +6,6 @@ import { classNames } from "../../components/ui/class-names.js";
 import { Select } from "../../components/ui/select.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
-import { summaryOf } from "../../model/draft.js";
 import {
   type FlowProps,
   isDefaultChosen,
@@ -16,6 +15,7 @@ import {
   warningOf,
 } from "./flow-parts.js";
 import { useResponseName } from "./response-name.js";
+import { useSentence } from "./sentence.js";
 
 const noResponse = "none";
 
@@ -30,6 +30,7 @@ export function MatcherList({
 }: FlowProps) {
   const { t } = useTranslation("flow");
   const nameOf = useResponseName();
+  const sentenceOf = useSentence();
   const { matchers, responses, fallback } = draft;
   const idOf = (key: number | undefined) =>
     responses.find((response) => response.key === key)?.id;
@@ -128,8 +129,8 @@ export function MatcherList({
                     )}
                     {warning && <Chip tone="warning">{t(warning)}</Chip>}
                   </span>
-                  <span className="block truncate font-mono text-[11px] text-muted">
-                    {summaryOf(matcher).join("  ")}
+                  <span className="block text-[11px] text-muted [overflow-wrap:anywhere]">
+                    {sentenceOf(matcher)}
                   </span>
                 </Cell>
                 <Cell>

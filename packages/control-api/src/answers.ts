@@ -10,7 +10,7 @@ import type {
   SessionsAnswer,
   StateAnswer,
 } from "@mockvia/control-client";
-import { mockFileSchema } from "@mockvia/schema";
+import { conditionValueSchema, mockFileSchema } from "@mockvia/schema";
 import { z } from "zod";
 
 const count = z.int().min(0);
@@ -56,17 +56,44 @@ export const overridesNow = z.strictObject({
   activePreset,
 }) satisfies z.ZodType<OverridesAnswer>;
 
+const part = z.enum(["query", "headers", "body", "state"]);
+
 const mismatch = z.strictObject({
-  part: z.enum(["query", "headers", "body", "state"]),
+  part,
   name: z.string().optional(),
   message: z.string(),
 });
+
+const checkedCondition = z.strictObject({
+  matched: z.boolean(),
+  part,
+  name: z.string().optional(),
+  is: conditionValueSchema
+    .optional()
+    .describe("ค่าที่ matcher ต้องการ ไม่ใส่เมื่อเป็น header ลับ"),
+  message: z.string().optional(),
+});
+
+const checkedGroup = <Item extends z.ZodType>(item: Item) =>
+  z.strictObject({
+    matched: z.boolean(),
+    match: z.enum(["all", "any"]),
+    conditions: z.array(item),
+  });
+
+const checkedNode = z.union([
+  checkedCondition,
+  checkedGroup(z.union([checkedCondition, checkedGroup(checkedCondition)])),
+]);
 
 const tried = z.array(
   z.strictObject({
     id: z.string(),
     matched: z.boolean(),
     mismatches: z.array(mismatch),
+    conditions: z
+      .array(checkedNode)
+      .describe("ผลของทุกเงื่อนไขและทุกกลุ่ม รวมที่ตรงแล้ว"),
   }),
 );
 

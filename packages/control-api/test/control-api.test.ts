@@ -81,6 +81,47 @@ test("an override and a preset take less than 100 ms", async () => {
   }
 });
 
+test("match tells the result of each group and each row", async () => {
+  const { client } = await openControl({
+    "routes/typed.yaml": `id: typed
+method: GET
+url: /typed
+responses: { ok: {} }
+matchers:
+  - id: vip
+    groups:
+      - any:
+          - { query: type, is: { not: x } }
+          - { all: [{ query: type, is: x }, { header: X-A, is: 1 }] }
+    response: ok
+`,
+  });
+  const answer = await client.match({ method: "GET", url: "/typed?type=x" });
+  expect(answers.match.parse(answer)).toEqual(answer);
+  expect(answer.tried).toMatchObject([
+    {
+      id: "vip",
+      matched: false,
+      conditions: [
+        {
+          match: "any",
+          matched: false,
+          conditions: [
+            { name: "type", is: { not: "x" }, matched: false },
+            {
+              match: "all",
+              conditions: [
+                { name: "type", matched: true },
+                { name: "X-A", matched: false, message: "ไม่มีใน request" },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+});
+
 test("the log is read from a point, by mock, and cleared", async () => {
   const { client, send } = await openControl();
   await send("/login", user("1234"));

@@ -44,5 +44,9 @@
     "update": "Would update {{key}} in store {{store}}",
     "remove": "Would remove {{key}} from store {{store}}",
     "clear": "Would remove every item from store {{store}}"
+  },
+  "groups": {
+    "all": "All of these",
+    "any": "Any of these"
   }
 }

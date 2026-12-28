@@ -1,5 +1,7 @@
 import {
+  type ConditionNode,
   type ConditionValue,
+  conditionsIn,
   type Fault,
   fieldsFromJson,
   jsonFromFields,
@@ -9,7 +11,9 @@ import {
   type MockResponse,
   type StateAction,
   type StateCondition,
+  withVersion,
 } from "@mockvia/schema";
+import { type GroupDraft, groupDraft, groupFile } from "./groups.js";
 import { readJson, writeJson } from "./json-text.js";
 import {
   conditionsOf,
@@ -55,6 +59,7 @@ export interface MatcherDraft {
   fields: Row[];
   json: string;
   regex: { value: string; ignoreCase: boolean };
+  groups: GroupDraft[];
   state: { empty: Emptiness; has: string; missing: string };
   check: Matcher["check"];
   response: number | undefined;
@@ -204,6 +209,7 @@ export function matcherDraft(
       value: regex?.regex ?? "",
       ignoreCase: regex?.ignoreCase ?? false,
     },
+    groups: (file.groups ?? []).map(groupDraft),
     state: {
       empty:
         state.empty === undefined ? "any" : state.empty ? "empty" : "filled",
@@ -338,6 +344,7 @@ export function matcherFile(
     exactQuery: exactQuery || undefined,
     headers: conditions(headers),
     body: matcherBody(draft),
+    groups: filled(draft.groups.flatMap(groupFile)),
     state: stateFile(draft),
     response: responses.find(({ key }) => key === draft.response)?.id,
     off: filledParts({
@@ -356,7 +363,7 @@ export function matcherFile(
 
 export function mockFile(draft: MockDraft): MockFile {
   const { base, responses, fallback } = draft;
-  return omitUndefined({
+  const file = omitUndefined({
     schemaVersion: base?.schemaVersion,
     id: draft.id,
     method: draft.method,
@@ -375,6 +382,7 @@ export function mockFile(draft: MockDraft): MockFile {
         : undefined,
     check: draft.check,
   });
+  return withVersion(file);
 }
 
 export function isUnsaved(draft: MockDraft): boolean {
@@ -511,29 +519,6 @@ export function draftProblems(draft: MockDraft): DraftProblem[] {
   ];
 }
 
-export function summaryOf(draft: MatcherDraft): string[] {
-  const rows = (items: readonly Row[], prefix: string) =>
-    items
-      .filter((row) => row.on && isNamed(row))
-      .map((row) => {
-        const symbol =
-          row.kind === "regex" ? "~" : row.kind === "is" ? "=" : "";
-        const mark = row.kind === "missing" ? "!" : "";
-        return `${mark}${prefix}${row.name}${symbol}${symbol && row.value}`;
-      });
-  const { bodyMode, regex, state } = draft;
-  const body =
-    bodyMode === "regex"
-      ? [`body~${regex.value}`]
-      : bodyMode === "none"
-        ? []
-        : rows(draft.fields, "body.");
-  return [
-    ...rows(draft.query, "?"),
-    ...rows(draft.headers, ""),
-    ...body,
-    ...(state.empty === "any" ? [] : [`state.${state.empty}`]),
-    ...(state.has.trim() ? [`state[${state.has}]`] : []),
-    ...(state.missing.trim() ? [`!state[${state.missing}]`] : []),
-  ];
+export function conditionsOfMatcher(draft: MatcherDraft): ConditionNode[] {
+  return conditionsIn(matcherFile(draft, []));
 }

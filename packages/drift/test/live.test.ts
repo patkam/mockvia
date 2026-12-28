@@ -109,6 +109,38 @@ describe("comparing with the real API", () => {
     expect(asked[3]?.headers).toMatchObject({ "x-a": "1" });
   });
 
+  it("sends one choice of each group, and nothing that is refused", async () => {
+    const { target, asked } = await startApi(() => ({ body: {} }));
+    const project = await openProject(
+      [
+        {
+          id: "groups",
+          method: "GET",
+          url: "/groups",
+          responses: { ok: { body: {} } },
+          matchers: [
+            {
+              id: "m",
+              query: { name: "xxx", role: { not: "admin" } },
+              groups: [
+                {
+                  any: [
+                    { query: "type", is: { regex: "v.*" } },
+                    { query: "type", is: "gold" },
+                  ],
+                },
+              ],
+              response: "ok",
+            },
+          ],
+        },
+      ],
+      { proxy: { target } },
+    );
+    await project.check("live");
+    expect(asked.map(({ url }) => url)).toEqual(["/groups?name=xxx&type=gold"]);
+  });
+
   it("asks for a sample when it cannot tell what to send", async () => {
     const { target, asked } = await startApi(() => ({ body: {} }));
     const withMatcher = (id: string, matcher: object) => ({

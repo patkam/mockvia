@@ -3,6 +3,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EngineText } from "../../app/failures.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
+import { Chip } from "../../components/ui/chip.js";
 import { FieldProblem, Input, TextArea } from "../../components/ui/input.js";
 import { Menu, MenuItem, MenuLine } from "../../components/ui/menu.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
@@ -38,7 +39,7 @@ function RowMenu({
   onRemove(): void;
 }) {
   const { t } = useTranslation(["editor", "common"]);
-  const { kind, ignoreCase } = row;
+  const { kind, ignoreCase, not } = row;
   return (
     <Menu
       align="end"
@@ -62,6 +63,11 @@ function RowMenu({
           {kind !== "regex" && (
             <MenuItem onClick={() => onChange({ kind: "regex" })}>
               {t("kinds.regex")}
+            </MenuItem>
+          )}
+          {(kind === "is" || kind === "regex") && (
+            <MenuItem onClick={() => onChange({ not: !not })}>
+              {t(not ? "mustBe" : "mustNotBe")}
             </MenuItem>
           )}
           {kind === "regex" && (
@@ -138,14 +144,17 @@ function RowCells({
             {t(`kinds.${kind}`)}
           </span>
         ) : (
-          <Input
-            aria-label={t("valueOf", { position })}
-            placeholder={isNew ? t("common:value") : undefined}
-            className="font-mono"
-            value={row.value}
-            aria-invalid={problem !== undefined}
-            onChange={({ target }) => onChange({ value: target.value })}
-          />
+          <span className="flex items-center gap-1.5">
+            {row.not && <Chip tone="warning">{t("isNot")}</Chip>}
+            <Input
+              aria-label={t("valueOf", { position })}
+              placeholder={isNew ? t("common:value") : undefined}
+              className="font-mono"
+              value={row.value}
+              aria-invalid={problem !== undefined}
+              onChange={({ target }) => onChange({ value: target.value })}
+            />
+          </span>
         )}
         {problem !== undefined && (
           <FieldProblem>

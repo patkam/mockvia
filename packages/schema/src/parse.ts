@@ -1,5 +1,7 @@
+import { groupsVersion, schemaVersion } from "./common.js";
+import { hasConditions } from "./conditions.js";
 import { type Diagnostic, MockviaError } from "./diagnostics.js";
-import { hasConditions, shadowedMatchers } from "./matcher-order.js";
+import { shadowedMatchers } from "./matcher-order.js";
 import { type MockFile, mockFileKeys, mockFileSchema } from "./mock-file.js";
 import {
   defaultControlPort,
@@ -132,7 +134,7 @@ function wrongStores(source: YamlSource, mock: MockFile): Diagnostic[] {
 
 export function parseMock(file: string, text: string): ParsedMock {
   const source = new YamlSource(file, text);
-  const mock = validate(source, mockFileSchema, mockFileKeys);
+  const mock = validate(source, mockFileSchema, mockFileKeys, groupsVersion);
   throwIfAny([
     ...brokenWires(source, mock),
     ...repeatedMatchers(source, mock),
@@ -150,7 +152,12 @@ export function parseMock(file: string, text: string): ParsedMock {
 
 export function parseProject(file: string, text: string): ParsedProject {
   const source = new YamlSource(file, text);
-  const project = validate(source, projectFileSchema, projectFileKeys);
+  const project = validate(
+    source,
+    projectFileSchema,
+    projectFileKeys,
+    schemaVersion,
+  );
   const { port = defaultPort, controlPort = defaultControlPort } = project;
   if (port === controlPort) {
     const field = project.controlPort === undefined ? "port" : "controlPort";

@@ -15,8 +15,22 @@ export const english: Readonly<Record<string, string>> = {
     'Must be text or a list of texts. Put numbers inside "..."',
   "ต้องมีหนึ่งอย่างจาก add, update, remove, clear":
     "Must have exactly one of add, update, remove, clear",
-  'ต้องเป็นค่าเดียว, { regex: "..." } หรือ { exists: true }':
-    'Must be a single value, { regex: "..." } or { exists: true }',
+  'ต้องเป็นค่าเดียว, { regex: "..." }, { exists: true } หรือ { not: ... }':
+    'Must be a single value, { regex: "..." }, { exists: true } or { not: ... }',
+  'ต้องเป็นค่าเดียวหรือ { regex: "..." }':
+    'Must be a single value or { regex: "..." }',
+  'ต้องเป็น { regex: "..." } หรือ { not: { regex: "..." } }':
+    'Must be { regex: "..." } or { not: { regex: "..." } }',
+  "ต้องมีหนึ่งอย่างจาก query, header, body, text, all, any":
+    "Must have exactly one of query, header, body, text, all, any",
+  "ต้องมีหนึ่งอย่างจาก all, any": "Must have exactly one of all, any",
+  "ต้องใส่ is ด้วย เช่น is: vip": "Also needs is, such as is: vip",
+  "ใช้ได้กับ query, header และ body เท่านั้น":
+    "Works only with query, header and body",
+  "off และ note ใช้กับเงื่อนไข ไม่ใช่กับกลุ่ม":
+    "off and note go on a condition, not on a group",
+  "ใช้ตรงนี้ไม่ได้ เพราะซ้อนกลุ่มได้ไม่เกิน 2 ชั้น":
+    "Cannot be used here, because groups can be nested only 2 levels deep",
   "ต้องมีอย่างน้อยหนึ่ง field": "Must have at least one field",
   "ต้องมีอย่างน้อยหนึ่งอย่างจาก empty, has, missing":
     "Must have at least one of empty, has, missing",
@@ -130,6 +144,9 @@ export const english: Readonly<Record<string, string>> = {
   "{0} ไม่ตรงกับ regex {1}": "{0} does not match the regex {1}",
   ค่าไม่ตรง: "The value is different",
   "ต้องเป็น {0} แต่ได้ {1}": "Expected {0}, but got {1}",
+  เป็นค่าที่ห้ามไว้: "This value is not allowed",
+  "ต้องไม่เป็น {0} แต่ได้ {1}": "Must not be {0}, but got {1}",
+  "ต้องไม่ตรงกับ regex {0} แต่ได้ {1}": "Must not match the regex {0}, but got {1}",
   "มี param อื่น: {0}": "There are other params: {0}",
   "body ใหญ่เกินที่นำมาเทียบได้ เพิ่ม matchBodyBytes ใน mockvia.yaml ได้":
     "The body is too large to compare. You can raise matchBodyBytes in mockvia.yaml",

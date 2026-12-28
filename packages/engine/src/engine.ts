@@ -8,9 +8,9 @@ import {
 import type { LoadedProject } from "@mockvia/schema/project-folder";
 import { EngineError } from "./engine-error.js";
 import {
+  type Checked,
   type CompiledMatcher,
   compileMatchers,
-  type Mismatch,
 } from "./matcher.js";
 import type { Render, RenderContext } from "./render.js";
 import { type MockRequest, type RequestView, viewRequest } from "./request.js";
@@ -34,10 +34,8 @@ import {
 export type Outcome =
   "matcher" | "default" | "override" | "no-matcher" | "no-mock";
 
-export interface TriedMatcher {
+export interface TriedMatcher extends Checked {
   id: string;
-  matched: boolean;
-  mismatches: Mismatch[];
 }
 
 export interface MatchResult {
@@ -241,11 +239,10 @@ export class MockEngine {
       return { outcome: "override", ...found, response: override, tried: [] };
     }
     const tried: TriedMatcher[] = [];
-    for (const { id, response, mismatches } of matchers) {
-      const reasons = mismatches(context);
-      const matched = reasons.length === 0;
-      tried.push({ id, matched, mismatches: reasons });
-      if (matched) {
+    for (const { id, response, check } of matchers) {
+      const checked = check(context);
+      tried.push({ id, ...checked });
+      if (checked.matched) {
         return { outcome: "matcher", ...found, matcher: id, response, tried };
       }
     }

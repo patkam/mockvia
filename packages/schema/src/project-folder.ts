@@ -11,6 +11,7 @@ import {
 import { basename, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { schemaVersion } from "./common.js";
+import { withVersion } from "./conditions.js";
 import { type Diagnostic, MockviaError } from "./diagnostics.js";
 import type { MockFile } from "./mock-file.js";
 import {
@@ -327,7 +328,7 @@ export function saveMock(
 ): Promise<void> {
   return save(
     mockPath(folder, mock.id),
-    mock,
+    withVersion(mock),
     parseMock,
     mockPath(folder, previousId),
   );

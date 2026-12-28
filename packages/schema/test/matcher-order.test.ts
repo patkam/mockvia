@@ -57,6 +57,55 @@ test.each<[string, Conditions, Conditions]>([
     { query: { a: 1, b: 2 }, exactQuery: true },
   ],
   [
+    "one choice of a group",
+    {
+      query: { name: "xxx" },
+      groups: [
+        {
+          any: [
+            { body: "type", is: "vip" },
+            { body: "type", is: "gold" },
+          ],
+        },
+      ],
+    },
+    { query: { name: "xxx" }, body: { fields: { type: "gold" } } },
+  ],
+  [
+    "a group with more choices",
+    { body: { fields: { type: { regex: "vip|gold" } } } },
+    {
+      groups: [
+        {
+          any: [
+            { body: "type", is: "vip" },
+            {
+              all: [
+                { body: "type", is: "gold" },
+                { query: "a", is: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  [
+    "a group whose rows are all needed",
+    { groups: [{ all: [{ query: "a", is: 1 }] }] },
+    { query: { a: 1, b: 2 } },
+  ],
+  [
+    "the same refused value",
+    { query: { a: { not: { regex: "x" } } } },
+    { query: { a: { not: { regex: "x", ignoreCase: true } } } },
+  ],
+  [
+    "a refused value before an absent one",
+    { query: { a: { not: "x" } } },
+    { query: { a: { exists: false } } },
+  ],
+  [
     "the same state",
     { state: { empty: true } },
     { state: { empty: true }, query: { a: 1 } },
@@ -117,6 +166,27 @@ test.each<[string, Conditions, Conditions]>([
     { state: { has: "{{params.id}}" } },
     { state: { missing: "{{params.id}}" } },
   ],
+  [
+    "one of two choices",
+    { query: { a: 1 } },
+    {
+      groups: [
+        {
+          any: [
+            { query: "a", is: 1 },
+            { query: "b", is: 1 },
+          ],
+        },
+      ],
+    },
+  ],
+  [
+    "a refused value",
+    { query: { a: { not: "x" } } },
+    { query: { a: { regex: "y" } } },
+  ],
+  ["a value", { query: { a: { exists: true } } }, { query: { a: { not: 1 } } }],
+  ["another refused value", { query: { a: { not: 1 } } }, { query: { a: 2 } }],
   ["an unused matcher", {}, { query: { a: 1 } }],
 ])("a later matcher is still reachable after %s", (_name, first, second) => {
   expect(shadowed(first, second)).toBe(false);
@@ -143,4 +213,15 @@ matchers:
       'matcher "narrow" ไม่มีทางถูกใช้ เพราะ "wide" ที่อยู่ก่อนกว้างกว่า ให้ย้ายขึ้นไปก่อน "wide"',
     ],
   ]);
+});
+
+test("a matcher with too many combinations is not reported", () => {
+  const choice = (name: string) => ({
+    any: Array.from({ length: 9 }, (_, is) => ({ query: name, is })),
+  });
+  const wide: Conditions = { query: { a: { exists: true } } };
+  expect(shadowed(wide, { groups: [choice("a")] })).toBe(true);
+  expect(shadowed(wide, { groups: [choice("a"), choice("b")] })).toBe(false);
+  const nested = { any: [{ all: [choice("a"), choice("b")] }] } as never;
+  expect(shadowed(wide, { groups: [nested] })).toBe(false);
 });

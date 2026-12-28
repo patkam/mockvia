@@ -93,6 +93,7 @@ test.each([
       id: "one",
       matched: false,
       mismatches: [{ part: "query", ...(name && { name }), message }],
+      conditions: [expect.objectContaining({ matched: false, message })],
     },
   ]);
 });
@@ -244,4 +245,150 @@ test("a regex that backtracks badly elsewhere stays fast", () => {
   const started = performance.now();
   expect(engine.match(request).matcher).toBeUndefined();
   expect(performance.now() - started).toBeLessThan(100);
+});
+
+const nameAndType =
+  "query: { name: xxx }, groups: [{ any: [{ body: type, is: vip }, { body: type, is: gold }] }]";
+
+test.each([
+  ["?name=xxx", "vip", "one"],
+  ["?name=xxx", "gold", "one"],
+  ["?name=xxx", "normal", undefined],
+  ["?name=yyy", "vip", undefined],
+])("name = xxx and (type = vip or gold): %s %s", (query, type, id) => {
+  const result = matcher(nameAndType).match(post(`/m${query}`, { type }));
+  expect(result.matcher).toBe(id);
+});
+
+test("the result tells each group and each row apart", () => {
+  const engine = matcher(
+    `query: { name: xxx }, groups: [{ any: [
+      { body: type, is: vip },
+      { all: [{ body: type, is: gold }, { query: age, is: { regex: "[2-9]." } }] }
+    ] }]`,
+  );
+  const { tried } = engine.match(post("/m?name=xxx&age=18", { type: "gold" }));
+  const age = '"18" ไม่ตรงกับ regex [2-9].';
+  const vip = 'ต้องเป็น "vip" แต่ได้ "gold"';
+  expect(tried).toEqual([
+    {
+      id: "one",
+      matched: false,
+      mismatches: [
+        { part: "body", name: "type", message: vip },
+        { part: "query", name: "age", message: age },
+      ],
+      conditions: [
+        { matched: true, part: "query", name: "name", is: "xxx" },
+        {
+          matched: false,
+          match: "any",
+          conditions: [
+            {
+              matched: false,
+              part: "body",
+              name: "type",
+              is: "vip",
+              message: vip,
+            },
+            {
+              matched: false,
+              match: "all",
+              conditions: [
+                { matched: true, part: "body", name: "type", is: "gold" },
+                {
+                  matched: false,
+                  part: "query",
+                  name: "age",
+                  is: { regex: "[2-9]." },
+                  message: age,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  const matched = engine.match(post("/m?name=xxx&age=20", { type: "gold" }));
+  expect(matched.tried[0]?.mismatches).toEqual([]);
+});
+
+test.each<[string, string, unknown, string | undefined]>([
+  ["body: { fields: { role: { not: admin } } }", "", { role: "qa" }, "one"],
+  [
+    "body: { fields: { role: { not: admin } } }",
+    "",
+    { role: "admin" },
+    undefined,
+  ],
+  ["body: { fields: { role: { not: admin } } }", "", {}, "one"],
+  ["query: { a: { not: { regex: 'x+' } } }", "?a=y", {}, "one"],
+  ["query: { a: { not: { regex: 'x+' } } }", "?a=xx", {}, undefined],
+  ["query: { a: { not: 1 } }", "?a=2&a=1", {}, undefined],
+  ["headers: { X-A: { not: 1 } }", "", {}, "one"],
+  [
+    "groups: [{ all: [{ text: { not: { regex: '.*secret.*' } } }] }]",
+    "",
+    { a: "secret" },
+    undefined,
+  ],
+  [
+    "groups: [{ any: [{ text: { regex: '.*x.*' } }, { header: X-A, is: 1 }] }]",
+    "",
+    { a: "x" },
+    "one",
+  ],
+])("%s with %s %j", (conditions, query, body, id) => {
+  const result = matcher(conditions).match(post(`/m${query}`, body));
+  expect(result.matcher).toBe(id);
+});
+
+test("not explains itself, and keeps a secret header hidden", () => {
+  const reasons = (conditions: string, query = "") =>
+    matcher(conditions)
+      .match({
+        ...get(`/m${query}`),
+        headers: { cookie: "secret-token" },
+      })
+      .tried[0]?.mismatches.map(({ message }) => message);
+  expect(reasons("query: { a: { not: 1 } }", "?a=1")).toEqual([
+    'ต้องไม่เป็น "1" แต่ได้ "1"',
+  ]);
+  expect(reasons("query: { a: { not: { regex: 'x+' } } }", "?a=xx")).toEqual([
+    'ต้องไม่ตรงกับ regex x+ แต่ได้ "xx"',
+  ]);
+  const secret = "headers: { cookie: { not: secret-token } }";
+  expect(reasons(secret)).toEqual(["เป็นค่าที่ห้ามไว้"]);
+  const { tried } = matcher(secret).match(get("/m"));
+  expect(JSON.stringify(tried)).not.toContain("secret-token");
+});
+
+test("a body that cannot be compared never satisfies not", () => {
+  const engine = matcher(
+    "body: { fields: { a: { not: 1 } } }, groups: [{ any: [{ body: b, is: 1 }] }]",
+  );
+  const text = { method: "POST", url: "/m", body: "plain" };
+  expect(engine.match(text).tried[0]?.mismatches).toEqual([
+    { part: "body", message: "body ไม่ใช่ JSON หรือ form" },
+  ]);
+});
+
+test("params named in a group are not extra params", () => {
+  const engine = matcher(
+    "exactQuery: true, groups: [{ any: [{ query: a, is: 1 }, { query: b, is: 1 }] }]",
+  );
+  expect(engine.match(get("/m?a=1")).matcher).toBe("one");
+  expect(engine.match(get("/m?a=1&c=1")).matcher).toBeUndefined();
+});
+
+test("rows that are off do not count, and a group without rows is ignored", () => {
+  const off = "{ query: a, is: 1, off: true }";
+  const engine = matcher(
+    `groups: [{ any: [${off}, { query: b, is: 1 }] }, { all: [${off}] }]`,
+  );
+  expect(engine.match(get("/m?b=1")).matcher).toBe("one");
+  expect(engine.match(get("/m?a=1")).matcher).toBeUndefined();
+  const allOff = matcher(`groups: [{ any: [${off}] }]`);
+  expect(allOff.match(get("/m")).tried).toEqual([]);
 });

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import {
   idSchema,
+  mockVersionSchema,
   nonEmptyString,
   regexSchema,
-  schemaVersionSchema,
 } from "./common.js";
 import { fieldPathProblem } from "./field-path.js";
 import { templateProblem, templateTexts } from "./template.js";
@@ -140,9 +140,21 @@ const existsSchema = z.strictObject({
   exists: z.boolean().describe("true คือต้องมี ค่าอะไรก็ได้, false คือต้องไม่มี"),
 });
 
-const valueSchema = z.union(
-  [z.string(), z.number(), z.boolean(), z.null(), regexSchema, existsSchema],
-  { error: 'ต้องเป็นค่าเดียว, { regex: "..." } หรือ { exists: true }' },
+const plainValues = [z.string(), z.number(), z.boolean(), z.null()] as const;
+
+const notSchema = z.strictObject({
+  not: z
+    .union([...plainValues, regexSchema], {
+      error: 'ต้องเป็นค่าเดียวหรือ { regex: "..." }',
+    })
+    .describe("ตรงเมื่อค่าไม่ใช่ค่านี้ รวมถึงเมื่อไม่มีค่าใน request"),
+});
+
+export const conditionValueSchema = z.union(
+  [...plainValues, regexSchema, existsSchema, notSchema],
+  {
+    error: 'ต้องเป็นค่าเดียว, { regex: "..." }, { exists: true } หรือ { not: ... }',
+  },
 );
 
 const fieldPathSchema = z.string().superRefine((path, context) => {
@@ -152,10 +164,88 @@ const fieldPathSchema = z.string().superRefine((path, context) => {
 
 const fieldsSchema = z.strictObject({
   fields: z
-    .record(fieldPathSchema, valueSchema)
+    .record(fieldPathSchema, conditionValueSchema)
     .refine((fields) => Object.keys(fields).length > 0, "ต้องมีอย่างน้อยหนึ่ง field")
     .describe("field ของ JSON ที่ต้องตรงทุกตัว field อื่นไม่นำมาคิด"),
 });
+
+const textConditionSchema = z.union(
+  [regexSchema, z.strictObject({ not: regexSchema })],
+  { error: 'ต้องเป็น { regex: "..." } หรือ { not: { regex: "..." } }' },
+);
+
+const conditionSources = ["query", "header", "body"] as const;
+const groupKinds = ["all", "any"] as const;
+
+const conditionShape = {
+  query: nonEmptyString.optional().describe("ชื่อ query param"),
+  header: headerNameSchema.optional().describe("ชื่อ header"),
+  body: fieldPathSchema.optional().describe("field ของ body เช่น user.name"),
+  is: conditionValueSchema
+    .optional()
+    .describe("ค่าที่ต้องเป็นของ query, header หรือ body"),
+  text: textConditionSchema
+    .optional()
+    .describe("regex ที่เทียบกับ body ทั้งก้อนที่เป็นข้อความ"),
+  off: z.boolean().optional().describe("true คือปิดไว้ เก็บไว้แต่ไม่นำมาคิด"),
+  note: nonEmptyString.optional().describe("คำอธิบาย"),
+};
+
+type LooseCondition = {
+  [Key in keyof typeof conditionShape | (typeof groupKinds)[number]]?: unknown;
+};
+
+function checkCondition(
+  condition: LooseCondition,
+  context: z.RefinementCtx,
+): void {
+  if (context.issues.length > 0) return;
+  const refuse = (message: string, path: string[] = []) =>
+    context.addIssue({ code: "custom", path, message });
+  const has = (key: keyof LooseCondition) => condition[key] !== undefined;
+  const isValue = conditionSources.some(has);
+  const isGroup = groupKinds.some(has);
+  const kinds = [...conditionSources, "text", ...groupKinds] as const;
+  if (kinds.filter(has).length !== 1) {
+    refuse("ต้องมีหนึ่งอย่างจาก query, header, body, text, all, any");
+  } else if (isValue && !has("is")) {
+    refuse("ต้องใส่ is ด้วย เช่น is: vip");
+  } else if (!isValue && has("is")) {
+    refuse("ใช้ได้กับ query, header และ body เท่านั้น", ["is"]);
+  } else if (isGroup && (has("off") || has("note"))) {
+    refuse("off และ note ใช้กับเงื่อนไข ไม่ใช่กับกลุ่ม");
+  }
+}
+
+const tooDeep = z
+  .never({ error: "ใช้ตรงนี้ไม่ได้ เพราะซ้อนกลุ่มได้ไม่เกิน 2 ชั้น" })
+  .optional();
+
+const innerConditionSchema = z
+  .strictObject({ ...conditionShape, all: tooDeep, any: tooDeep })
+  .superRefine(checkCondition);
+
+const innerConditionsSchema = z.array(innerConditionSchema).min(1).optional();
+
+const outerConditionSchema = z
+  .strictObject({
+    ...conditionShape,
+    all: innerConditionsSchema.describe("กลุ่มย่อยที่ต้องตรงทุกข้อ"),
+    any: innerConditionsSchema.describe("กลุ่มย่อยที่ตรงข้อใดข้อหนึ่งก็พอ"),
+  })
+  .superRefine(checkCondition);
+
+const outerConditionsSchema = z.array(outerConditionSchema).min(1).optional();
+
+const groupSchema = z
+  .strictObject({
+    all: outerConditionsSchema.describe("ต้องตรงทุกข้อ"),
+    any: outerConditionsSchema.describe("ตรงข้อใดข้อหนึ่งก็พอ"),
+  })
+  .refine(
+    (group) => Object.keys(group).length === 1,
+    "ต้องมีหนึ่งอย่างจาก all, any",
+  );
 
 const stateConditionSchema = z
   .strictObject({
@@ -173,9 +263,9 @@ const stateConditionSchema = z
   );
 
 const offConditionsSchema = z.strictObject({
-  query: z.record(nonEmptyString, valueSchema).optional(),
-  headers: z.record(headerNameSchema, valueSchema).optional(),
-  fields: z.record(fieldPathSchema, valueSchema).optional(),
+  query: z.record(nonEmptyString, conditionValueSchema).optional(),
+  headers: z.record(headerNameSchema, conditionValueSchema).optional(),
+  fields: z.record(fieldPathSchema, conditionValueSchema).optional(),
 });
 
 const notesSchema = z.strictObject({
@@ -203,12 +293,12 @@ const mockCheckSchema = sampleRequestSchema.extend({
 export const matcherSchema = z.strictObject({
   id: idSchema,
   query: z
-    .record(nonEmptyString, valueSchema)
+    .record(nonEmptyString, conditionValueSchema)
     .optional()
     .describe("query param ที่ต้องตรงทุกตัว param อื่นไม่นำมาคิด"),
   exactQuery: z.boolean().optional().describe("ห้ามมี param อื่นนอกจากใน query"),
   headers: z
-    .record(headerNameSchema, valueSchema)
+    .record(headerNameSchema, conditionValueSchema)
     .optional()
     .describe("header ที่ต้องตรงทุกตัว ชื่อไม่สนตัวพิมพ์เล็กใหญ่"),
   body: z
@@ -216,6 +306,10 @@ export const matcherSchema = z.strictObject({
       error: "ต้องมี fields หรือ regex",
     })
     .optional(),
+  groups: z
+    .array(groupSchema)
+    .optional()
+    .describe("กลุ่มเงื่อนไข ทุกกลุ่มต้องตรงพร้อมกับเงื่อนไขอื่นของ matcher"),
   state: stateConditionSchema.optional().describe("เงื่อนไขของ store ที่ mock นี้ใช้"),
   response: idSchema.optional().describe("id ของ response ใน mock นี้"),
   off: offConditionsSchema.optional().describe("เงื่อนไขที่ปิดไว้ เก็บไว้แต่ไม่นำมาคิด"),
@@ -226,7 +320,7 @@ export const matcherSchema = z.strictObject({
 });
 
 export const mockFileSchema = z.strictObject({
-  schemaVersion: schemaVersionSchema.optional(),
+  schemaVersion: mockVersionSchema.optional(),
   id: mockIdSchema.describe("ต้องตรงกับชื่อไฟล์"),
   method: z.enum(methods),
   url: urlSchema.describe("path, path ที่มี :param, path ที่ลงท้ายด้วย /* หรือ regex"),
@@ -253,7 +347,9 @@ export const mockFileSchema = z.strictObject({
 export type MockFile = z.infer<typeof mockFileSchema>;
 export type MockResponse = z.infer<typeof responseSchema>;
 export type Matcher = z.infer<typeof matcherSchema>;
-export type ConditionValue = z.infer<typeof valueSchema>;
+export type ConditionValue = z.infer<typeof conditionValueSchema>;
+export type MatcherGroup = z.infer<typeof groupSchema>;
+export type GroupItem = z.infer<typeof outerConditionSchema>;
 export type StateAction = z.infer<typeof stateActionSchema>;
 export type StateCondition = z.infer<typeof stateConditionSchema>;
 export type Method = (typeof methods)[number];
@@ -270,6 +366,8 @@ export const mockFileKeys = [
   fieldsSchema,
   regexSchema,
   existsSchema,
+  notSchema,
+  outerConditionSchema,
   stateActionSchema,
   stateUpdateSchema,
   stateConditionSchema,
