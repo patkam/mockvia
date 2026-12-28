@@ -12,7 +12,7 @@ import { errorResponse, type RenderedResponse } from "./response.js";
 import { sessionIn } from "./session-name.js";
 import { mockTokenHeader, sameToken } from "./token.js";
 
-const isWebSocket = ({ method, headers }: IncomingMessage) =>
+export const isWebSocket = ({ method, headers }: IncomingMessage) =>
   method === "GET" && headers.upgrade?.toLowerCase() === "websocket";
 
 function answerWithoutUpgrade(
