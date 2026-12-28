@@ -4,6 +4,7 @@ import {
   type Reloaded,
   startControlApi,
 } from "@mockvia/control-api";
+import { checkNames, mocksWith } from "@mockvia/edits";
 import {
   EngineError,
   keepResources,
@@ -33,9 +34,7 @@ import {
   type LoadedProject,
   loadProject,
 } from "@mockvia/schema/project-folder";
-
 import { DriftTimer } from "./drift-timer.js";
-import { checkNames, mocksWith } from "./edits.js";
 
 export type Send = (event: EngineEvent) => void;
 

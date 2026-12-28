@@ -5,6 +5,7 @@ import { health, override, presetApply, reset, stateReset } from "./control.js";
 import { drift } from "./drift.js";
 import { importMocks } from "./import.js";
 import { match } from "./match.js";
+import { mcp } from "./mcp.js";
 import { placeOf } from "./problems.js";
 import { serve } from "./serve.js";
 
@@ -18,6 +19,7 @@ export const commands: Readonly<Record<string, Command>> = {
   "state reset": stateReset,
   import: importMocks,
   drift,
+  mcp,
 };
 
 const widest = Math.max(...Object.keys(commands).map(({ length }) => length));

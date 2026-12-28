@@ -19,6 +19,7 @@
 - [สร้าง API จาก db.json](resources.md)
 - [นำเข้า mock และหา mock ที่เก่าแล้ว](import.md)
 - [ใช้ Mockvia คู่กับ Probevia](probevia.md)
+- [ให้ Claude จัดการ mock](claude.md)
 
 ## อ้างอิง
 

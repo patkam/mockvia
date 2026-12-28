@@ -8,10 +8,15 @@ const out = join(root, "dist");
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await build({
-  entryPoints: { main: join(root, "src/main.ts") },
+  entryPoints: {
+    main: join(root, "src/main.ts"),
+    cli: join(root, "../../packages/cli/src/main.ts"),
+  },
   outdir: out,
   outExtension: { ".js": ".mjs" },
+  chunkNames: "[name]-[hash]",
   bundle: true,
+  splitting: true,
   platform: "node",
   format: "esm",
   target: "node22",

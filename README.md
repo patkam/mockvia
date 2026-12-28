@@ -27,6 +27,7 @@ Create or open a project, press Start, and point the app under test at `http://1
 - turn a `db.json` into an API that adds, edits, deletes, filters and pages, as json-server does
 - fill responses with realistic Thai or English names, addresses and lists, the same on every run if you want
 - find mocks that no longer match OpenAPI or the real API, and fix them there
+- let Claude read, create and change the mocks on your computer
 
 The app is in Thai and English. It runs only on your computer, with no account and no telemetry.
 
@@ -41,7 +42,7 @@ mockvia preset apply ระบบล่ม
 mockvia drift examples/shop-demo
 ```
 
-Test tools can do the same over HTTP. See the [command line](docs/en/reference-cli.md), the [control API](docs/en/reference-control-api.md) and the [project files](docs/en/reference-files.md).
+`mockvia mcp` lets [Claude](docs/en/claude.md) read, create and change the mocks. Test tools can do the same as the commands over HTTP. See the [command line](docs/en/reference-cli.md), the [control API](docs/en/reference-control-api.md) and the [project files](docs/en/reference-files.md).
 
 To see mocks in a web page, run `node examples/shop-demo/web/serve.mjs` next to `mockvia serve examples/shop-demo`, and open `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000`. Sign in with `user` and `1234`.
 

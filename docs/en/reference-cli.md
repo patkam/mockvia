@@ -154,3 +154,17 @@ mockvia drift [folder] [--openapi <file or URL>] [--live]
 ```
 
 Compares mocks with OpenAPI, and also with the real API when you add `--live`. See [Find outdated mocks](import.md#find-outdated-mocks).
+
+### mcp
+
+```sh
+mockvia mcp [folder] [--read-only] [--url <URL>] [--token <text>]
+```
+
+Lets Claude read and change the mocks in the folder over MCP. Claude's own program starts this command, so you do not run it yourself. See [Let Claude manage the mocks](claude.md).
+
+| Option        | Meaning                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `--read-only` | Claude can only look                                                                                                  |
+| `--url`       | a control API on this computer, whichever project it serves; the default is `controlPort` from the project's settings |
+| `--token`     | the token of the control API; prefer `MOCKVIA_TOKEN`                                                                  |

@@ -1,4 +1,5 @@
 import { constants } from "node:os";
+import { join } from "node:path";
 import manifest from "../package.json" with { type: "json" };
 import { createHandlers } from "./handlers.js";
 import { startServer } from "./server.js";
@@ -15,7 +16,10 @@ for (const event of ["data", "end", "error"] as const) {
 }
 
 const { port } = await startServer(token, (send) =>
-  createHandlers(manifest.version, send),
+  createHandlers(manifest.version, send, [
+    process.execPath,
+    join(import.meta.dirname, "cli.mjs"),
+  ]),
 );
 
 console.log(JSON.stringify({ port }));

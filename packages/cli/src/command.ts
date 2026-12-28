@@ -1,9 +1,12 @@
+import type { Readable, Writable } from "node:stream";
 import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { MockviaError } from "@mockvia/schema";
 
 export interface Terminal {
   folder: string;
   env: Readonly<Record<string, string | undefined>>;
+  input: Readable;
+  output: Writable;
   print(line: string): void;
   printError(line: string): void;
   untilStopped(): Promise<void>;

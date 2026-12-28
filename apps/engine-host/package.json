@@ -15,11 +15,14 @@
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
+    "@mockvia/cli": "workspace:*",
     "@mockvia/control-api": "workspace:*",
     "@mockvia/control-client": "workspace:*",
     "@mockvia/drift": "workspace:*",
+    "@mockvia/edits": "workspace:*",
     "@mockvia/engine": "workspace:*",
     "@mockvia/importers": "workspace:*",
+    "@mockvia/mcp": "workspace:*",
     "@mockvia/protocol": "workspace:*",
     "@mockvia/proxy": "workspace:*",
     "@mockvia/schema": "workspace:*",

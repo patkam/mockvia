@@ -25,6 +25,7 @@ import { Segmented } from "../../components/ui/segmented.js";
 import { Tick } from "../../components/ui/tick.js";
 import { languageNames } from "../../i18n/index.js";
 import { ServersCard } from "../servers/servers-card.js";
+import { McpCard } from "./mcp-card.js";
 
 function AppCard() {
   const { t } = useTranslation("settings");
@@ -227,6 +228,7 @@ export function SettingsPage({ inProject = false }: { inProject?: boolean }) {
       <AppCard />
       <ServersCard />
       {inProject && <ProjectCard />}
+      {inProject && <McpCard />}
     </>
   );
 }

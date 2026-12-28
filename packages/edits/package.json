@@ -1,0 +1,26 @@
+{
+  "name": "@mockvia/edits",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Changes to mocks and presets, shared by the app and the MCP server",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@mockvia/protocol": "workspace:*",
+    "@mockvia/schema": "workspace:*"
+  }
+}

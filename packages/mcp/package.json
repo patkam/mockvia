@@ -1,0 +1,41 @@
+{
+  "name": "@mockvia/mcp",
+  "private": true,
+  "version": "0.0.0",
+  "description": "MCP server that lets Claude read and edit mocks",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./setup": {
+      "types": "./dist/setup.d.ts",
+      "default": "./dist/setup.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/setup.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@mockvia/control-client": "workspace:*",
+    "@mockvia/drift": "workspace:*",
+    "@mockvia/edits": "workspace:*",
+    "@mockvia/engine": "workspace:*",
+    "@mockvia/protocol": "workspace:*",
+    "@mockvia/schema": "workspace:*",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "diff": "^10.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@mockvia/control-api": "workspace:*",
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
+}

@@ -18,6 +18,7 @@ A project is a folder with a `mockvia.yaml`. Make one in [the desktop app](https
 | `mockvia override`     | forces one response of a mock                            |
 | `mockvia preset apply` | forces many responses at once                            |
 | `mockvia drift`        | finds mocks that no longer match OpenAPI or the real API |
+| `mockvia mcp`          | lets Claude read, create and change mocks over MCP       |
 
 `mockvia --help` lists every command. Messages are in Thai. More in [the command line reference](https://github.com/patkam/mockvia/blob/main/docs/en/reference-cli.md) and [the docs](https://github.com/patkam/mockvia/blob/main/docs/en/README.md).
 
