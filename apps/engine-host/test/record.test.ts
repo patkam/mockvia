@@ -32,7 +32,7 @@ async function openRecording() {
   const host = await openHost();
   const path = await folder({
     ...shopFiles,
-    "mockvia.yaml": `${shopFiles["mockvia.yaml"]}port: ${20_000 + Math.floor(Math.random() * 29_000)}\n`,
+    "mockvia.yaml": `${shopFiles["mockvia.yaml"]}port: ${20_000 + Math.floor(Math.random() * 12_000)}\n`,
   });
   const { target, seen } = await startApi();
   const { client, ready } = host;
