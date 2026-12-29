@@ -9,7 +9,7 @@
     },
     "@mockvia/web#build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "!test/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**", "!test/**"],
       "env": ["VERCEL_PROJECT_PRODUCTION_URL"],
       "outputs": ["dist/**"]
     },
@@ -18,6 +18,11 @@
     },
     "test": {
       "dependsOn": ["build"],
+      "outputs": ["coverage/**"]
+    },
+    "@mockvia/web#test": {
+      "dependsOn": ["build", "@mockvia/engine#test"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**"],
       "outputs": ["coverage/**"]
     }
   }

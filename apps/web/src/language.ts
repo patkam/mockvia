@@ -2,7 +2,8 @@ import { createContext, useContext } from "react";
 import en from "./messages/en/site.json";
 import th from "./messages/th/site.json";
 
-export type Language = "th" | "en";
+export const languages = ["th", "en"] as const;
+export type Language = (typeof languages)[number];
 export type Messages = typeof th;
 
 export const messages: Record<Language, Messages> = { th, en };

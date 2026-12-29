@@ -1,19 +1,16 @@
 import {
-  docsPage,
   example,
   installers,
   probevia,
   releasePage,
   repository,
 } from "./addresses";
+import { Changelog } from "./changelog";
 import { Demo } from "./demo";
-import {
-  homeOf,
-  type Language,
-  LanguageContext,
-  nameOf,
-  useSite,
-} from "./language";
+import { Manual, Overview } from "./docs";
+import { Header } from "./header";
+import { type Language, LanguageContext, useSite } from "./language";
+import { docsPage, type Page } from "./page";
 import release from "./release.json";
 
 const width = "mx-auto w-full max-w-300 px-5";
@@ -26,70 +23,10 @@ const jobs = [
 ] as const;
 const installerNames = ["msi", "arm", "intel"] as const;
 
-function Logo() {
-  return (
-    <svg width="34" height="34" viewBox="3 5 26 22" aria-hidden="true">
-      <path
-        d="M9 10h3c5 0 3 12 8 12h3M9 22h3c1.6 0 2.5-1.2 3-2.8"
-        fill="none"
-        stroke="#ffd9b8"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <circle cx="8" cy="10" r="3" fill="#fff" />
-      <circle cx="8" cy="22" r="3" fill="#ffd9b8" />
-      <circle cx="24" cy="22" r="3.6" fill="#fff" />
-    </svg>
-  );
-}
-
-function Header() {
-  const { language, text } = useSite();
-  const other: Language = language === "th" ? "en" : "th";
-  const item =
-    "inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline sm:px-3";
-  return (
-    <header
-      className={`${width} flex flex-wrap items-center justify-between gap-x-4 py-4`}
-    >
-      <a
-        href="#content"
-        className="sr-only bg-white p-3 text-black focus:not-sr-only focus:absolute focus:top-2 focus:z-2"
-      >
-        {text.nav.skip}
-      </a>
-      <a
-        href={homeOf[language]}
-        className="inline-flex min-h-11 items-center gap-2.5 font-semibold text-xl"
-      >
-        <Logo />
-        Mockvia
-      </a>
-      <nav
-        aria-label={text.nav.label}
-        className="-mx-2 flex flex-wrap items-center text-base"
-      >
-        <a href="#download" className={item}>
-          {text.nav.download}
-        </a>
-        <a href={docsPage(language)} className={item}>
-          {text.nav.docs}
-        </a>
-        <a href={repository} className={`${item} max-sm:hidden`}>
-          GitHub
-        </a>
-        <a href={homeOf[other]} hrefLang={other} lang={other} className={item}>
-          {nameOf[other]}
-        </a>
-      </nav>
-    </header>
-  );
-}
-
 function Hero() {
   const { language, text } = useSite();
   return (
-    <div className={`${width} pt-8 pb-14 lg:pt-12 lg:pb-16`}>
+    <div className={`${width} pt-10 pb-14 lg:pt-14 lg:pb-16`}>
       <div className="grid items-end gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <h1 className="text-[36px] sm:text-[52px]">
           {text.hero.heading.map((phrase) => (
@@ -222,7 +159,7 @@ function Download() {
             <a href={example} className={`${link} py-2`}>
               {download.example}
             </a>
-            <a href={releasePage} className={`${link} py-2`}>
+            <a href={releasePage(release.version)} className={`${link} py-2`}>
               {download.all}
             </a>
           </p>
@@ -308,21 +245,38 @@ function Footer() {
   );
 }
 
-export function Site({ language }: { language: Language }) {
+function Home() {
+  return (
+    <main id="content">
+      <div className="bg-field text-white">
+        <Hero />
+      </div>
+      <Jobs />
+      <More />
+      <Download />
+      <Docs />
+    </main>
+  );
+}
+
+function Content({ page }: { page: Page }) {
+  switch (page.kind) {
+    case "home":
+      return <Home />;
+    case "overview":
+      return <Overview {...page} />;
+    case "manual":
+      return <Manual {...page} />;
+    case "changelog":
+      return <Changelog {...page} />;
+  }
+}
+
+export function Site({ language, page }: { language: Language; page: Page }) {
   return (
     <LanguageContext value={language}>
-      <div className="bg-field text-white">
-        <Header />
-      </div>
-      <main id="content">
-        <div className="bg-field text-white">
-          <Hero />
-        </div>
-        <Jobs />
-        <More />
-        <Download />
-        <Docs />
-      </main>
+      <Header page={page} />
+      <Content page={page} />
       <Footer />
     </LanguageContext>
   );

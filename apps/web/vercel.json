@@ -3,5 +3,6 @@
   "framework": "vite",
   "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@mockvia/web",
   "outputDirectory": "dist",
-  "ignoreCommand": "node ../../scripts/skip-unchanged.mjs . ../../packages/fonts ../../pnpm-lock.yaml"
+  "trailingSlash": true,
+  "ignoreCommand": "node ../../scripts/skip-unchanged.mjs . ../../docs ../../packages/fonts ../../pnpm-lock.yaml"
 }
