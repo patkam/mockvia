@@ -1,0 +1,12 @@
+schemaVersion: 2
+id: list-users
+method: GET
+url: /users
+default: ok-200
+responses:
+  ok-200:
+    label: { th: รายชื่อผู้ใช้, en: List of users }
+    status: 200
+    body:
+      $repeat: "{{query.limit | 20}}"
+      item: { id: "{{fake.uuid}}", name: "{{fake.name}}", email: "{{fake.email}}" }

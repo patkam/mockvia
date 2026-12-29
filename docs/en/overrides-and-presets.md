@@ -59,3 +59,9 @@ curl -X POST http://127.0.0.1:4000/orders -H 'X-Mockvia-Session: test-1'
 - A session goes away after 30 minutes without a request. There can be 500 at once, and after that the one unused for longest makes room.
 
 **Sessions** in the app shows each one with its overrides and data. **Show requests** opens the request log for that session.
+
+The [example project](../../examples/shop-demo/tests/sessions.mjs) has five tests that force different responses at the same time. With the project running, try them from a clone of the repository:
+
+```sh
+node --test examples/shop-demo/tests/sessions.mjs
+```

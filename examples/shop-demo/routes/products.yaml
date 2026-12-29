@@ -1,0 +1,36 @@
+schemaVersion: 2
+id: products
+method: POST
+url: /graphql
+graphql: { type: query, operation: Products }
+default: all
+responses:
+  all:
+    label: { th: สินค้าทั้งหมด, en: All products }
+    status: 200
+    body:
+      data:
+        products:
+          - { id: p1, name: กาแฟ, type: drink, price: 60 }
+          - { id: p2, name: ชา, type: drink, price: 45 }
+          - { id: p3, name: ครัวซองต์, type: bakery, price: 75 }
+  drinks:
+    label: { th: เฉพาะเครื่องดื่ม, en: Drinks only }
+    status: 200
+    body:
+      data:
+        products:
+          - { id: p1, name: กาแฟ, type: drink, price: 60 }
+          - { id: p2, name: ชา, type: drink, price: 45 }
+  failed:
+    label: { th: โหลดสินค้าไม่ได้, en: Products cannot be loaded }
+    status: 200                # GraphQL บอก error ใน body ไม่ใช่ที่ status
+    body:
+      data: null
+      errors: [{ message: โหลดสินค้าไม่ได้ }]
+matchers:
+  - id: only-drinks
+    body: { fields: { variables.type: drink } }
+    response: drinks
+check:                         # query ตัวอย่างที่ใช้เทียบกับ schema.graphql
+  body: { query: "query Products($type: String) { products(type: $type) { id name type price } }" }

@@ -1,0 +1,14 @@
+[Unit]
+Description=Mockvia mock server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/mockvia.env
+ExecStart=/usr/bin/env mockvia serve /srv/mocks
+Restart=on-failure
+DynamicUser=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

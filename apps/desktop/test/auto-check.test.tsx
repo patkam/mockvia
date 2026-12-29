@@ -100,7 +100,9 @@ test("mocks that match again are told too", async () => {
   await waitFor(() =>
     expect(calls.notifications).toMatchObject([{ title: "ไม่มี mock เก่าแล้ว" }]),
   );
-  expect(screen.queryByRole("button", { name: /mock เก่า \d/ })).toBeNull();
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /mock เก่า \d/ })).toBeNull(),
+  );
 });
 
 test("the automatic check is set for this computer and can be off", async () => {

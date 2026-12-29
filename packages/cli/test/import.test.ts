@@ -166,16 +166,16 @@ it("imports a GraphQL schema and finds the mocks that it left behind", async () 
   ).toMatchObject({ code: 2, errors: expect.stringContaining("GraphQL") });
 
   const project = join(folder, "mockvia.yaml");
-  const settings = await readFile(project, "utf8");
-  await writeFile(project, `${settings}\ngraphql: shop.graphql\n`);
+  const settings = (await readFile(project, "utf8")).replace(
+    "graphql: schema.graphql",
+    "graphql: shop.graphql",
+  );
+  await writeFile(project, settings);
   await schema("id: ID!");
   const checked = await mockvia("drift");
   expect(checked.code).toBe(1);
   expect(checked.out).toContain("GraphQL schema");
   expect(checked.out).toContain("✗ query-me > ok");
-  await writeFile(
-    project,
-    `${settings.replace(/^openapi:.*$/m, "")}\ngraphql: shop.graphql\n`,
-  );
+  await writeFile(project, settings.replace(/^openapi:.*$/m, ""));
   expect((await mockvia("drift")).out).toContain("เทียบกับ GraphQL schema");
 });

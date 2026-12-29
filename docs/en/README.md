@@ -22,6 +22,7 @@ Start with the first two pages. The rest answer one question each, in any order.
 - [Import mocks and find outdated ones](import.md)
 - [Use Mockvia with Probevia](probevia.md)
 - [Let Claude manage the mocks](claude.md)
+- [Run one server for the team](deploy.md)
 
 ## Reference
 

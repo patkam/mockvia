@@ -1,6 +1,6 @@
 {
   "name": "@mockvia/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Mock API server for QA and CI: serve, check and control Mockvia projects from the command line",
   "type": "module",
   "license": "MIT",

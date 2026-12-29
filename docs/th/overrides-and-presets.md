@@ -59,3 +59,9 @@ curl -X POST http://127.0.0.1:4000/orders -H 'X-Mockvia-Session: test-1'
 - session ที่ไม่มี request 30 นาทีจะถูกลบ มีพร้อมกันได้ 500 ตัว เกินจากนั้นตัวที่ไม่ถูกใช้นานที่สุดจะถูกลบก่อน
 
 หน้า **Session** ในแอปแสดงทุก session พร้อม override และข้อมูล กด **ดู request** เพื่อเปิด request log เฉพาะของ session นั้น
+
+[project ตัวอย่าง](../../examples/shop-demo/tests/sessions.mjs) มีห้าเทสต์ที่บังคับ response ต่างกันในเวลาเดียวกัน เปิด project แล้วลองได้จาก repo ที่ clone มา:
+
+```sh
+node --test examples/shop-demo/tests/sessions.mjs
+```

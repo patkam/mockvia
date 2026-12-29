@@ -60,7 +60,7 @@ test("reads the users-search mock of the SRS", () => {
 test("a wire to a response that is not in the mock names the line and the fix", () => {
   const text = example.replace(/^ {2}vip: .*\n/m, "");
   expect(mockErrors(text)).toEqual([
-    'm.yaml:15:15 ไม่มี response "vip" ใน mock "users-search" ที่มีคือ a, b, c, not-found ให้เพิ่ม response นี้หรือแก้ชื่อให้ตรง',
+    'm.yaml:18:15 ไม่มี response "vip" ใน mock "users-search" ที่มีคือ a, b, c, not-found ให้เพิ่ม response นี้หรือแก้ชื่อให้ตรง',
   ]);
 });
 

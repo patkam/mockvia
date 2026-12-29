@@ -29,7 +29,7 @@ mockvia serve --resource db.json
 mockvia import db.json shop --prefix /api
 ```
 
-The first serves the file without a project. The second makes a project from it, or adds it to the one in that folder.
+The first serves the file without a project. Without installing anything, it is `npx @mockvia/cli serve --resource db.json`. The second makes a project from it, or adds it to the one in that folder.
 
 ## Routes
 
@@ -92,3 +92,20 @@ Delete that mock to go back to the plain route.
 The data starts from the file each time the server starts, so tests begin from the same place. Every [session](overrides-and-presets.md#run-tests-at-the-same-time-with-sessions) has its own copy.
 
 Turn on **Write changed data back to the file** to keep changes instead. Tests then no longer start from the same data, and there is no seed to reset to. Changes made in a session, and projects loaded from git, are never written back.
+
+## Move from json-server
+
+Use the same `db.json`. For json-server 0.17, change the command:
+
+| json-server                                          | Mockvia                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------- |
+| `json-server db.json`                                | `mockvia serve --resource db.json --port 3000`                |
+| `--watch`                                            | not needed; edits to the file are always read again           |
+| changes are written to `db.json`                     | off unless you turn on writing back, as above                 |
+| `--delay 500`                                        | **Delay (ms)** on the response of a route                     |
+| `--routes` for a prefix such as `/api`               | `mockvia import db.json shop --prefix /api`                   |
+| `--middlewares`, for example to refuse some requests | [a matcher on the route](#answer-something-else-on-one-route) |
+
+- Queries work as in version 0.17. If you come from version 1, change `views:gte` to `views_gte`, `_per_page` to `_limit`, and `_sort=-views` to `_sort=views&_order=desc`.
+- Custom rewrites with `--routes`, `--static` files and `--id` for another id field have no match.
+- Mockvia listens on port 4000 unless you choose another.
