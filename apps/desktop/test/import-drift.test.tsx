@@ -148,6 +148,47 @@ test("a file that is already imported adds nothing, and a bad one is explained",
   await button("/v1/user");
 });
 
+test("a HAR file is narrowed to a host and a path, and its ids are joined", async () => {
+  const { user, write, read } = await openShop();
+  const sent = (url: string, mimeType = "application/json") => ({
+    request: { method: "GET", url },
+    response: { status: 200, content: { mimeType, text: "{}" } },
+  });
+  const entries = [
+    sent("https://a.test/api/things/1"),
+    sent("https://a.test/api/things/2"),
+    sent("https://a.test/health"),
+    sent("https://b.test/hit"),
+    sent("https://a.test/", "text/html"),
+  ];
+  await write("shop.har", JSON.stringify({ log: { entries } }));
+  await user.click(nav("Mock ทั้งหมด"));
+  await user.click(await button("นำเข้าจากไฟล์"));
+  const source = screen.getByRole("textbox", { name: "ไฟล์หรือ URL" });
+  await user.type(source, "shop.har{Enter}");
+  await screen.findByText("พบ 4 endpoint");
+  screen.getByText(/ข้าม 1 request ที่เป็นไฟล์ของหน้าเว็บ/);
+  await user.click(screen.getByLabelText("b.test (1)"));
+  await screen.findByText("พบ 3 endpoint");
+  const paths = screen.getByRole("textbox", { name: "นำเข้าเฉพาะ path" });
+  await user.type(paths, "/api{Enter}");
+  await screen.findByText("พบ 2 endpoint");
+  await user.click(screen.getByLabelText(/รวม path ที่ต่างกันแค่ id/));
+  await screen.findByText("พบ 1 endpoint");
+  await user.click(screen.getByLabelText("b.test (1)"));
+  await waitFor(() =>
+    expect(screen.getByLabelText<HTMLInputElement>("b.test (1)").checked).toBe(
+      true,
+    ),
+  );
+  await user.click(await button("นำเข้า 1 endpoint"));
+  await screen.findByText("นำเข้าเสร็จแล้ว");
+  expect(screen.queryByText("ใช้ไฟล์นี้ตรวจ mock เก่า")).toBeNull();
+  expect(await read("routes/get-api-things-id.yaml")).toContain(
+    "/api/things/:id",
+  );
+});
+
 test("a mock that differs from OpenAPI gets a badge and is fixed", async () => {
   const { user, read, write, calls } = await openShop();
   await write("routes/user.yaml", userYaml);

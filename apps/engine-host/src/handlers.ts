@@ -289,12 +289,13 @@ export function createHandlers(version: string, send: Send): Host {
       drop(keys);
       return null;
     },
-    "import.read": async ({ path, location, usesBasePath }) => {
+    "import.read": async ({ path, location, usesBasePath, har }) => {
       const { project, mocks } = (await sessionOf(path)).content.loaded;
       const target = project.proxy && new URL(project.proxy.target).pathname;
       return readImport(locationOf(path, location), {
         mocks,
         usesBasePath,
+        har,
         targetPath: target?.replace(/\/+$/, "") ?? "",
       });
     },

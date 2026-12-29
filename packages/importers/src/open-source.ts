@@ -4,7 +4,7 @@ import SwaggerParser from "@apidevtools/swagger-parser";
 import { isDbFile, MockviaError, YamlSource } from "@mockvia/schema";
 import { isObject, type JsonObject, objectOf, textOf } from "./values.js";
 
-export type SourceKind = "openapi" | "swagger" | "postman";
+export type SourceKind = "openapi" | "swagger" | "postman" | "har";
 
 export interface BrokenRef {
   path: readonly (string | number)[];
@@ -80,6 +80,7 @@ function parseText(location: string, text: string): unknown {
 function kindOfContent(content: JsonObject): SourceKind | undefined {
   if (/^3\./.test(String(content.openapi))) return "openapi";
   if (Number(content.swagger) === 2) return "swagger";
+  if (Array.isArray(objectOf(content.log).entries)) return "har";
   const { schema } = objectOf(content.info);
   return /collection\/v2\.\d/.test(textOf(schema)) ? "postman" : undefined;
 }
@@ -146,10 +147,10 @@ export async function openSource(location: string): Promise<OpenedSource> {
   if (kind === undefined) {
     throw failure(
       location,
-      "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource",
+      "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ HAR ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource",
     );
   }
-  return kind === "postman"
+  return kind === "postman" || kind === "har"
     ? { location, kind, content, brokenRefs: [] }
     : { location, kind, ...(await followRefs(location, content)) };
 }

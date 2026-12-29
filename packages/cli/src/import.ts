@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
+  type HarSummary,
   type ImportPreview,
   locationOf,
   readDbText,
@@ -30,7 +31,7 @@ import {
 
 const help = `ใช้งาน: mockvia import <ไฟล์หรือ URL> [โฟลเดอร์ project] [ตัวเลือก]
 
-สร้าง mock จาก OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 mock ที่มีอยู่แล้วจะถูกข้าม
+สร้าง mock จาก OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ HAR mock ที่มีอยู่แล้วจะถูกข้าม
 ถ้าไม่บอกโฟลเดอร์จะใช้โฟลเดอร์ปัจจุบัน
 
 ถ้าเป็นไฟล์ db.json แบบ json-server จะเก็บไฟล์ไว้ใน resources/ และสร้าง API ที่เพิ่ม แก้ ลบ ค้นหาได้ให้
@@ -41,7 +42,12 @@ const help = `ใช้งาน: mockvia import <ไฟล์หรือ URL> 
   --overwrite     แทน mock ที่มีอยู่แล้วทั้งตัว หรือแทนข้อมูลของ resource ชื่อเดียวกัน
   --prefix <path> ใส่หน้า URL ของ API ที่สร้างจาก db.json เช่น /api
   --base-path     ใส่ path นำหน้าจากไฟล์ใน URL ของ mock เสมอ
-  --no-base-path  ไม่ใส่ path นำหน้าจากไฟล์`;
+  --no-base-path  ไม่ใส่ path นำหน้าจากไฟล์
+
+ตัวเลือกสำหรับ HAR:
+  --host <host>   เอาเฉพาะ host นี้ ใส่ซ้ำได้
+  --path <path>   เอาเฉพาะ path นี้และที่อยู่ข้างใต้ เช่น /api ใส่ซ้ำได้
+  --merge-ids     รวม path ที่ต่างกันแค่ id เช่น /orders/101 กับ /orders/102`;
 
 const urlOf = ({ url }: MockFile) =>
   typeof url === "string" ? url : url.regex;
@@ -54,8 +60,21 @@ const countOf = (mocks: readonly MockFile[]) => {
   return `${mocks.length} mock, ${responses} response, ${matchers} matcher`;
 };
 
+function harLines({ hosts, pageFiles, mergeable, mergesIds }: HarSummary) {
+  const names = hosts.map(({ name, count }) => `${name} (${count})`);
+  return [
+    ...(names.length > 1 ? [`host ในไฟล์: ${names.join(", ")}`] : []),
+    ...(pageFiles > 0
+      ? [`ข้าม ${pageFiles} request ที่เป็นไฟล์ของหน้าเว็บ เช่น HTML, CSS และรูป`]
+      : []),
+    ...(mergeable.length > 0 && !mergesIds
+      ? [`รวมด้วย --merge-ids ได้: ${mergeable.join(", ")}`]
+      : []),
+  ];
+}
+
 function linesOf(
-  { mocks, problems }: ImportPreview,
+  { mocks, problems, har }: ImportPreview,
   overwrite: boolean | undefined,
 ): string[] {
   return [
@@ -68,6 +87,7 @@ function linesOf(
       ];
     }),
     ...problems.map(({ place, message }) => `  ✗ ${place}: ${message}`),
+    ...(har ? harLines(har) : []),
   ];
 }
 
@@ -138,7 +158,7 @@ function tellPresets(names: readonly string[], print: Terminal["print"]): void {
 }
 
 export const importMocks: Command = {
-  summary: "สร้าง mock จาก OpenAPI, Swagger, Postman หรือ db.json",
+  summary: "สร้าง mock จาก OpenAPI, Swagger, Postman, HAR หรือ db.json",
   help,
   async run(args, terminal) {
     const { folder, print } = terminal;
@@ -151,9 +171,13 @@ export const importMocks: Command = {
         "base-path": { type: "boolean" },
         "no-base-path": { type: "boolean" },
         prefix: { type: "string" },
+        host: { type: "string", multiple: true },
+        path: { type: "string", multiple: true },
+        "merge-ids": { type: "boolean" },
       },
     });
     const [source = "", place = "."] = positionals;
+    const { host, path: paths, "merge-ids": mergesIds } = values;
     const location = locationOf(folder, source);
     const db = await readDbText(location);
     if (db !== undefined) {
@@ -178,7 +202,11 @@ export const importMocks: Command = {
       mocks: loaded.mocks,
       usesBasePath: values["no-base-path"] ? false : values["base-path"],
       targetPath: targetPath.replace(/\/+$/, ""),
+      har: { hosts: host, paths, mergesIds },
     });
+    if (preview.har === null && (host || paths || mergesIds)) {
+      throw refuse("--host, --path และ --merge-ids ใช้ได้เฉพาะกับไฟล์ HAR");
+    }
     print(preview.title);
     for (const line of linesOf(preview, values.overwrite)) print(line);
     const wanted = preview.mocks

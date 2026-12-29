@@ -169,9 +169,11 @@ export function watchProject(
   {
     withSettings,
     onReload,
+    inTurn,
   }: {
     withSettings: (loaded: LoadedProject) => LoadedProject;
     onReload: (event: ReloadEvent) => void;
+    inTurn: InTurn;
   },
 ): Promise<ProjectWatcher> {
   return watchSource(
@@ -182,5 +184,6 @@ export function watchProject(
         warnings: takeProject(source.folder, engine, withSettings(loaded)),
       }),
     (errors) => onReload({ type: "failed", errors }),
+    inTurn,
   );
 }

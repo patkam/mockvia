@@ -190,6 +190,24 @@ it("writes changes back while the option is on", async () => {
   expect(JSON.parse(await text("resources/db.json")).posts).toHaveLength(3);
 });
 
+it("keeps a change when the project is edited while it is written", async () => {
+  const { client, path, posts, add, update, text } = await openBlog(withSeed);
+  await update({ persist: true });
+  for (const count of [2, 3, 4, 5]) {
+    await add(`post ${count}`);
+    let isSaved = false;
+    while (!isSaved) {
+      await client.call("project.update", {
+        path,
+        changes: { name: `blog ${count}` },
+      });
+      const { posts: written } = JSON.parse(await text("resources/db.json"));
+      isSaved = written.length === count;
+      expect(await posts()).toHaveLength(count);
+    }
+  }
+});
+
 it("deletes a resource only when no mock uses it", async () => {
   const { client, path, mock, ready } = await openBlog(withSeed);
   const route = await mock("get-posts");

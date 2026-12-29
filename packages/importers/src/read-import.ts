@@ -8,6 +8,7 @@ import {
 } from "@mockvia/schema";
 import { type ImportProblem, readDocument } from "./api-document.js";
 import { mocksOfDocument } from "./api-mocks.js";
+import { type HarChoices, type HarSummary, mocksOfHar } from "./har.js";
 import { openSource, type SourceKind } from "./open-source.js";
 import { mocksOfCollection } from "./postman.js";
 
@@ -24,12 +25,14 @@ export interface ImportPreview {
   usesBasePath: boolean;
   mocks: ImportedMock[];
   problems: ImportProblem[];
+  har: HarSummary | null;
 }
 
 export interface ImportOptions {
   mocks: readonly MockFile[];
   usesBasePath?: boolean | undefined;
   targetPath?: string;
+  har?: HarChoices | undefined;
 }
 
 function problemOf(mock: MockFile): string | undefined {
@@ -44,7 +47,7 @@ function problemOf(mock: MockFile): string | undefined {
 
 export async function readImport(
   location: string,
-  { mocks, usesBasePath, targetPath = "" }: ImportOptions,
+  { mocks, usesBasePath, targetPath = "", har }: ImportOptions,
 ): Promise<ImportPreview> {
   const source = await openSource(location);
   const usesBase = (basePath: string) =>
@@ -58,10 +61,15 @@ export async function readImport(
       ...mocksOfDocument(document, usesBase(basePath)),
     };
   };
-  const { title, basePath, drafts, problems } =
-    source.kind === "postman"
-      ? mocksOfCollection(source.content, usesBase)
-      : readApi();
+  const read = () => {
+    if (source.kind === "postman") {
+      return { ...mocksOfCollection(source.content, usesBase), summary: null };
+    }
+    return source.kind === "har"
+      ? mocksOfHar(source.content, har)
+      : { ...readApi(), summary: null };
+  };
+  const { title, basePath, drafts, problems, summary } = await read();
 
   const existing = new Map(mocks.map((mock) => [endpointKey(mock), mock]));
   const takenIds = mocks.map(({ id }) => id);
@@ -98,5 +106,6 @@ export async function readImport(
     usesBasePath: usesBase(basePath),
     mocks: [...imported.values()],
     problems: failed,
+    har: summary,
   };
 }

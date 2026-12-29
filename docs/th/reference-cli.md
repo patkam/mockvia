@@ -131,10 +131,10 @@ mockvia state reset [store] [--session <name>] [--url <URL>] [--token <text>]
 ### import
 
 ```sh
-mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>]
+mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>] [--host <host>] [--path <path>] [--merge-ids]
 ```
 
-สร้าง mock จาก OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้าเป็น `db.json` แบบ json-server จะได้เป็น [resource](resources.md) แทน และสร้าง project ให้ถ้าโฟลเดอร์นั้นยังไม่มี
+สร้าง mock จาก OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ [HAR](import.md#นำเข้าไฟล์-har) ถ้าเป็น `db.json` แบบ json-server จะได้เป็น [resource](resources.md) แทน และสร้าง project ให้ถ้าโฟลเดอร์นั้นยังไม่มี
 
 | ตัวเลือก           | ความหมาย                                 |
 | ---------------- | ---------------------------------------- |
@@ -143,6 +143,9 @@ mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | -
 | `--base-path`    | ใส่ path นำหน้าจากไฟล์ใน URL เสมอ           |
 | `--no-base-path` | ไม่ใส่เลย                                  |
 | `--prefix`       | path ที่ใส่หน้า URL ของ `db.json` เช่น `/api` |
+| `--host`         | เฉพาะ HAR: นำเข้า host นี้ ใส่ซ้ำได้           |
+| `--path`         | เฉพาะ HAR: นำเข้า path นี้และข้างใต้ ใส่ซ้ำได้   |
+| `--merge-ids`    | เฉพาะ HAR: รวม path ที่ต่างกันแค่ id          |
 
 ### drift
 

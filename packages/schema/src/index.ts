@@ -24,6 +24,7 @@ export { scalarText } from "./scalar-text.js";
 export {
   fillVariables,
   hiddenValue,
+  isPasswordName,
   isSecretName,
   secretHeaders,
   variablesIn,

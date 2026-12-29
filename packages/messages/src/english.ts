@@ -262,10 +262,10 @@ export const english: Readonly<Record<string, string>> = {
   "เอกสารไม่ได้ระบุ response จึงสร้าง response 200 เปล่าให้":
     "The document describes no response, so an empty 200 response was made",
   "ให้ตั้งไฟล์หรือ URL ของ OpenAPI ก่อน": "Set the OpenAPI file or URL first",
-  "ไฟล์นี้เป็น Postman Collection ให้ใช้ไฟล์ OpenAPI หรือ Swagger":
-    "This file is a Postman Collection. Use an OpenAPI or Swagger file",
-  "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1 ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource":
-    "This file is not OpenAPI 3, Swagger 2.0 or Postman Collection v2.1. If it came from Postman, export it again as Collection v2.1. If it is a db.json of json-server, add it on the Resources page",
+  "ไฟล์นี้เป็น {0} ให้ใช้ไฟล์ OpenAPI หรือ Swagger":
+    "This file is a {0}. Use an OpenAPI or Swagger file",
+  "ไฟล์นี้ไม่ใช่ OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ HAR ถ้ามาจาก Postman ให้ export ใหม่เป็น Collection v2.1 ถ้าเป็น db.json ของ json-server ให้เพิ่มในหน้า Resource":
+    "This file is not OpenAPI 3, Swagger 2.0, Postman Collection v2.1 or HAR. If it came from Postman, export it again as Collection v2.1. If it is a db.json of json-server, add it on the Resources page",
   "ไม่มี example ที่บันทึกไว้ จึงสร้าง response 200 เปล่าให้":
     "There is no saved example, so an empty 200 response was made",
   "ไม่มี matcher หรือ default ที่โยงมา จึงไม่รู้ว่าจะส่ง request แบบไหน":
@@ -276,6 +276,21 @@ export const english: Readonly<Record<string, string>> = {
     "There is no way to know what{0}to send. Add a sample request first",
   'ไม่ได้นำเข้า response "{0}" เพราะ status นี้ใช้ไม่ได้':
     'The response "{0}" was not imported, because its status cannot be used',
+  "HAR ไม่มี body ของบางคำตอบ จึงยังไม่มี body ให้ export ใหม่พร้อมเนื้อหา":
+    "The HAR has no body for some answers, so they have no body yet. Export it again with content",
+  "browser ใช้คำตอบจาก cache ให้ปิด cache ใน DevTools แล้ว export ใหม่":
+    "The browser used its cached answer. Turn off the cache in DevTools and export again",
+  "request นี้ไม่ได้คำตอบ": "This request got no answer",
+  "status {0} ใช้ไม่ได้": "The status {0} cannot be used",
+  "ยังไม่รองรับ method {0}": "The method {0} is not supported",
+  "ยังไม่รองรับ WebSocket": "WebSocket is not supported yet",
+  "คำตอบไม่ใช่ข้อความ เช่นเป็นรูปหรือไฟล์":
+    "The answer is not text, such as an image or a file",
+  "คำตอบใหญ่เกิน 2 MB": "The answer is larger than 2 MB",
+  "matcher เก็บค่าของ {0} จาก HAR ไว้ เพราะเป็นสิ่งที่แยกคำตอบ ถ้าเป็นรหัสจริงให้แก้ก่อนใส่ git":
+    "A matcher keeps the value of {0} from the HAR, because it is what tells the answers apart. If it is a real password, change it before you commit",
+  "request เหมือนกันแต่ได้คำตอบต่างกัน จึงยังไม่มี matcher ไป response {0}":
+    "The same request got different answers, so no matcher leads to the response {0} yet",
   "ไม่ได้นำเข้า webhooks เพราะเป็น request ที่ API ส่งออกไปเอง":
     "Webhooks were not imported, because the API sends those requests itself",
   "ไม่ได้ส่ง {0} ไป API จริง เพราะอาจเปลี่ยนข้อมูลจริง เปิดได้ทีละ mock":

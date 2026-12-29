@@ -1,8 +1,8 @@
 {
   "title": "นำเข้า mock",
   "source": "ไฟล์หรือ URL",
-  "sourceHelp": "ใช้ได้กับ OpenAPI 3, Swagger 2.0 และ Postman Collection v2.1",
-  "pickTitle": "เลือกไฟล์ OpenAPI หรือ Postman Collection",
+  "sourceHelp": "ใช้ได้กับ OpenAPI 3, Swagger 2.0, Postman Collection v2.1 และ HAR จาก DevTools หรือ Probevia",
+  "pickTitle": "เลือกไฟล์ OpenAPI, Postman หรือ HAR",
   "pick": "เลือกไฟล์",
   "read": "อ่านไฟล์",
   "reading": "กำลังอ่านไฟล์",
@@ -10,12 +10,18 @@
   "kinds": {
     "openapi": "OpenAPI 3",
     "swagger": "Swagger 2.0",
-    "postman": "Postman Collection"
+    "postman": "Postman Collection",
+    "har": "HAR"
   },
   "found_other": "พบ {{count}} endpoint",
   "nothing": "ไม่มี endpoint ที่นำเข้าได้ในไฟล์นี้",
   "basePath": "ใส่ {{path}} นำหน้าทุก URL",
   "existing_other": "มีอยู่แล้ว {{count}} endpoint",
+  "hosts": "นำเข้าเฉพาะ host",
+  "paths": "นำเข้าเฉพาะ path",
+  "pathsHelp": "เช่น /api คั่นหลายตัวด้วย , เว้นว่างไว้คือทุก path",
+  "mergeIds": "รวม path ที่ต่างกันแค่ id: {{urls}} ทุก id จะได้คำตอบล่าสุดแบบเดียวกัน",
+  "pageFiles_other": "ข้าม {{count}} request ที่เป็นไฟล์ของหน้าเว็บ เช่น HTML, CSS และรูป",
   "existingAction": "endpoint ที่มีอยู่แล้ว",
   "skip": "ข้าม",
   "overwrite": "เขียนทับ",

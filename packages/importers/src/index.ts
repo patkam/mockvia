@@ -7,6 +7,7 @@ export {
   openApiDocument,
 } from "./api-document.js";
 export { sampleBody, withoutTemplates } from "./api-mocks.js";
+export type { HarChoices, HarSummary } from "./har.js";
 export {
   locationOf,
   nameOfSource,

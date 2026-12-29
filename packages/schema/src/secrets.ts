@@ -15,6 +15,12 @@ export function isSecretName(name: string): boolean {
   return secretWord.test(name.toLowerCase().replace(/[^a-z0-9]/g, ""));
 }
 
+const passwordWord = /password|passwd|passphrase|passcode|pwd|otp$/;
+
+export function isPasswordName(name: string): boolean {
+  return passwordWord.test(name.toLowerCase().replace(/[^a-z0-9]/g, ""));
+}
+
 const variable = /\$\{([A-Za-z_]\w*)\}/g;
 
 export function variablesIn(text: string): string[] {

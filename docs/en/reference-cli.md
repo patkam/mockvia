@@ -131,10 +131,10 @@ These work on the files, so no server is needed.
 ### import
 
 ```sh
-mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>]
+mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>] [--host <host>] [--path <path>] [--merge-ids]
 ```
 
-Makes mocks from OpenAPI 3, Swagger 2.0 or Postman Collection v2.1. A `db.json` in the style of json-server becomes a [resource](resources.md) instead, and the project is created if the folder has none.
+Makes mocks from OpenAPI 3, Swagger 2.0, Postman Collection v2.1 or [HAR](import.md#import-a-har-file). A `db.json` in the style of json-server becomes a [resource](resources.md) instead, and the project is created if the folder has none.
 
 | Option           | Meaning                                                  |
 | ---------------- | -------------------------------------------------------- |
@@ -143,6 +143,9 @@ Makes mocks from OpenAPI 3, Swagger 2.0 or Postman Collection v2.1. A `db.json` 
 | `--base-path`    | always start URLs with the base path in the file         |
 | `--no-base-path` | never do so                                              |
 | `--prefix`       | path that starts the URLs of a `db.json`, such as `/api` |
+| `--host`         | HAR only: import this host, can be repeated              |
+| `--path`         | HAR only: import this path and below, can be repeated    |
+| `--merge-ids`    | HAR only: join paths that differ only by id              |
 
 ### drift
 
