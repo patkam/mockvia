@@ -110,7 +110,7 @@ curl -X POST -H "Authorization: Bearer $MOCKVIA_TOKEN" https://mocks-control.exa
 - **แอป:** ในหน้า **ตั้งค่า** กด **เชื่อมต่อ server ของทีม** แล้วใส่ `https://mocks-control.example.com` กับ token ดู[สิ่งที่ทำได้](reference-cli.md#ดู-server-ในแอป)
 - **คำสั่ง:** ใส่ `--url https://mocks-control.example.com` และตั้ง token ใน `MOCKVIA_TOKEN`
 - **แอปที่ทดสอบ:** ใช้ `https://mocks.example.com` เป็น API base URL
-- **เทสต์ที่บังคับ response:** ให้แต่ละเทสต์มี [session ของตัวเอง](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) จะได้ไม่เปลี่ยนคำตอบของกันและกัน
+- **เทสต์ที่บังคับ response:** ให้แต่ละเทสต์มี [session ของตัวเอง](overrides-and-presets.md#run-เทสต์พร้อมกันด้วย-session) จะได้ไม่เปลี่ยนคำตอบของกันและกัน [Probevia](probevia.md#ใช้-server-ของทีม) 0.1.6 ขึ้นไปทำให้เอง
 
 ## อัปเดต
 

@@ -110,7 +110,7 @@ Every option of [`mockvia serve`](reference-cli.md#serve) has a variable like th
 - **The app:** in **Settings**, choose **Connect to a team server**, then enter `https://mocks-control.example.com` and the token. See [what you can do there](reference-cli.md#see-the-server-in-the-app).
 - **Commands:** add `--url https://mocks-control.example.com`, with the token in `MOCKVIA_TOKEN`.
 - **The app under test:** use `https://mocks.example.com` as its API base URL.
-- **Tests that force responses:** give each test [a session](overrides-and-presets.md#run-tests-at-the-same-time-with-sessions), so that people do not change each other's answers.
+- **Tests that force responses:** give each test [a session](overrides-and-presets.md#run-tests-at-the-same-time-with-sessions), so that people do not change each other's answers. [Probevia](probevia.md#use-a-team-server) 0.1.6 or later does this by itself.
 
 ## Update
 

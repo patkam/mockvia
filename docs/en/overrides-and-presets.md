@@ -46,7 +46,7 @@ These control the server that is running, in the app or with `mockvia serve`. Te
 
 ## Run tests at the same time with sessions
 
-A session has its own overrides, preset, state and coverage. Give each test a name of its own, and send it with every request:
+A session has its own overrides, preset, state and coverage. [Probevia](probevia.md#run-tests-at-the-same-time) 0.1.6 or later gives each test one by itself. With other tools, give each test a name of its own, and send it with every request:
 
 ```sh
 mockvia override post-orders error-500 --session test-1
