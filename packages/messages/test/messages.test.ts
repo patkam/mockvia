@@ -48,6 +48,7 @@ const sources = [
   "packages/engine",
   "packages/importers",
   "packages/drift",
+  "packages/edits",
   "apps/engine-host",
 ];
 const sent = sources.flatMap(thaiTexts);

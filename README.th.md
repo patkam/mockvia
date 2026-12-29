@@ -27,6 +27,7 @@ Mockvia ให้ QA ตั้ง mock API ได้เองโดยไม่�
 - เปลี่ยนไฟล์ `db.json` เป็น API ที่เพิ่ม แก้ ลบ กรอง และแบ่งหน้าได้ แบบ json-server
 - ใส่ชื่อ ที่อยู่ และรายการที่ดูเหมือนของจริงใน response ทั้งภาษาไทยและอังกฤษ และได้ค่าเดิมทุกครั้งที่ run ได้
 - หา mock ที่ไม่ตรงกับ OpenAPI หรือ API จริงแล้ว และแก้จากตรงนั้น
+- ให้ Claude ดู สร้าง และแก้ mock บนเครื่องของคุณ
 
 แอปมีภาษาไทยและอังกฤษ ทำงานในเครื่องเท่านั้น ไม่มีบัญชีผู้ใช้และไม่มี telemetry
 
@@ -41,7 +42,7 @@ mockvia preset apply ระบบล่ม
 mockvia drift examples/shop-demo
 ```
 
-เครื่องมือเทสต์ทำแบบเดียวกันผ่าน HTTP ได้ ดู [คำสั่ง mockvia](docs/th/reference-cli.md), [control API](docs/th/reference-control-api.md) และ [ไฟล์ของ project](docs/th/reference-files.md)
+`mockvia mcp` ให้ [Claude](docs/th/claude.md) ดู สร้าง และแก้ mock ได้ เครื่องมือเทสต์ทำแบบเดียวกับคำสั่งเหล่านี้ผ่าน HTTP ได้ ดู [คำสั่ง mockvia](docs/th/reference-cli.md), [control API](docs/th/reference-control-api.md) และ [ไฟล์ของ project](docs/th/reference-files.md)
 
 ถ้าอยากเห็น mock ในหน้าเว็บ ให้รัน `node examples/shop-demo/web/serve.mjs` คู่กับ `mockvia serve examples/shop-demo` แล้วเปิด `http://127.0.0.1:5173/login?api=http://127.0.0.1:4000` และ login ด้วย `user` กับ `1234`
 

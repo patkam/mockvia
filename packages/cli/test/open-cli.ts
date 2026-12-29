@@ -3,6 +3,7 @@ import { cp, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { afterEach, vi } from "vitest";
 import { run } from "../src/run.js";
@@ -36,12 +37,16 @@ export function cliIn(
   untilStopped: () => Promise<void> = async () => {},
   env: Record<string, string> = {},
 ) {
+  const input = new PassThrough();
+  const output = new PassThrough();
   const out: string[] = [];
   const errors: string[] = [];
   const start = (...args: string[]) =>
     run(args, {
       folder,
       env,
+      input,
+      output,
       print: (line) => out.push(line),
       printError: (line) => errors.push(line),
       untilStopped,
@@ -52,7 +57,7 @@ export function cliIn(
     const code = await start(...args);
     return { code, out: out.join("\n"), errors: errors.join("\n") };
   };
-  return { out, errors, start, mockvia };
+  return { out, errors, input, output, start, mockvia };
 }
 
 export async function serveShop(

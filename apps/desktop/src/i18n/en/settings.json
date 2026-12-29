@@ -25,5 +25,22 @@
   "fakeSeed": "Fake data seed",
   "fakeSeedHelp": "A number makes the same request get the same values every time. Leave empty for new values on every request.",
   "fakeRandom": "Random",
-  "fakeSeedProblem": "The seed must be a whole number"
+  "fakeSeedProblem": "The seed must be a whole number",
+  "mcp": {
+    "title": "Let Claude manage the mocks",
+    "help": "Claude can read this project's mocks, create and change them, and check which response a request gets. It runs on this computer, and every command is written to .mockvia/mcp-log in the project.",
+    "client": "Set up",
+    "clients": {
+      "claude-desktop": "Claude Desktop",
+      "claude-code": "Claude Code"
+    },
+    "readOnly": "Read only",
+    "readOnlyHelp": "Claude can look at everything, but cannot change files or control the mock server.",
+    "copy": "Copy the setup",
+    "where": {
+      "claude-desktop": "In Claude Desktop, open Settings > Developer > Edit Config and paste this into the file. If it already has mcpServers, add only the mockvia part. Then quit Claude Desktop completely and open it again.",
+      "claude-code": "Run this in a terminal, in the folder where you use Claude Code. If mockvia is already set up there, run claude mcp remove mockvia first."
+    },
+    "moveFirst": "Move Mockvia to Applications and open it from there first. The path it runs from now is temporary."
+  }
 }

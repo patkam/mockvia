@@ -12,6 +12,7 @@ import {
   waitFor,
   waitUntilGone,
 } from "./processes.mjs";
+import { tryMcp } from "./try-mcp.mjs";
 
 const given = resolve(process.argv[2]);
 const installer = /\.(msi|dmg)$/.test(given) ? installerOf(given) : undefined;
@@ -53,12 +54,16 @@ const envWithoutPath = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !/^path$/i.test(name)),
 );
 
+const appEnv = {
+  ...envWithoutPath,
+  PATH: installer ? pathWithoutNode : process.env.PATH,
+};
+
 async function openApp() {
   spawn(command, [], {
     stdio: "inherit",
     env: {
-      ...envWithoutPath,
-      PATH: installer ? pathWithoutNode : process.env.PATH,
+      ...appEnv,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}`,
     },
   });
@@ -116,6 +121,20 @@ async function answerOneRequest(page) {
   console.log("a request was answered and logged by the app");
 }
 
+async function setUpClaude(page) {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const card = page.getByRole("region", {
+    name: "Let Claude manage the mocks",
+  });
+  const setup = await card.locator("pre").innerText();
+  const { mockServer } = await tryMcp(setup, appEnv);
+  if (mockServer !== "http://127.0.0.1:4000") {
+    throw new Error(`Claude's server says: ${mockServer}`);
+  }
+  await page.screenshot({ path: picture("claude") });
+  console.log("the copied setup for Claude works");
+}
+
 async function uninstallWhileOpen({ app, browser }) {
   const family = [app, ...descendantsOf(app.pid)];
   await browser?.close();
@@ -138,7 +157,10 @@ await prepareProject();
 await installer?.install();
 const opened = await openApp();
 try {
-  if (opened.page) await answerOneRequest(opened.page);
+  if (opened.page) {
+    await answerOneRequest(opened.page);
+    await setUpClaude(opened.page);
+  }
 } catch (error) {
   await opened.page.screenshot({ path: picture("stopped") });
   console.error(await opened.page.innerText("body"));

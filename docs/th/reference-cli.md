@@ -154,3 +154,17 @@ mockvia drift [folder] [--openapi <file or URL>] [--live]
 ```
 
 เทียบ mock กับ OpenAPI และเทียบกับ API จริงด้วยเมื่อใส่ `--live` ดู [หา mock ที่เก่าแล้ว](import.md#หา-mock-ที่เก่าแล้ว)
+
+### mcp
+
+```sh
+mockvia mcp [folder] [--read-only] [--url <URL>] [--token <text>]
+```
+
+ให้ Claude ดูและแก้ mock ในโฟลเดอร์นั้นผ่าน MCP โปรแกรมของ Claude เป็นตัวเปิดคำสั่งนี้ จึงไม่ต้องสั่งเอง ดู [ให้ Claude จัดการ mock](claude.md)
+
+| ตัวเลือก        | ความหมาย                                                                              |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `--read-only` | ให้ Claude ดูได้อย่างเดียว                                                                 |
+| `--url`       | control API บนเครื่องนี้ ไม่ว่าจะเปิด project ไหนอยู่ ถ้าไม่ใส่คือ `controlPort` ในค่าตั้งของ project |
+| `--token`     | token ของ control API ควรใช้ `MOCKVIA_TOKEN` แทน                                       |

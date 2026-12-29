@@ -48,6 +48,11 @@ const recordChoices = {
 
 export const methodParams = {
   "engine.info": z.strictObject({}),
+  "mcp.setup": z.strictObject({
+    path,
+    client: z.enum(["claude-desktop", "claude-code"]),
+    isReadOnly: z.boolean(),
+  }),
   "project.create": z.strictObject({
     location: nonEmptyString,
     name: nonEmptyString.regex(/^[^\\/:*?"<>|]+$/),
@@ -210,6 +215,7 @@ export type ParamsOf<Name extends Method> = z.infer<
 
 export interface MethodResults extends Record<Method, unknown> {
   "engine.info": { version: string };
+  "mcp.setup": { text: string };
   "project.create": OpenedProject;
   "project.read": OpenedProject;
   "project.close": null;

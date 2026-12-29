@@ -25,5 +25,22 @@
   "fakeSeed": "Seed ของข้อมูลปลอม",
   "fakeSeedHelp": "ใส่ตัวเลขเพื่อให้ request เดิมได้ค่าเดิมทุกครั้ง ปล่อยว่างคือสุ่มใหม่ทุก request",
   "fakeRandom": "สุ่มใหม่",
-  "fakeSeedProblem": "seed ต้องเป็นจำนวนเต็ม"
+  "fakeSeedProblem": "seed ต้องเป็นจำนวนเต็ม",
+  "mcp": {
+    "title": "ให้ Claude จัดการ mock",
+    "help": "Claude ดู สร้าง และแก้ mock ของโปรเจกต์นี้ได้ และเช็กได้ว่า request ไหนจะได้ response อะไร ทำงานบนเครื่องนี้ ทุกคำสั่งถูกบันทึกใน .mockvia/mcp-log ของโปรเจกต์",
+    "client": "ตั้งค่าให้",
+    "clients": {
+      "claude-desktop": "Claude Desktop",
+      "claude-code": "Claude Code"
+    },
+    "readOnly": "ดูได้อย่างเดียว",
+    "readOnlyHelp": "Claude ดูได้ทุกอย่าง แต่แก้ไฟล์หรือสั่ง mock server ไม่ได้",
+    "copy": "คัดลอกข้อความตั้งค่า",
+    "where": {
+      "claude-desktop": "ใน Claude Desktop เปิด Settings > Developer > Edit Config แล้ววางในไฟล์นั้น ถ้ามี mcpServers อยู่แล้วให้เพิ่มเฉพาะส่วน mockvia จากนั้นปิด Claude Desktop ให้สนิทแล้วเปิดใหม่",
+      "claude-code": "สั่งใน terminal ที่โฟลเดอร์ที่ใช้ Claude Code ถ้าเคยตั้ง mockvia ไว้ที่นั่นแล้ว ให้สั่ง claude mcp remove mockvia ก่อน"
+    },
+    "moveFirst": "ย้าย Mockvia ไปไว้ใน Applications แล้วเปิดจากที่นั่นก่อน เพราะ path ที่ใช้อยู่ตอนนี้เป็นที่ชั่วคราว"
+  }
 }

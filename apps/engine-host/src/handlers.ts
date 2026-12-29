@@ -6,8 +6,10 @@ import {
   proposeFix,
   readReport,
 } from "@mockvia/drift";
+import { editMock, editPreset, removeMock, removePreset } from "@mockvia/edits";
 import { matchUrl } from "@mockvia/engine";
 import { locationOf, readImport, saveImported } from "@mockvia/importers";
+import { setupText } from "@mockvia/mcp/setup";
 import { HostError, type OpenedProject } from "@mockvia/protocol";
 import {
   missingVariables,
@@ -25,16 +27,12 @@ import {
 import {
   createResource,
   createStore,
-  editMock,
-  editPreset,
   editProject,
   editProxy,
   editProxyHeader,
   editResource,
   editSeed,
   noTarget,
-  removeMock,
-  removePreset,
   removeProxy,
   removeProxyHeader,
   removeResource,
@@ -52,7 +50,11 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
-export function createHandlers(version: string, send: Send): Host {
+export function createHandlers(
+  version: string,
+  send: Send,
+  cli: readonly string[] = ["mockvia"],
+): Host {
   const sessions = new Map<string, Promise<ProjectSession>>();
 
   const sessionOf = (path: string): Promise<ProjectSession> => {
@@ -104,6 +106,15 @@ export function createHandlers(version: string, send: Send): Host {
 
   const handlers: LocalHandlers = {
     "engine.info": async () => ({ version }),
+    "mcp.setup": async ({ path, client, isReadOnly }) => ({
+      text: setupText({
+        client,
+        isReadOnly,
+        command: cli,
+        folder: path,
+        isWindows: process.platform === "win32",
+      }),
+    }),
     "project.create": async ({ location, name, port }) => {
       const path = join(location, name);
       if (await exists(join(path, projectFileName))) {
