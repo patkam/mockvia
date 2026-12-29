@@ -166,7 +166,7 @@ function More() {
   return (
     <section className={`${width} pb-18 lg:pb-24`}>
       <h2 className="text-[30px] sm:text-[38px]">{text.more.heading}</h2>
-      <div className="mt-8 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
         {text.more.items.map(({ title, text: detail, link: label, page }) => (
           <div key={title}>
             <h3 className="text-xl">{title}</h3>

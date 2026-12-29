@@ -53,25 +53,55 @@
     }
   },
   "more": {
-    "heading": "ใช้ต่อได้ทั้งทีม",
+    "heading": "ทำได้มากกว่านี้เมื่อต้องใช้",
     "items": [
       {
+        "title": "GraphQL",
+        "text": "แต่ละ query หรือ mutation มี mock ของตัวเอง เลือกคำตอบตามตัวแปรได้ แม้อยู่ที่ URL เดียวกัน",
+        "link": "วิธี mock GraphQL",
+        "page": "graphql"
+      },
+      {
+        "title": "WebSocket",
+        "text": "ส่งข้อความตามลำดับ ตอบข้อความที่หน้าเว็บส่งมา หรือตัดการเชื่อมต่อ",
+        "link": "วิธี mock WebSocket",
+        "page": "websocket"
+      },
+      {
+        "title": "API ขนาดเล็กจาก db.json",
+        "text": "ให้ไฟล์ JSON ไฟล์เดียว ได้ API ที่ดูรายการ กรอง เพิ่ม แก้ และลบได้",
+        "link": "วิธีใช้ db.json",
+        "page": "resources"
+      },
+      {
+        "title": "ข้อมูลที่เหมือนจริง",
+        "text": "ใส่ชื่อไทยหรืออังกฤษและรายการยาว ๆ ใน response จะให้เหมือนเดิมทุกครั้งที่รันก็ได้",
+        "link": "วิธีสร้างข้อมูล",
+        "page": "responses"
+      },
+      {
         "title": "นำเข้าจากของที่มี",
-        "text": "สร้าง mock จาก OpenAPI 3, Swagger 2.0 หรือ Postman Collection v2.1",
+        "text": "สร้าง mock จาก OpenAPI, Swagger, GraphQL, Postman หรือไฟล์ HAR ที่บันทึกจาก DevTools",
         "link": "วิธีนำเข้า",
         "page": "import"
       },
       {
         "title": "หา mock ที่เก่าแล้ว",
-        "text": "เทียบกับ OpenAPI หรือ API จริง แล้วแก้ตัวที่ไม่ตรงได้จากตรงนั้น",
+        "text": "Mockvia เทียบกับ OpenAPI หรือ GraphQL ให้เอง แล้วเตือนเมื่อมีตัวที่ไม่ตรง จะให้เทียบกับ API จริงด้วยก็ได้",
         "link": "วิธีตรวจ mock",
         "page": "import"
       },
       {
         "title": "ใช้ใน CI",
-        "text": "คำสั่ง mockvia เปิด mock ชุดเดียวกันโดยไม่ต้องใช้แอป และสั่งผ่าน HTTP ได้",
+        "text": "คำสั่ง mockvia เปิด mock ชุดเดียวกันโดยไม่ต้องใช้แอป และใช้ session ให้เทสต์ที่บังคับ response ต่างกันรันพร้อมกันได้",
         "link": "คำสั่งทั้งหมด",
         "page": "reference-cli"
+      },
+      {
+        "title": "server เดียวให้ทั้งทีม",
+        "text": "เปิดบน server พร้อม token และ HTTPS ให้มือถือ, CI และเพื่อนร่วมทีมใช้ mock ชุดเดียวกัน",
+        "link": "วิธีเปิด server",
+        "page": "deploy"
       },
       {
         "title": "อยู่ในเครื่องคุณ",
@@ -86,12 +116,18 @@
     "lead": "ไฟล์เดียวมีทุกอย่างที่ต้องใช้ ไม่ต้องลง Node.js",
     "size": "{megabytes} MB",
     "files": {
-      "msi": { "name": "Windows", "detail": "Windows 10 หรือ 11 แบบ x64" },
+      "msi": {
+        "name": "Windows",
+        "detail": "Windows 10 หรือ 11 แบบ x64"
+      },
       "arm": {
         "name": "Mac ชิป Apple",
         "detail": "ชิปตระกูล M, macOS 14 ขึ้นไป"
       },
-      "intel": { "name": "Mac ชิป Intel", "detail": "macOS 14 ขึ้นไป" }
+      "intel": {
+        "name": "Mac ชิป Intel",
+        "detail": "macOS 14 ขึ้นไป"
+      }
     },
     "warnHeading": "ครั้งแรกระบบจะเตือนก่อนเปิด",
     "warnText": "ตัวติดตั้งยังไม่ได้เซ็นรับรอง เครื่องจึงเตือนว่าไม่รู้จักผู้พัฒนา",
@@ -106,12 +142,34 @@
     "lead": "ทำตามทีละขั้น ตั้งแต่สร้างโปรเจกต์จนแอปของคุณได้คำตอบจาก mock",
     "start": "เริ่มใช้: mock หน้า login",
     "links": [
-      { "label": "เลือก response ด้วยเงื่อนไข", "page": "matchers" },
-      { "label": "เขียน response", "page": "responses" },
-      { "label": "บังคับ response และ preset", "page": "overrides-and-presets" },
-      { "label": "ใช้คู่กับ Probevia", "page": "probevia" },
-      { "label": "Control API", "page": "reference-control-api" },
-      { "label": "เอกสารทั้งหมด", "page": "README" }
+      {
+        "label": "เลือก response ด้วยเงื่อนไข",
+        "page": "matchers"
+      },
+      {
+        "label": "เขียน response",
+        "page": "responses"
+      },
+      {
+        "label": "บังคับ response และ preset",
+        "page": "overrides-and-presets"
+      },
+      {
+        "label": "ให้ Claude สร้างและแก้ mock",
+        "page": "claude"
+      },
+      {
+        "label": "ใช้คู่กับ Probevia",
+        "page": "probevia"
+      },
+      {
+        "label": "Control API",
+        "page": "reference-control-api"
+      },
+      {
+        "label": "เอกสารทั้งหมด",
+        "page": "README"
+      }
     ]
   },
   "footer": {

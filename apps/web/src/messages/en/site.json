@@ -53,25 +53,55 @@
     }
   },
   "more": {
-    "heading": "Works for the whole team",
+    "heading": "Goes further when you need it",
     "items": [
       {
+        "title": "GraphQL",
+        "text": "Give each query or mutation its own mock, chosen by its variables, even at one URL.",
+        "link": "How to mock GraphQL",
+        "page": "graphql"
+      },
+      {
+        "title": "WebSocket",
+        "text": "Send messages in order, reply to what the page sends, or cut the connection.",
+        "link": "How to mock a WebSocket",
+        "page": "websocket"
+      },
+      {
+        "title": "A small API from db.json",
+        "text": "Give it a JSON file and get an API that lists, filters, adds, edits and deletes.",
+        "link": "How to use db.json",
+        "page": "resources"
+      },
+      {
+        "title": "Realistic data",
+        "text": "Fill responses with Thai or English names and long lists, the same on every run if you want.",
+        "link": "How to make up data",
+        "page": "responses"
+      },
+      {
         "title": "Import what you have",
-        "text": "Make mocks from OpenAPI 3, Swagger 2.0 or a Postman Collection v2.1.",
+        "text": "Make mocks from OpenAPI, Swagger, GraphQL, Postman or a HAR file saved by DevTools.",
         "link": "How to import",
         "page": "import"
       },
       {
         "title": "Find outdated mocks",
-        "text": "Compare them with OpenAPI or the real API, and fix the ones that differ right there.",
+        "text": "Mockvia compares them with OpenAPI or GraphQL on its own and tells you when one differs. Add the real API if you want.",
         "link": "How to check mocks",
         "page": "import"
       },
       {
         "title": "Run it in CI",
-        "text": "The mockvia command serves the same mocks without the app, and you can control it over HTTP.",
+        "text": "The mockvia command serves the same mocks without the app. With sessions, tests that force different responses run at the same time.",
         "link": "All commands",
         "page": "reference-cli"
+      },
+      {
+        "title": "One server for the team",
+        "text": "Run it on a server with a token and HTTPS, so phones, CI and teammates get the same mocks.",
+        "link": "How to deploy",
+        "page": "deploy"
       },
       {
         "title": "Stays on your computer",
@@ -86,12 +116,18 @@
     "lead": "One file has everything it needs. You do not install Node.js.",
     "size": "{megabytes} MB",
     "files": {
-      "msi": { "name": "Windows", "detail": "Windows 10 or 11, x64" },
+      "msi": {
+        "name": "Windows",
+        "detail": "Windows 10 or 11, x64"
+      },
       "arm": {
         "name": "Mac with Apple silicon",
         "detail": "M chips, macOS 14 or later"
       },
-      "intel": { "name": "Mac with Intel", "detail": "macOS 14 or later" }
+      "intel": {
+        "name": "Mac with Intel",
+        "detail": "macOS 14 or later"
+      }
     },
     "warnHeading": "Your computer warns you the first time",
     "warnText": "The installers are not signed yet, so your computer says it does not know the developer.",
@@ -106,15 +142,34 @@
     "lead": "Follow each step, from a new project to your app getting its answers from the mock.",
     "start": "Quick start: mock a login",
     "links": [
-      { "label": "Choose a response with conditions", "page": "matchers" },
-      { "label": "Write responses", "page": "responses" },
+      {
+        "label": "Choose a response with conditions",
+        "page": "matchers"
+      },
+      {
+        "label": "Write responses",
+        "page": "responses"
+      },
       {
         "label": "Force responses and use presets",
         "page": "overrides-and-presets"
       },
-      { "label": "Use it with Probevia", "page": "probevia" },
-      { "label": "Control API", "page": "reference-control-api" },
-      { "label": "All docs", "page": "README" }
+      {
+        "label": "Let Claude make and change mocks",
+        "page": "claude"
+      },
+      {
+        "label": "Use it with Probevia",
+        "page": "probevia"
+      },
+      {
+        "label": "Control API",
+        "page": "reference-control-api"
+      },
+      {
+        "label": "All docs",
+        "page": "README"
+      }
     ]
   },
   "footer": {
