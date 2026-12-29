@@ -17,6 +17,10 @@ export interface Release {
   html?: string;
 }
 
+export interface Command {
+  html?: string;
+}
+
 export type Page =
   | { kind: "home" }
   | { kind: "overview"; title: string; lead: string; menu: ManualSection[] }
@@ -27,10 +31,14 @@ export type Page =
       menu: ManualSection[];
       html?: string;
     }
+  | { kind: "download"; cli: Command; mcp: Command }
   | { kind: "changelog"; releases: Release[] };
 
 export const docsPage = (language: Language, name = "README") =>
   `${homeOf[language]}docs/${name === "README" ? "" : `${name}/`}`;
+
+export const downloadPage = (language: Language) =>
+  `${homeOf[language]}download/`;
 
 export const changelogPage = (language: Language) =>
   `${homeOf[language]}changelog/`;
@@ -42,6 +50,8 @@ export function pathOf(language: Language, page: Page): string {
   switch (page.kind) {
     case "home":
       return homeOf[language];
+    case "download":
+      return downloadPage(language);
     case "changelog":
       return changelogPage(language);
     case "overview":

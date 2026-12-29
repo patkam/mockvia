@@ -1,16 +1,11 @@
-import {
-  example,
-  installers,
-  probevia,
-  releasePage,
-  repository,
-} from "./addresses";
+import { probevia, repository } from "./addresses";
 import { Changelog } from "./changelog";
 import { Demo } from "./demo";
 import { Manual, Overview } from "./docs";
+import { Download } from "./download";
 import { Header } from "./header";
 import { type Language, LanguageContext, useSite } from "./language";
-import { docsPage, type Page } from "./page";
+import { docsPage, downloadPage, type Page } from "./page";
 import release from "./release.json";
 
 const width = "mx-auto w-full max-w-300 px-5";
@@ -21,7 +16,6 @@ const jobs = [
   { name: "log", height: 482 },
   { name: "record", height: 956 },
 ] as const;
-const installerNames = ["msi", "arm", "intel"] as const;
 
 function Hero() {
   const { language, text } = useSite();
@@ -39,7 +33,7 @@ function Hero() {
           <p className="text-lg">{text.hero.lead}</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
             <a
-              href="#download"
+              href={downloadPage(language)}
               className="inline-flex min-h-12 items-center rounded-md bg-white px-5 font-semibold text-[#9c3a06] hover:bg-wire"
             >
               {text.hero.download}
@@ -121,63 +115,26 @@ function More() {
   );
 }
 
-function Download() {
+function GetIt() {
   const { language, text } = useSite();
-  const { download } = text;
+  const { getIt } = text;
   return (
     <section id="download" className="bg-peach">
       <div
-        className={`${width} grid gap-x-16 gap-y-10 py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:py-20`}
+        className={`${width} flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-14 lg:py-16`}
       >
         <div>
           <h2 className="text-[30px] sm:text-[38px]">
-            {download.heading.replace("{version}", release.version)}
+            {getIt.heading.replace("{version}", release.version)}
           </h2>
-          <p className="mt-3">{download.lead}</p>
-          <ul className="mt-6 grid gap-3">
-            {installerNames.map((name) => (
-              <li key={name}>
-                <a
-                  href={installers[name]}
-                  className="flex flex-wrap items-baseline justify-between gap-x-6 rounded-lg bg-field px-5 py-4 text-white hover:underline"
-                >
-                  <span className="font-semibold text-xl">
-                    {download.files[name].name}
-                  </span>
-                  <span className="text-[15px]">
-                    {download.files[name].detail},{" "}
-                    {download.size.replace(
-                      "{megabytes}",
-                      String(release.megabytes[name]),
-                    )}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 flex flex-wrap gap-x-6">
-            <a href={example} className={`${link} py-2`}>
-              {download.example}
-            </a>
-            <a href={releasePage(release.version)} className={`${link} py-2`}>
-              {download.all}
-            </a>
-          </p>
+          <p className="mt-3">{getIt.lead}</p>
         </div>
-        <div className="lg:pt-2">
-          <h3 className="text-xl">{download.warnHeading}</h3>
-          <p className="mt-3">{download.warnText}</p>
-          <ul className="mt-3 grid list-disc gap-2 pl-5">
-            <li>{download.warnWindows}</li>
-            <li>{download.warnMac}</li>
-          </ul>
-          <a
-            href={docsPage(language, "install")}
-            className={`${link} mt-2 inline-block py-2`}
-          >
-            {download.steps}
-          </a>
-        </div>
+        <a
+          href={downloadPage(language)}
+          className="inline-flex min-h-12 items-center rounded-md bg-field px-5 font-semibold text-white hover:underline"
+        >
+          {getIt.choose}
+        </a>
       </div>
     </section>
   );
@@ -253,7 +210,7 @@ function Home() {
       </div>
       <Jobs />
       <More />
-      <Download />
+      <GetIt />
       <Docs />
     </main>
   );
@@ -267,6 +224,8 @@ function Content({ page }: { page: Page }) {
       return <Overview {...page} />;
     case "manual":
       return <Manual {...page} />;
+    case "download":
+      return <Download {...page} />;
     case "changelog":
       return <Changelog {...page} />;
   }

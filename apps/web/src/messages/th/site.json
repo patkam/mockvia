@@ -120,31 +120,10 @@
       }
     ]
   },
-  "download": {
+  "getIt": {
     "heading": "ดาวน์โหลด Mockvia {version}",
-    "lead": "ไฟล์เดียวมีทุกอย่างที่ต้องใช้ ไม่ต้องลง Node.js",
-    "size": "{megabytes} MB",
-    "files": {
-      "msi": {
-        "name": "Windows",
-        "detail": "Windows 10 หรือ 11 แบบ x64"
-      },
-      "arm": {
-        "name": "Mac ชิป Apple",
-        "detail": "ชิปตระกูล M, macOS 14 ขึ้นไป"
-      },
-      "intel": {
-        "name": "Mac ชิป Intel",
-        "detail": "macOS 14 ขึ้นไป"
-      }
-    },
-    "warnHeading": "ครั้งแรกระบบจะเตือนก่อนเปิด",
-    "warnText": "ตัวติดตั้งยังไม่ได้เซ็นรับรอง เครื่องจึงเตือนว่าไม่รู้จักผู้พัฒนา",
-    "warnWindows": "Windows: กด More info แล้วกด Run anyway",
-    "warnMac": "macOS: ปิดข้อความเตือน แล้วกด Open Anyway ใน System Settings > Privacy & Security",
-    "steps": "วิธีติดตั้งทีละขั้น",
-    "example": "โปรเจกต์ตัวอย่าง (zip)",
-    "all": "ไฟล์ทั้งหมดและ checksum"
+    "lead": "ฟรี สำหรับ Windows และ macOS ไม่ต้องลง Node.js",
+    "choose": "เลือกไฟล์ดาวน์โหลด"
   },
   "docs": {
     "heading": "เริ่มจาก mock หน้า login",
@@ -196,6 +175,46 @@
     "label": "ค้นหาในคู่มือ",
     "none": "ไม่พบหน้าที่ตรงกับคำค้น ลองใช้คำอื่น",
     "failed": "โหลดข้อมูลสำหรับค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง"
+  },
+  "download": {
+    "title": "ดาวน์โหลด Mockvia",
+    "description": "ดาวน์โหลดแอป Mockvia สำหรับ Windows และ macOS หรือติดตั้งคำสั่ง mockvia ด้วย npm",
+    "lead": "แอปฟรีสำหรับ QA ไฟล์เดียวมีทุกอย่างที่ต้องใช้ ไม่ต้องลง Node.js และไม่ต้องสมัครสมาชิก",
+    "latest": "เวอร์ชันล่าสุด {version} เผยแพร่เมื่อ {date}",
+    "whatsNew": "ดูว่ามีอะไรใหม่",
+    "yours": "สำหรับเครื่องของคุณ",
+    "get": "ดาวน์โหลด",
+    "getNamed": "ดาวน์โหลด {name}",
+    "windows": {
+      "title": "Windows",
+      "needs": "Windows 10 หรือ 11 แบบ x64 ตอนติดตั้งต้องใช้สิทธิ์ผู้ดูแลเครื่อง",
+      "warning": "ตัวติดตั้งยังไม่ได้เซ็นรับรอง Windows จึงอาจเตือนตอนเปิดไฟล์ ให้กด More info แล้วกด Run anyway"
+    },
+    "mac": {
+      "title": "macOS",
+      "needs": "macOS 14 ขึ้นไป",
+      "warning": "Apple ยังไม่ได้รับรองแอปนี้ macOS จึงไม่ให้เปิดในครั้งแรก ให้ปิดข้อความเตือน แล้วกด Open Anyway ใน System Settings > Privacy & Security"
+    },
+    "chooseChip": "เลือกไฟล์ตามชิปของเครื่อง เปิดเมนู Apple แล้วเลือก About This Mac ถ้าเป็นชิปตระกูล M ให้ใช้ Apple silicon",
+    "files": {
+      "msi": "ตัวติดตั้ง (.msi)",
+      "arm": "Apple silicon (.dmg)",
+      "intel": "Intel (.dmg)"
+    },
+    "steps": "วิธีติดตั้งทีละขั้น",
+    "all": "ไฟล์ทั้งหมดและ checksum",
+    "older": "ทุกเวอร์ชันบน GitHub",
+    "afterHeading": "หลังติดตั้งแล้ว",
+    "afterLead": "เริ่มจากสร้าง mock ของหน้า login หรือแตกไฟล์โปรเจกต์ตัวอย่างแล้วเปิดในแอป",
+    "quickStart": "เริ่มใช้: mock หน้า login",
+    "example": "โปรเจกต์ตัวอย่าง (zip)",
+    "devHeading": "สำหรับ dev และ CI",
+    "cliHeading": "คำสั่ง mockvia",
+    "cliLead": "เปิด mock ชุดเดียวกันได้โดยไม่ต้องใช้แอป ต้องมี Node.js 22.18 ขึ้นไป",
+    "cliGuide": "คำสั่งทั้งหมด",
+    "mcpHeading": "ให้ Claude จัดการ mock",
+    "mcpLead": "ติดตั้งคำสั่ง mockvia ก่อน แล้วเพิ่มใน Claude Code โดยเปลี่ยน path เป็นโฟลเดอร์โปรเจกต์ของคุณ",
+    "mcpGuide": "วิธีตั้งค่าและสิ่งที่ Claude ทำได้"
   },
   "changelog": {
     "title": "Changelog",
