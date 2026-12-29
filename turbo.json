@@ -21,7 +21,7 @@
       "outputs": ["coverage/**"]
     },
     "@mockvia/web#test": {
-      "dependsOn": ["build"],
+      "dependsOn": ["build", "@mockvia/engine#test"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**"],
       "outputs": ["coverage/**"]
     }

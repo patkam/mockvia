@@ -52,6 +52,7 @@ test("a schema is imported at a chosen URL and used to find old mocks", async ()
   await waitFor(async () =>
     expect(await read("routes/query-user.yaml")).not.toContain("name: string"),
   );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
   await user.click(nav("ตั้งค่า"));
   calls.file = undefined;
