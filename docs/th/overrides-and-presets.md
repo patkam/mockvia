@@ -46,7 +46,7 @@ mockvia reset
 
 ## run เทสต์พร้อมกันด้วย session
 
-session มี override, preset, state และ coverage ของตัวเอง ให้ตั้งชื่อไม่ซ้ำกันต่อเทสต์ แล้วส่งไปกับทุก request:
+session มี override, preset, state และ coverage ของตัวเอง [Probevia](probevia.md#รันเทสต์พร้อมกัน) 0.1.6 ขึ้นไปทำให้แต่ละเทสต์เอง ถ้าใช้เครื่องมืออื่น ให้ตั้งชื่อไม่ซ้ำกันต่อเทสต์ แล้วส่งไปกับทุก request:
 
 ```sh
 mockvia override post-orders error-500 --session test-1
