@@ -4,7 +4,12 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Page } from "../src/page.js";
 import { themeKey, themeScript } from "../src/theme.js";
 import { openSite, useSystemTheme } from "./open-site.js";
-import { changelogPage, manualPage, overviewPage } from "./pages.js";
+import {
+  changelogPage,
+  downloadPage,
+  manualPage,
+  overviewPage,
+} from "./pages.js";
 
 let setSystemDark: (value: boolean) => void;
 
@@ -31,6 +36,7 @@ test.each([
       [{ kind: "home" }, labels[0]],
       [overviewPage(language), labels[1]],
       [manualPage(language, "install"), labels[1]],
+      [downloadPage(language), labels[2]],
       [changelogPage(language), labels[3]],
     ];
     for (const [page, current] of pages) {
@@ -40,7 +46,7 @@ test.each([
       expect(links.map((link) => link.getAttribute("href"))).toEqual([
         `${start}/`,
         `${start}/docs/`,
-        `${start}/#download`,
+        `${start}/download/`,
         `${start}/changelog/`,
       ]);
       expect(

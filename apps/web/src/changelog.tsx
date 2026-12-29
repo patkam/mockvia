@@ -1,18 +1,8 @@
 import { releasePage } from "./addresses";
-import { type Language, useSite } from "./language";
+import { showDate } from "./dates";
+import { useSite } from "./language";
 import type { Page } from "./page";
 import { Prose } from "./prose";
-
-const locales: Record<Language, string> = {
-  th: "th-TH-u-ca-gregory",
-  en: "en-GB",
-};
-
-const showDate = (date: string, language: Language) =>
-  new Intl.DateTimeFormat(locales[language], {
-    dateStyle: "long",
-    timeZone: "UTC",
-  }).format(new Date(date));
 
 export function Changelog({ releases }: Extract<Page, { kind: "changelog" }>) {
   const { language, text } = useSite();

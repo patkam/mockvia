@@ -1,6 +1,19 @@
 {
   "version": "0.2.0",
-  "megabytes": { "msi": 45, "arm": 50, "intel": 53 },
+  "files": {
+    "msi": {
+      "megabytes": 45,
+      "sha256": "7bbeb3016ad93c2e9c8de07683b45a9ea1cbada83d60382370f844a32e513e07"
+    },
+    "arm": {
+      "megabytes": 50,
+      "sha256": "244428e08042ff92e87c3047162f0efa2a8121d96fc7976751d19c67a9d1ecf7"
+    },
+    "intel": {
+      "megabytes": 53,
+      "sha256": "0d21bdd38421ea40435feac04e3ff088cf2a05a66a458e44b2ba67890c5792dc"
+    }
+  },
   "published": [
     { "version": "0.2.0", "date": "2026-12-29" },
     { "version": "0.1.0", "date": "2026-12-25" }

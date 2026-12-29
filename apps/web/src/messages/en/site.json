@@ -120,31 +120,10 @@
       }
     ]
   },
-  "download": {
+  "getIt": {
     "heading": "Download Mockvia {version}",
-    "lead": "One file has everything it needs. You do not install Node.js.",
-    "size": "{megabytes} MB",
-    "files": {
-      "msi": {
-        "name": "Windows",
-        "detail": "Windows 10 or 11, x64"
-      },
-      "arm": {
-        "name": "Mac with Apple silicon",
-        "detail": "M chips, macOS 14 or later"
-      },
-      "intel": {
-        "name": "Mac with Intel",
-        "detail": "macOS 14 or later"
-      }
-    },
-    "warnHeading": "Your computer warns you the first time",
-    "warnText": "The installers are not signed yet, so your computer says it does not know the developer.",
-    "warnWindows": "Windows: choose More info, then Run anyway",
-    "warnMac": "macOS: close the warning, then choose Open Anyway in System Settings > Privacy & Security",
-    "steps": "Install step by step",
-    "example": "Example project (zip)",
-    "all": "All files and checksums"
+    "lead": "Free, for Windows and macOS. You do not install Node.js.",
+    "choose": "Choose a download"
   },
   "docs": {
     "heading": "Start by mocking a login",
@@ -196,6 +175,46 @@
     "label": "Search the docs",
     "none": "No page matches. Try another word",
     "failed": "The search data did not load. Try again"
+  },
+  "download": {
+    "title": "Download Mockvia",
+    "description": "Download the Mockvia app for Windows and macOS, or install the mockvia command with npm.",
+    "lead": "A free app for QA. One file has everything it needs, with no Node.js to install and no account.",
+    "latest": "Latest version {version}, released {date}.",
+    "whatsNew": "See what is new",
+    "yours": "For your computer",
+    "get": "Download",
+    "getNamed": "Download {name}",
+    "windows": {
+      "title": "Windows",
+      "needs": "Windows 10 or 11, x64. Installing needs administrator permission.",
+      "warning": "The installer is not signed yet, so Windows may warn you when you open it. Choose More info, then Run anyway."
+    },
+    "mac": {
+      "title": "macOS",
+      "needs": "macOS 14 or later",
+      "warning": "Apple has not notarized the app, so macOS blocks it the first time. Close the warning, then choose Open Anyway in System Settings > Privacy & Security."
+    },
+    "chooseChip": "Pick the file for your chip. Open the Apple menu and choose About This Mac. If it shows an M chip, use Apple silicon.",
+    "files": {
+      "msi": "Installer (.msi)",
+      "arm": "Apple silicon (.dmg)",
+      "intel": "Intel (.dmg)"
+    },
+    "steps": "Install step by step",
+    "all": "All files and checksums",
+    "older": "Every version on GitHub",
+    "afterHeading": "After you install",
+    "afterLead": "Start by mocking a login, or unzip the example project and open it in the app.",
+    "quickStart": "Quick start: mock a login",
+    "example": "Example project (zip)",
+    "devHeading": "For developers and CI",
+    "cliHeading": "The mockvia command",
+    "cliLead": "Serves the same mocks without the app. It needs Node.js 22.18 or later.",
+    "cliGuide": "All commands",
+    "mcpHeading": "Let Claude manage the mocks",
+    "mcpLead": "Install the mockvia command first, then add it to Claude Code with the path to your project folder.",
+    "mcpGuide": "Setup and what Claude can do"
   },
   "changelog": {
     "title": "Changelog",

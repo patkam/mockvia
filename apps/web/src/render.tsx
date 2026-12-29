@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { renderToString } from "react-dom/server";
 import { type Language, languages, messages } from "./language";
 import {
+  readCommand,
   readManual,
   readOverview,
   readPictures,
@@ -25,7 +26,7 @@ const escapeText = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
 function pagesIn(language: Language): SitePage[] {
-  const { head, changelog } = messages[language];
+  const { head, download, changelog } = messages[language];
   const { title, lead, menu } = readOverview(language);
   return [
     { language, page: { kind: "home" }, ...head },
@@ -46,6 +47,16 @@ function pagesIn(language: Language): SitePage[] {
           description: `${title}: ${description}`,
         };
       }),
+    {
+      language,
+      page: {
+        kind: "download",
+        cli: readCommand(language, "install"),
+        mcp: readCommand(language, "claude"),
+      },
+      title: download.title,
+      description: download.description,
+    },
     {
       language,
       page: { kind: "changelog", releases: readReleases(language) },

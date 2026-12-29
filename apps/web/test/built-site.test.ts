@@ -27,7 +27,7 @@ test("every file in docs has a page in both languages", () => {
     );
     expect(listed.toSorted()).toEqual(files.toSorted());
     const start = language === "th" ? "" : "/en";
-    for (const path of ["/", "/docs/", "/changelog/"]) {
+    for (const path of ["/", "/docs/", "/download/", "/changelog/"]) {
       expect(htmlOf.has(`${start}${path}`)).toBe(true);
     }
     for (const name of files) {

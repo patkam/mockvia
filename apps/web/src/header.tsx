@@ -2,7 +2,13 @@ import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { repository } from "./addresses";
 import { homeOf, languages, nameOf, useSite } from "./language";
-import { changelogPage, docsPage, type Page, pathOf } from "./page";
+import {
+  changelogPage,
+  docsPage,
+  downloadPage,
+  type Page,
+  pathOf,
+} from "./page";
 import { ThemeSwitch } from "./theme-switch";
 
 function Logo() {
@@ -63,7 +69,11 @@ export function Header({ page }: { page: Page }) {
       href: docsPage(language),
       kinds: ["overview", "manual"],
     },
-    { label: text.nav.download, href: `${home}#download`, kinds: [] },
+    {
+      label: text.nav.download,
+      href: downloadPage(language),
+      kinds: ["download"],
+    },
     {
       label: text.nav.changelog,
       href: changelogPage(language),

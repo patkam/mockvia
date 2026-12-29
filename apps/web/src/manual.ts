@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import type { Token, Tokens } from "marked";
 import type { Language } from "./language";
 import { parseMarkdown, slugOf, textOf, textsOf, toHtml } from "./markdown";
-import type { ManualLink, ManualSection, Release } from "./page";
+import type { Command, ManualLink, ManualSection, Release } from "./page";
 import release from "./release.json";
 import type { SearchEntry } from "./search";
 
@@ -65,6 +65,15 @@ export function readManual(language: Language, name: string) {
   const { title, body } = readDocument(language, name);
   const folder = `docs/${language}`;
   return { title, html: toHtml(body, { root, folder, language }) };
+}
+
+export function readCommand(language: Language, name: string): Command {
+  const command = readDocument(language, name).body.find(
+    (token) => token.type === "code" && token.lang === "sh",
+  );
+  if (!command) throw new Error(`docs/${language}/${name}.md ต้องมีคำสั่ง`);
+  const folder = `docs/${language}`;
+  return { html: toHtml([command], { root, folder, language }) };
 }
 
 export function readReleases(language: Language): Release[] {
