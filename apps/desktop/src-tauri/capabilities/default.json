@@ -9,6 +9,10 @@
     "core:window:allow-set-theme",
     "dialog:allow-open",
     "dialog:allow-save",
+    "notification:allow-is-permission-granted",
+    "notification:allow-notify",
+    "notification:allow-register-listener",
+    "notification:allow-remove-listener",
     "store:default"
   ]
 }

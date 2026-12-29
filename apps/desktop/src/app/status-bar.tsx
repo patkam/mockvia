@@ -2,6 +2,7 @@ import { languages } from "@mockvia/messages";
 import { isRemote } from "@mockvia/protocol";
 import { useTranslation } from "react-i18next";
 import { classNames } from "../components/ui/class-names.js";
+import { useOutdatedCount } from "../features/drift/drifts.js";
 import { useUnsavedCount } from "../features/mocks/drafts.js";
 import { languageNames } from "../i18n/index.js";
 import { useAppState } from "./app-state.js";
@@ -61,10 +62,11 @@ function ProjectStatus({ path }: { path: string }) {
   const { go } = useNavigation();
   const unsaved = useUnsavedCount(path);
   const { data } = useProjectQuery("project.read", { path });
+  const outdated = useOutdatedCount(path);
   if (data?.state !== "ready") return null;
   const overrides = Object.keys(data.overrides).length;
   const link = (
-    name: Screen["name"] & ("project" | "mocks" | "record"),
+    name: Screen["name"] & ("project" | "mocks" | "record" | "drift"),
     text: string,
   ) => (
     <button
@@ -87,6 +89,7 @@ function ProjectStatus({ path }: { path: string }) {
       </button>
       {data.recording && link("record", t("recording"))}
       {overrides > 0 && link("mocks", t("overrides", { count: overrides }))}
+      {outdated > 0 && link("drift", t("outdated", { count: outdated }))}
       {unsaved > 0 && link("mocks", t("unsaved", { count: unsaved }))}
     </>
   );

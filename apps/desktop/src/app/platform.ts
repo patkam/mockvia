@@ -2,6 +2,12 @@ import type { EngineConnection } from "@mockvia/protocol";
 import { createContext, useContext } from "react";
 import type { Theme } from "./saved-state.js";
 
+export interface ProjectNotification {
+  title: string;
+  body: string;
+  path: string;
+}
+
 export interface Platform {
   connectEngine(): Promise<EngineConnection>;
   loadState(): Promise<unknown>;
@@ -15,6 +21,8 @@ export interface Platform {
   deleteToken(server: string): Promise<void>;
   setTitle(title: string): Promise<void>;
   setTheme(theme: Theme): Promise<void>;
+  notify(notification: ProjectNotification): void;
+  onNotificationClick(open: (path: string) => void): () => void;
 }
 
 export const PlatformContext = createContext<Platform | undefined>(undefined);

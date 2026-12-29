@@ -25,6 +25,7 @@
   "serverOff": "Mock server หยุดอยู่",
   "recording": "กำลังอัดจาก API จริง",
   "overrides_other": "บังคับ response อยู่ {{count}} mock",
+  "outdated_other": "mock เก่า {{count}} ตัว",
   "unsaved_other": "ยังไม่บันทึก {{count}} mock",
   "toLight": "เปลี่ยนเป็นโหมดสว่าง",
   "toDark": "เปลี่ยนเป็นโหมดมืด",

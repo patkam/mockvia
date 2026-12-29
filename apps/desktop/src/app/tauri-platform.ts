@@ -2,6 +2,7 @@ import type { EngineConnection } from "@mockvia/protocol";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { onAction, sendNotification } from "@tauri-apps/plugin-notification";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import type { Platform } from "./platform.js";
 
@@ -28,5 +29,17 @@ export function tauriPlatform(): Platform {
     setTitle: (title) => getCurrentWindow().setTitle(title),
     setTheme: (theme) =>
       getCurrentWindow().setTheme(theme === "system" ? null : theme),
+    notify: ({ title, body, path }) =>
+      sendNotification({ title, body, extra: { path } }),
+    onNotificationClick: (open) => {
+      const listening = onAction(({ notification }) =>
+        open(String(notification?.extra.path)),
+      );
+      return () =>
+        void listening.then(
+          (listener) => listener.unregister(),
+          () => undefined,
+        );
+    },
   };
 }

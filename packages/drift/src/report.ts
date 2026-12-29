@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { MockFile } from "@mockvia/schema";
 import { z } from "zod";
 import type { Against, Finding } from "./check.js";
+import { isDrift } from "./compare.js";
 
 const folderName = ".mockvia";
 const fileName = "drift.json";
@@ -22,6 +23,7 @@ const checkSchema = z.object({
   reason: z.string().optional(),
   checkedAt: z.string(),
   digest: z.string(),
+  lastDifference: z.string().optional(),
 });
 
 const reportSchema = z.object({
@@ -39,6 +41,7 @@ const reportSchema = z.object({
 });
 
 export type DriftReport = z.infer<typeof reportSchema>;
+type SavedCheck = z.infer<typeof checkSchema>;
 
 export interface Check extends Finding {
   checkedAt: string;
@@ -53,6 +56,9 @@ export interface ResponseDrift {
 
 const empty = (): DriftReport => ({ version: 1, mocks: {} });
 
+const hashOf = (parts: unknown) =>
+  createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
+
 function digestOf(mock: MockFile, id: string): string {
   const { method, url, matchers = [], default: fallback, check } = mock;
   const wired = matchers.filter(({ response }) => response === id);
@@ -64,10 +70,13 @@ function digestOf(mock: MockFile, id: string): string {
     fallback === id,
     check,
   ];
-  return createHash("sha256")
-    .update(JSON.stringify(parts))
-    .digest("hex")
-    .slice(0, 16);
+  return hashOf(parts);
+}
+
+function differenceIn(check: SavedCheck | undefined): string | undefined {
+  if (check?.result !== "changed") return check?.lastDifference;
+  const { reason, changes } = check;
+  return hashOf([reason, changes.filter(isDrift)]);
 }
 
 export async function readReport(folder: string): Promise<DriftReport> {
@@ -79,10 +88,7 @@ export async function readReport(folder: string): Promise<DriftReport> {
   }
 }
 
-export async function writeReport(
-  folder: string,
-  report: DriftReport,
-): Promise<void> {
+async function writeReport(folder: string, report: DriftReport): Promise<void> {
   const own = join(folder, folderName);
   await mkdir(own, { recursive: true });
   await writeFile(join(own, ".gitignore"), "*\n");
@@ -101,14 +107,14 @@ export function currentDrifts(
       (["openapi", "live"] as const).flatMap((against) => {
         const saved = checked[mock.id]?.[response]?.[against];
         if (saved?.digest !== digestOf(mock, response)) return [];
-        const { digest: _digest, ...check } = saved;
+        const { digest: _digest, lastDifference: _last, ...check } = saved;
         return [{ mock: mock.id, response, against, check: check as Check }];
       }),
     ),
   );
 }
 
-export function withDrifts(
+function withDrifts(
   report: DriftReport,
   mocks: readonly MockFile[],
   drifts: readonly ResponseDrift[],
@@ -125,7 +131,49 @@ export function withDrifts(
   for (const { mock: id, response, against, check } of drifts) {
     const mock = mocks.find((item) => item.id === id) as MockFile;
     const checks = next.mocks[id]?.[response] as Record<string, unknown>;
-    checks[against] = { ...check, digest: digestOf(mock, response) };
+    const lastDifference =
+      check.result === "unchecked"
+        ? differenceIn(report.mocks[id]?.[response]?.[against])
+        : undefined;
+    checks[against] = {
+      ...check,
+      digest: digestOf(mock, response),
+      ...(lastDifference !== undefined && { lastDifference }),
+    };
   }
   return next;
+}
+
+const lastSaves = new Map<string, Promise<unknown>>();
+
+function inTurn<Result>(
+  folder: string,
+  run: () => Promise<Result>,
+): Promise<Result> {
+  const running = (lastSaves.get(folder) ?? Promise.resolve()).then(run);
+  const settled = running
+    .catch(() => undefined)
+    .then(() => {
+      if (lastSaves.get(folder) === settled) lastSaves.delete(folder);
+    });
+  lastSaves.set(folder, settled);
+  return running;
+}
+
+export function saveDrifts(
+  folder: string,
+  mocks: readonly MockFile[],
+  drifts: readonly ResponseDrift[],
+): Promise<boolean> {
+  return inTurn(folder, async () => {
+    const before = await readReport(folder);
+    const after = withDrifts(before, mocks, drifts);
+    await writeReport(folder, after);
+    return drifts.some(({ mock, response, against }) => {
+      const [old, now] = [before, after].map(({ mocks: checked }) =>
+        differenceIn(checked[mock]?.[response]?.[against]),
+      );
+      return old !== now;
+    });
+  });
 }

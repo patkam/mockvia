@@ -14,6 +14,12 @@ export function useDrifts(): Drift[] {
   return data;
 }
 
+export function useOutdatedCount(path: string): number {
+  const { data = none } = useProjectQuery("drift.read", { path });
+  const outdated = data.filter(({ check }) => check.result === "changed");
+  return new Set(outdated.map(({ mock }) => mock)).size;
+}
+
 export function useTimeText() {
   const format = new Intl.DateTimeFormat(useLanguage(), {
     dateStyle: "medium",
