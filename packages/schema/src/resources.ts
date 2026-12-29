@@ -157,7 +157,8 @@ export function endpointKey({
   method,
   url,
   graphql,
-}: Pick<MockFile, "method" | "url" | "graphql">): string {
+  websocket,
+}: Pick<MockFile, "method" | "url" | "graphql" | "websocket">): string {
   const text =
     typeof url === "string"
       ? url
@@ -165,6 +166,7 @@ export function endpointKey({
           .map((segment) => (segment.startsWith(":") ? ":" : segment))
           .join("/")
       : `regex ${url.regex} ${url.ignoreCase ?? false}`;
+  if (websocket) return `WS ${text}`;
   if (!graphql) return `${method} ${text}`;
   const { type, operation, field } = graphql;
   return `${method} ${text} ${JSON.stringify([type, operation, field])}`;

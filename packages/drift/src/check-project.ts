@@ -91,8 +91,9 @@ async function checkAll(
   for (const mock of mocks) {
     for (const [response, { resource }] of Object.entries(mock.responses)) {
       signal?.throwIfAborted();
-      const finding =
-        resource === undefined
+      const finding = mock.websocket
+        ? unchecked("ข้อความของ WebSocket ไม่มีเอกสารหรือคำตอบจริงให้เทียบ")
+        : resource === undefined
           ? await checkOne(mock, response)
           : unchecked("response นี้ตอบจากข้อมูลใน resource ซึ่งเปลี่ยนได้ จึงไม่เทียบ");
       const checkedAt = new Date().toISOString();
@@ -138,6 +139,10 @@ async function check(
   return { drifts, isNews: await saveDrifts(folder, mocks, drifts) };
 }
 
+function comparableMocks(loaded: LoadedProject): MockFile[] {
+  return writtenMocks(loaded).filter(({ websocket }) => !websocket);
+}
+
 export async function checkProject(
   loaded: LoadedProject,
   options: CheckOptions,
@@ -145,7 +150,7 @@ export async function checkProject(
   const { mock } = options;
   const wanted =
     mock === undefined
-      ? writtenMocks(loaded)
+      ? comparableMocks(loaded)
       : loaded.mocks.filter(({ id }) => id === mock);
   return (await check(loaded, { ...options, wanted })).drifts;
 }
@@ -155,7 +160,7 @@ export async function checkUnasked(
   against: Against,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const wanted = writtenMocks(loaded).filter(
+  const wanted = comparableMocks(loaded).filter(
     ({ method, graphql }) =>
       against === "openapi" || method === "GET" || graphql?.type === "query",
   );

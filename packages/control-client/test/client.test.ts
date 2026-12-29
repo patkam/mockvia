@@ -41,7 +41,9 @@ test("sends each call to its endpoint", async () => {
   await client.applyPreset("ล่ม");
   await client.reset();
   await client.log();
-  await client.log({ after: 3, route: "a" });
+  await client.log({ after: 3, before: 9, route: "a" });
+  await client.connections();
+  await client.sendToSocket("a b", { response: "ok" });
   await client.match({ method: "GET", url: "/a" });
   await client.startCoverage();
   await client.coverage();
@@ -57,7 +59,9 @@ test("sends each call to its endpoint", async () => {
     'PUT /__mockvia/preset {"name":"ล่ม"}',
     "POST /__mockvia/reset",
     "GET /__mockvia/log",
-    "GET /__mockvia/log?after=3&route=a",
+    "GET /__mockvia/log?after=3&before=9&route=a",
+    "GET /__mockvia/ws",
+    'POST /__mockvia/ws/a%20b/send {"response":"ok"}',
     'POST /__mockvia/match {"method":"GET","url":"/a"}',
     "POST /__mockvia/coverage/start",
     "GET /__mockvia/coverage",

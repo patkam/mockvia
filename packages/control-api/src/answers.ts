@@ -1,4 +1,5 @@
 import type {
+  ConnectionsAnswer,
   CoverageReport,
   DriftAnswer,
   ErrorAnswer,
@@ -8,6 +9,7 @@ import type {
   OverridesAnswer,
   ReloadAnswer,
   RoutesAnswer,
+  SentAnswer,
   SessionsAnswer,
   StateAnswer,
 } from "@mockvia/control-client";
@@ -125,6 +127,8 @@ const outcomes = [
   "matcher",
   "default",
   "override",
+  "connected",
+  "manual",
   "no-matcher",
   "no-mock",
 ] as const;
@@ -133,6 +137,7 @@ export const match = z.strictObject({
   outcome: z.enum(outcomes),
   ...chosen,
   graphql,
+  websocket: z.enum(["connect", "message"]).optional(),
   params: z.record(z.string(), z.string()),
   forwarded: z
     .boolean()
@@ -146,6 +151,53 @@ const loggedBody = z.strictObject({
   size: count,
   truncated: z.boolean(),
 });
+
+const stateChange = z
+  .strictObject({
+    store: z.string(),
+    action: z.enum(["add", "update", "remove", "clear"]),
+    key: z.string().optional(),
+  })
+  .optional();
+
+const side = z.enum(["client", "mock"]);
+
+const websocket = z
+  .strictObject({
+    messages: z
+      .array(
+        z.strictObject({
+          time: z.string(),
+          from: side,
+          kind: z
+            .enum(["message", "close", "reset", "silent"])
+            .describe("reset คือตัดการเชื่อมต่อ, silent คือหยุดตอบ"),
+          body: loggedBody.optional(),
+          code: z.int().optional(),
+          reason: z.string().optional(),
+          when: z
+            .literal("connect")
+            .optional()
+            .describe("มีเมื่อข้อความนี้ส่งตอนเชื่อมต่อ"),
+          outcome: z
+            .enum(outcomes)
+            .optional()
+            .describe("manual คือส่งด้วยมือจากแอปหรือ control API"),
+          ...chosen,
+          tried: tried.optional(),
+          stateChange,
+          warnings: z.array(z.string()),
+        }),
+      )
+      .describe("ข้อความทั้งสองทาง เก่ามาก่อน เก็บเฉพาะข้อความล่าสุด"),
+    count: count.describe("จำนวนข้อความทั้งหมด รวมที่ไม่ได้เก็บแล้ว"),
+    closed: z
+      .strictObject({ code: z.int(), reason: z.string(), by: side })
+      .optional()
+      .describe("ไม่มีเมื่อยังเชื่อมต่ออยู่"),
+  })
+  .optional()
+  .describe("มีเมื่อ request นี้เป็นการเชื่อมต่อ WebSocket");
 
 export const log = z.strictObject({
   entries: z.array(
@@ -162,16 +214,11 @@ export const log = z.strictObject({
       outcome: z.enum([...outcomes, "proxy", "cors-preflight"]),
       ...chosen,
       graphql,
+      websocket,
       status: z.int().nullable(),
       responseHeaders: pairs,
       responseBody: loggedBody,
-      stateChange: z
-        .strictObject({
-          store: z.string(),
-          action: z.enum(["add", "update", "remove", "clear"]),
-          key: z.string().optional(),
-        })
-        .optional(),
+      stateChange,
       warnings: z.array(z.string()),
       durationMs: z.number().optional(),
       closedByClient: z.boolean().optional(),
@@ -181,6 +228,22 @@ export const log = z.strictObject({
   logId: z.string().describe("เปลี่ยนเมื่อ log ถูกล้างหรือ server เริ่มใหม่"),
 }) satisfies z.ZodType<LogAnswer>;
 
+export const connections = z.strictObject({
+  connections: z.array(
+    z.strictObject({
+      id: count.describe("เลขเดียวกับ id ใน request log"),
+      mock: z.string(),
+      url: z.string(),
+      session: z.string().optional(),
+      openedAt: z.string(),
+    }),
+  ),
+}) satisfies z.ZodType<ConnectionsAnswer>;
+
+export const sent = z.strictObject({
+  sent: z.array(count).describe("การเชื่อมต่อที่ส่งให้ ว่างคือไม่มีใครเชื่อมต่ออยู่"),
+}) satisfies z.ZodType<SentAnswer>;
+
 export const coverage = z.strictObject({
   startedAt: z.string(),
   mocks: z.array(
@@ -189,9 +252,17 @@ export const coverage = z.strictObject({
       method: mockFileSchema.shape.method,
       url: mockFileSchema.shape.url,
       graphql: mockFileSchema.shape.graphql,
+      websocket: mockFileSchema.shape.websocket,
       wires: z.array(
         z.strictObject({
-          matcher: z.string().nullable().describe("null คือ default"),
+          matcher: z
+            .string()
+            .nullable()
+            .describe("null คือ default หรือ websocket.connect เมื่อมี when"),
+          when: z
+            .literal("connect")
+            .optional()
+            .describe("เส้นที่ใช้ตอนเชื่อมต่อ WebSocket"),
           response: z.string(),
           count,
         }),
@@ -254,6 +325,7 @@ export const failure = z.strictObject({
       "RESPONSE_NOT_FOUND",
       "PRESET_NOT_FOUND",
       "STATE_NOT_FOUND",
+      "CONNECTION_NOT_FOUND",
       "STATE_ITEM_INVALID",
       "ENDPOINT_NOT_FOUND",
       "INVALID_REQUEST",

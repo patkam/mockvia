@@ -1,5 +1,5 @@
 import { groupsVersion, schemaVersion } from "./common.js";
-import { hasConditions } from "./conditions.js";
+import { conditionsIn, hasConditions, readsBody } from "./conditions.js";
 import { type Diagnostic, MockviaError } from "./diagnostics.js";
 import { shadowedMatchers } from "./matcher-order.js";
 import { type MockFile, mockFileKeys, mockFileSchema } from "./mock-file.js";
@@ -40,6 +40,7 @@ export function missingResponse(id: string, mock: MockFile): string {
 function brokenWires(source: YamlSource, mock: MockFile): Diagnostic[] {
   const wires: { path: Path; response: string | undefined }[] = [
     { path: ["default"], response: mock.default },
+    { path: ["websocket", "connect"], response: mock.websocket?.connect },
     ...(mock.matchers ?? []).map(({ response }, index) => ({
       path: ["matchers", index, "response"],
       response,
@@ -151,6 +152,55 @@ function wrongGraphql(source: YamlSource, mock: MockFile): Diagnostic[] {
     : [source.at(["method"], message), ...resources];
 }
 
+const usedByWebsocket = new Set(["label", "messages", "state", "fake"]);
+
+function wrongWebsocket(source: YamlSource, mock: MockFile): Diagnostic[] {
+  const { method, graphql, responses, matchers = [] } = mock;
+  const responseKeys = Object.entries(responses).flatMap(([id, response]) =>
+    Object.keys(response).map((key) => ({
+      key,
+      path: ["responses", id, key],
+    })),
+  );
+  if (!mock.websocket) {
+    const advice = "ใช้ได้เฉพาะ mock ของ WebSocket ให้ใส่ websocket: {} ที่ mock นี้";
+    return [
+      ...responseKeys
+        .filter(({ key }) => key === "messages")
+        .map(({ path }) => source.atKey(path, advice)),
+      ...matchers.flatMap(({ when }, index) =>
+        when ? [source.atKey(["matchers", index, "when"], advice)] : [],
+      ),
+    ];
+  }
+  return [
+    ...(method === "GET"
+      ? []
+      : [source.at(["method"], "mock ของ WebSocket ต้องใช้ method GET")]),
+    ...(graphql
+      ? [source.atKey(["graphql"], "ใช้พร้อมกับ websocket ใน mock เดียวกันไม่ได้")]
+      : []),
+    ...responseKeys
+      .filter(({ key }) => !usedByWebsocket.has(key))
+      .map(({ key, path }) =>
+        source.atKey(
+          path,
+          `mock ของ WebSocket ใช้ ${key} ใน response ไม่ได้ ให้ใส่สิ่งที่จะส่งใน messages`,
+        ),
+      ),
+    ...matchers.flatMap((matcher, index) =>
+      matcher.when && readsBody(conditionsIn(matcher))
+        ? [
+            source.at(
+              ["matchers", index],
+              `matcher "${matcher.id}" ตรวจตอนเชื่อมต่อ จึงตรวจ body ไม่ได้ ให้ใช้ query หรือ headers`,
+            ),
+          ]
+        : [],
+    ),
+  ];
+}
+
 export function parseMock(file: string, text: string): ParsedMock {
   const source = new YamlSource(file, text);
   const mock = validate(source, mockFileSchema, mockFileKeys, groupsVersion);
@@ -159,6 +209,7 @@ export function parseMock(file: string, text: string): ParsedMock {
     ...repeatedMatchers(source, mock),
     ...wrongStores(source, mock),
     ...wrongGraphql(source, mock),
+    ...wrongWebsocket(source, mock),
   ]);
   return {
     mock,

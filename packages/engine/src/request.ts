@@ -2,7 +2,10 @@ export type HeaderValues = Readonly<
   Record<string, string | readonly string[] | undefined>
 >;
 
+export type SocketMoment = "connect" | "message";
+
 export interface MockRequest {
+  websocket?: SocketMoment;
   method: string;
   url: string;
   headers?: HeaderValues;
@@ -15,6 +18,7 @@ export type RequestBody =
   | { kind: "json" | "form"; text: string; value: unknown };
 
 export interface RequestView {
+  websocket?: SocketMoment | undefined;
   method: string;
   path: string;
   segments: readonly string[];
@@ -73,7 +77,7 @@ function readBody(
 }
 
 export function viewRequest(
-  { method, url, headers = {}, body }: MockRequest,
+  { websocket, method, url, headers = {}, body }: MockRequest,
   mostBodyBytes: number,
 ): RequestView {
   const target = url.replace(/^https?:\/\/[^/?#]*/i, "").replace(/#.*$/s, "");
@@ -93,6 +97,7 @@ export function viewRequest(
     ),
   );
   return {
+    websocket,
     method: method.toUpperCase(),
     path: decode(rawPath),
     segments: rawPath.slice(1).split("/").map(decode),

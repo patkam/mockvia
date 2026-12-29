@@ -1,4 +1,4 @@
-import type { LogEntry } from "@mockvia/engine";
+import type { LogEntry, SocketMoment } from "@mockvia/engine";
 import {
   type ConditionValue,
   defaultGraphqlUrl,
@@ -39,12 +39,23 @@ import {
 import { readJson, writeJson } from "./json-text.js";
 import { isNamed, type Row, rowsOf, splitUrl } from "./rows.js";
 
+export type MockKind = "rest" | "graphql" | "websocket";
+
+export const kindOf = ({
+  graphql,
+  websocket,
+}: {
+  graphql?: object | undefined;
+  websocket?: object | undefined;
+}): MockKind => (websocket ? "websocket" : graphql ? "graphql" : "rest");
+
 export interface TestRequest {
   method: string;
   url: string;
   headers: Row[];
   body: string;
   graphql?: GraphqlTest;
+  websocket?: SocketMoment;
 }
 
 export const templateNames = [
@@ -97,17 +108,38 @@ export const graphqlTemplates = {
   slow: { status: 200, body: { data: {} }, delayMs: 5000 },
 } as const satisfies Record<string, MockResponse>;
 
-export type GraphqlTemplateName = keyof typeof graphqlTemplates;
+export const websocketTemplates = {
+  message: { messages: [{ body: { status: "ready" } }] },
+  updates: {
+    messages: [
+      { body: { status: "pending" } },
+      { body: { status: "working" }, delayMs: 2000 },
+      { body: { status: "done" }, delayMs: 2000 },
+    ],
+  },
+  closed: { messages: [{ close: { code: 1011, reason: "server error" } }] },
+  lost: { messages: [{ fault: "reset" }] },
+  silent: { messages: [{ fault: "timeout" }] },
+} as const satisfies Record<string, MockResponse>;
 
-export function templatesOf({
-  graphql,
-}: MockDraft): [TemplateName | GraphqlTemplateName, MockResponse][] {
-  return graphql
-    ? (Object.entries(graphqlTemplates) as [
-        GraphqlTemplateName,
-        MockResponse,
-      ][])
-    : templateNames.map((name) => [name, responseTemplates[name]]);
+const templates = {
+  rest: responseTemplates,
+  graphql: graphqlTemplates,
+  websocket: websocketTemplates,
+};
+
+type ResponseTemplate =
+  | TemplateName
+  | keyof typeof graphqlTemplates
+  | keyof typeof websocketTemplates;
+
+export function templatesOf(
+  draft: MockDraft,
+): [ResponseTemplate, MockResponse][] {
+  return Object.entries(templates[kindOf(draft)]) as [
+    ResponseTemplate,
+    MockResponse,
+  ][];
 }
 
 export function autoId(
@@ -115,14 +147,17 @@ export function autoId(
     method,
     url,
     graphql,
-  }: Pick<MockDraft, "method" | "url"> & Partial<Pick<MockDraft, "graphql">>,
+    websocket,
+  }: Pick<MockDraft, "method" | "url"> &
+    Partial<Pick<MockDraft, "graphql" | "websocket">>,
   taken: readonly string[],
 ): string {
   if (graphql) {
     const settings = graphqlFile(graphql);
     return freeId(endpointId({ method, url, graphql: settings }), taken);
   }
-  const words = [method === "ANY" ? "" : method, url.replace(/\\./g, "-")];
+  const kind = websocket ? "WS" : method;
+  const words = [kind === "ANY" ? "" : kind, url.replace(/\\./g, "-")];
   return freeId(slug(words.join("-")) || "mock", taken);
 }
 
@@ -158,6 +193,17 @@ export function newGraphqlMock(
   return { ...draft, base: undefined, autoId: true, id: autoId(draft, taken) };
 }
 
+export function newWebsocketMock(taken: readonly string[]): MockDraft {
+  const draft = mockDraft({
+    id: "mock",
+    method: "GET",
+    url: "/ws",
+    websocket: { connect: "message" },
+    responses: { message: websocketTemplates.message },
+  });
+  return { ...draft, base: undefined, autoId: true, id: autoId(draft, taken) };
+}
+
 export function copyOf(file: MockFile, taken: readonly string[]): MockDraft {
   return {
     ...mockDraft({ ...file, id: freeId(`${file.id}-copy`, taken) }),
@@ -186,6 +232,10 @@ export function withoutResponse(draft: MockDraft, key: number): MockDraft {
   return {
     ...draft,
     fallback: draft.fallback === key ? undefined : draft.fallback,
+    websocket:
+      draft.websocket?.connect === key
+        ? { connect: undefined }
+        : draft.websocket,
     responses: draft.responses.filter((response) => response.key !== key),
     matchers: draft.matchers.map((matcher) =>
       matcher.response === key ? { ...matcher, response: undefined } : matcher,
@@ -223,7 +273,7 @@ const knownMethod = (name: string): Method =>
   methods.find((method) => method === name.toUpperCase()) ?? "ANY";
 
 const ignoredHeaders =
-  /^(host|connection|content-length|accept|accept-.*|content-type|user-agent|origin|referer|cache-control|pragma|cookie|sec-.*|dnt|priority|postman-token|if-.*|upgrade-.*)$/i;
+  /^(host|connection|content-length|accept|accept-.*|content-type|user-agent|origin|referer|cache-control|pragma|cookie|sec-.*|dnt|priority|postman-token|if-.*|upgrade|upgrade-.*)$/i;
 
 function bodyConditions(
   body: string,
@@ -238,13 +288,20 @@ function bodyConditions(
   return read.ok && !read.lossy ? fieldsFromJson(read.value).fields : {};
 }
 
+export const opensWebsocket = ({ url, headers }: CurlRequest) =>
+  /^wss?:/i.test(url) ||
+  headers.some(
+    ([name, value]) =>
+      name.toLowerCase() === "upgrade" && value.toLowerCase() === "websocket",
+  );
+
 export function matcherOf(
   request: CurlRequest,
   id: string,
-  isGraphql = false,
+  kind: MockKind = "rest",
 ): MatcherDraft {
   const { url, headers, body } = request;
-  const sent = isGraphql ? readSent(request) : undefined;
+  const sent = kind === "graphql" ? readSent(request) : undefined;
   const type =
     headers.find(([name]) => name.toLowerCase() === "content-type")?.[1] ?? "";
   const isForm = /x-www-form-urlencoded/i.test(type);
@@ -259,12 +316,23 @@ export function matcherOf(
   return withBodyMode(
     {
       ...matcher,
+      when: kind === "websocket" ? "connect" : undefined,
       query: sent ? [] : splitUrl(url).query,
       headers: rowsOf({}, Object.fromEntries(useful)),
       fields,
     },
     fields.length === 0 ? "none" : isForm ? "form" : "json",
   );
+}
+
+export function matcherOfMessage(text: string, id: string): MatcherDraft {
+  const matcher = matcherDraft({ id });
+  const fields = rowsOf(bodyConditions(text, ""));
+  if (fields.length > 0) {
+    return withBodyMode({ ...matcher, fields }, "json");
+  }
+  const value = text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  return { ...matcher, bodyMode: "regex", regex: { value, ignoreCase: false } };
 }
 
 const hasConditions = (matcher: MatcherDraft) =>
@@ -276,6 +344,17 @@ export function mockOf(
   response: MockResponse = responseTemplates.ok,
 ): MockDraft {
   const { path } = splitUrl(request.url);
+  if (opensWebsocket(request)) {
+    const draft = { ...newWebsocketMock(taken), url: path };
+    const matcher = matcherOf(request, "matcher-1", "websocket");
+    return {
+      ...draft,
+      id: autoId(draft, taken),
+      matchers: hasConditions(matcher)
+        ? [{ ...matcher, response: draft.websocket?.connect }]
+        : [],
+    };
+  }
   const sent = readSent(request);
   const graphql = sent && settingsOfSent(sent);
   const query = graphql && sent?.call.query;
@@ -291,7 +370,7 @@ export function mockOf(
     }),
     graphql,
   };
-  const matcher = matcherOf(request, "matcher-1", graphql !== undefined);
+  const matcher = matcherOf(request, "matcher-1", kindOf({ graphql }));
   return {
     ...draft,
     base: undefined,
@@ -316,9 +395,11 @@ export function requestOf(entry: LogEntry): CurlRequest {
 
 export function testRequestOf(
   request: CurlRequest,
-  isGraphql = readSent(request) !== undefined,
+  kind: MockKind = opensWebsocket(request)
+    ? "websocket"
+    : kindOf({ graphql: readSent(request) }),
 ): TestRequest {
-  const sent = isGraphql ? readSent(request) : undefined;
+  const sent = kind === "graphql" ? readSent(request) : undefined;
   if (sent) {
     return {
       method: "POST",
@@ -337,10 +418,12 @@ export function testRequestOf(
     url: search.size > 0 ? `${path}?${search}` : path,
     headers: rowsOf(Object.fromEntries(request.headers)),
     body: request.body,
+    ...(kind === "websocket" && { websocket: "connect" }),
   };
 }
 
 export function sentRequest({ graphql, ...request }: TestRequest) {
+  if (request.websocket === "connect") return { ...request, body: "" };
   return graphql
     ? { ...request, method: "POST", body: writeJson(bodyOfTest(graphql)) }
     : request;
@@ -427,11 +510,13 @@ export function sampleRequest(
   const body =
     fields.length === 0 ? "" : isForm ? form.toString() : sampleJson(fields);
   const graphql = sampleGraphql(draft, wanted, body);
+  const moment = wanted && !wanted.when ? "message" : "connect";
   return {
     method: draft.method === "ANY" ? "GET" : draft.method,
     url: `${samplePath(draft)}${query.size > 0 ? `?${query}` : ""}`,
     headers,
     body: graphql ? "" : body,
     ...(graphql && { graphql }),
+    ...(draft.websocket && { websocket: moment }),
   };
 }

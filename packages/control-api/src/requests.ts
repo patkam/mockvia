@@ -1,3 +1,4 @@
+import { messageSchema } from "@mockvia/schema";
 import { z } from "zod";
 
 const text = z.string({ error: "ต้องเป็นข้อความ" });
@@ -12,6 +13,12 @@ export const presetBody = z.strictObject({
 });
 
 export const matchBody = z.strictObject({
+  websocket: z
+    .enum(["connect", "message"], { error: "ต้องเป็น connect หรือ message" })
+    .optional()
+    .describe(
+      "ถาม mock ของ WebSocket ตอนเชื่อมต่อ หรือเมื่อได้รับข้อความซึ่งใส่ใน body ใช้ method GET",
+    ),
   method: name,
   url: name.describe("path กับ query เช่น /users/search?name=xxx"),
   headers: z
@@ -19,6 +26,26 @@ export const matchBody = z.strictObject({
     .optional(),
   body: text.optional().describe("body เป็นข้อความ เช่น JSON ที่แปลงเป็นข้อความแล้ว"),
 });
+
+const { body, close, fault } = messageSchema.shape;
+
+export const sendBody = z
+  .strictObject({
+    connection: z
+      .int({ error: "ต้องเป็นเลขของการเชื่อมต่อ" })
+      .optional()
+      .describe("ส่งให้การเชื่อมต่อนี้ ไม่ใส่คือทุกการเชื่อมต่อของ mock นี้"),
+    response: name.optional().describe("ส่งทุกข้อความของ response นี้ใน mock"),
+    body,
+    close,
+    fault,
+  })
+  .refine(
+    ({ response, body, close, fault }) =>
+      [response, body, close, fault].filter((value) => value !== undefined)
+        .length === 1,
+    "ต้องมีหนึ่งอย่างจาก response, body, close, fault",
+  );
 
 export const stateResetBody = z.strictObject({
   name: name.optional().describe("ไม่ใส่คือทุก store"),
@@ -57,5 +84,10 @@ export const logQuery = z.strictObject({
     .int("ต้องเป็นจำนวนเต็ม")
     .optional()
     .describe("เฉพาะรายการที่ id มากกว่านี้ ใช้คู่กับ lastId"),
+  before: z.coerce
+    .number({ error: "ต้องเป็นตัวเลข" })
+    .int("ต้องเป็นจำนวนเต็ม")
+    .optional()
+    .describe("เฉพาะรายการที่ id น้อยกว่านี้"),
   route: name.optional().describe("เฉพาะ request ที่ได้ mock นี้"),
 });

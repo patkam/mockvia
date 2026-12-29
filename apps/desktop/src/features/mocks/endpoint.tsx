@@ -6,7 +6,7 @@ import {
 } from "@mockvia/schema";
 import { MethodName } from "../../components/ui/method.js";
 
-type Endpoint = Pick<MockFile, "method" | "url" | "graphql">;
+type Endpoint = Pick<MockFile, "method" | "url" | "graphql" | "websocket">;
 
 export const urlText = ({ url }: Pick<MockFile, "url">) =>
   typeof url === "string" ? url : url.regex;
@@ -17,11 +17,13 @@ export const nameText = (endpoint: Endpoint) =>
 export function EndpointMethod({
   method,
   graphql,
+  websocket,
 }: {
   method: string;
   graphql?: object | undefined;
+  websocket?: object | undefined;
 }) {
-  return <MethodName method={graphql ? "GQL" : method} />;
+  return <MethodName method={websocket ? "WS" : graphql ? "GQL" : method} />;
 }
 
 export function EndpointName({ endpoint }: { endpoint: Endpoint }) {

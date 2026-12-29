@@ -17,13 +17,14 @@ import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
 import { Tick } from "../../components/ui/tick.js";
 import { autoId, withMatcher } from "../../model/changes.js";
-import { isOrder, type MockDraft, mockFile } from "../../model/draft.js";
+import { type MockDraft, mockFile } from "../../model/draft.js";
 import {
   type GraphqlDraft,
   type GraphqlKind,
   graphqlKinds,
   isGraphqlName,
 } from "../../model/graphql.js";
+import { isOrder } from "../../model/numbers.js";
 import { splitUrl } from "../../model/rows.js";
 import { useChecks } from "../projects/checks.js";
 import { EndpointMethod } from "./endpoint.js";
@@ -146,7 +147,7 @@ export function UrlBar({
   const { t } = useTranslation(["mocks", "editor"]);
   const { stores } = useProject();
   const checks = useChecks();
-  const { id, method, graphql, url, isRegex, order, store } = draft;
+  const { id, method, graphql, websocket, url, isRegex, order, store } = draft;
   const change = (next: MockDraft) =>
     onChange(next.autoId ? { ...next, id: autoId(next, takenIds) } : next);
   const problem = isRegex ? regexProblem(url) : urlPathProblem(url);
@@ -161,8 +162,12 @@ export function UrlBar({
         />
       )}
       <div className="flex flex-wrap items-center gap-1.5">
-        {graphql ? (
-          <EndpointMethod method={method} graphql={graphql} />
+        {graphql || websocket ? (
+          <EndpointMethod
+            method={method}
+            graphql={graphql}
+            websocket={websocket}
+          />
         ) : (
           <Select<Method>
             label={t("method")}
@@ -197,6 +202,7 @@ export function UrlBar({
           />
         )}
       </div>
+      {websocket && <p className="text-muted text-xs">{t("websocketHelp")}</p>}
       {problem && (
         <FieldProblem>
           <EngineText text={problem} />

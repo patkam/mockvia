@@ -9,6 +9,7 @@ export const statuses: Readonly<Record<ControlErrorCode, number>> = {
   RESPONSE_NOT_FOUND: 404,
   PRESET_NOT_FOUND: 404,
   STATE_NOT_FOUND: 404,
+  CONNECTION_NOT_FOUND: 404,
   ENDPOINT_NOT_FOUND: 404,
   STATE_ITEM_INVALID: 400,
   INVALID_REQUEST: 400,

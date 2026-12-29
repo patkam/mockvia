@@ -3,6 +3,7 @@ import type { MatchResult } from "./engine.js";
 
 export interface WireUse {
   matcher: string | null;
+  when?: "connect";
   response: string;
   count: number;
 }
@@ -17,6 +18,7 @@ export interface MockCoverage {
   method: MockFile["method"];
   url: MockFile["url"];
   graphql?: MockFile["graphql"];
+  websocket?: MockFile["websocket"];
   wires: WireUse[];
   overrides: OverrideUse[];
 }
@@ -26,7 +28,7 @@ export interface CoverageReport {
   mocks: MockCoverage[];
 }
 
-type Way = "matcher" | "default" | "override";
+type Way = "matcher" | "connect" | "default" | "override";
 
 const keyOf = (
   mock: string,
@@ -44,13 +46,15 @@ export class Coverage {
     this.#counts.clear();
   }
 
-  count({ outcome, mock, matcher, response }: MatchResult): void {
-    if (outcome === "no-mock" || outcome === "no-matcher") return;
+  count({ outcome, websocket, mock, matcher, response }: MatchResult): void {
+    if (response === undefined) return;
     const key = keyOf(
       mock as string,
-      outcome,
+      outcome === "default" && websocket === "connect"
+        ? "connect"
+        : (outcome as Way),
       matcher ?? null,
-      response as string,
+      response,
     );
     this.#counts.set(key, (this.#counts.get(key) ?? 0) + 1);
   }
@@ -67,6 +71,7 @@ export class Coverage {
     method,
     url,
     graphql,
+    websocket,
     matchers = [],
     default: fallback,
     responses,
@@ -74,11 +79,16 @@ export class Coverage {
     const countOf = (way: Way, matcher: string | null, response: string) =>
       this.#counts.get(keyOf(id, way, matcher, response)) ?? 0;
     const wires = matchers.flatMap((matcher): WireUse[] => {
-      const { id: name, response } = matcher;
+      const { id: name, when, response } = matcher;
       if (response === undefined) return [];
       const count = countOf("matcher", name, response);
-      return [{ matcher: name, response, count }];
+      return [{ matcher: name, ...(when && { when }), response, count }];
     });
+    if (websocket?.connect !== undefined) {
+      const { connect: response } = websocket;
+      const count = countOf("connect", null, response);
+      wires.push({ matcher: null, when: "connect", response, count });
+    }
     if (fallback !== undefined) {
       const count = countOf("default", null, fallback);
       wires.push({ matcher: null, response: fallback, count });
@@ -94,6 +104,7 @@ export class Coverage {
       method,
       url,
       ...(graphql && { graphql }),
+      ...(websocket && { websocket }),
       wires,
       overrides,
     };

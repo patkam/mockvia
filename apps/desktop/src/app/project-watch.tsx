@@ -1,13 +1,12 @@
-import type { LogEntry, LogEvent } from "@mockvia/engine";
+import type { LogEntry } from "@mockvia/engine";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "./app-state.js";
 import { useEngine } from "./engine.js";
+import { logKey, withLogEvent } from "./log.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { usePlatform } from "./platform.js";
-
-const mostEntries = 1000;
 
 const changedBy = {
   projectChanged: "project.read",
@@ -17,26 +16,6 @@ const changedBy = {
   sessionsChanged: "sessions.read",
   driftChecked: "drift.read",
 } as const;
-
-export const logKey = (path: string) => [path, "log.read", { path }];
-
-export function withLogEvent(
-  entries: readonly LogEntry[],
-  event: LogEvent,
-): LogEntry[] {
-  if (event.type === "cleared") {
-    const { session } = event;
-    return session === undefined
-      ? []
-      : entries.filter((entry) => entry.session !== session);
-  }
-  const { entry } = event;
-  const at = entries.findLastIndex(({ id }) => id === entry.id);
-  if (at >= 0) return entries.with(at, entry);
-  return event.type === "added"
-    ? [...entries, entry].slice(-mostEntries)
-    : [...entries];
-}
 
 export function ProjectWatch() {
   const { t } = useTranslation("layout");
@@ -65,7 +44,10 @@ export function ProjectWatch() {
             logKey(path),
             (entries) => entries && withLogEvent(entries, event.event),
           );
-          if (event.event.type === "added") {
+          const { event: change } = event;
+          const isMessage =
+            change.type === "updated" && change.entry.websocket !== undefined;
+          if (change.type === "added" || isMessage) {
             void refresh(JSON.stringify([path, "coverage.read"]));
           }
           return;

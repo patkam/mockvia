@@ -14,9 +14,12 @@ import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
 import {
+  kindOf,
+  type MockKind,
   mockOf,
   newGraphqlMock,
   newMock,
+  newWebsocketMock,
   testRequestOf,
 } from "../../model/changes.js";
 import { isUnsaved, type MockDraft, mockFile } from "../../model/draft.js";
@@ -26,10 +29,9 @@ import { useDrafts } from "./drafts.js";
 import { EndpointMethod, nameText, urlText } from "./endpoint.js";
 import { useResponseNames } from "./response-name.js";
 
-type Kind = "all" | "rest" | "graphql";
+const kinds = ["rest", "graphql", "websocket"] as const;
 
-const isOfKind = (kind: Kind, graphql: object | undefined) =>
-  kind === "all" || (kind === "graphql") === (graphql !== undefined);
+type Kind = "all" | MockKind;
 
 export function OverrideChips({ mock }: { mock: MockFile }) {
   const { t } = useTranslation("mocks");
@@ -202,20 +204,28 @@ export function MocksPage() {
     ...mocks,
     ...Object.values(open).flatMap(({ draft }) => (draft.base ? [] : [draft])),
   ];
-  const hasBoth =
-    all.some(({ graphql }) => graphql) && all.some(({ graphql }) => !graphql);
-  const chosenKind = hasBoth ? kind : "all";
+  const known = kinds.filter((value) =>
+    all.some((item) => kindOf(item) === value),
+  );
+  const isMixed = known.length > 1;
+  const isOfKind = (item: MockFile | MockDraft) =>
+    !isMixed || kind === "all" || kindOf(item) === kind;
   const shown = mocks.filter(
     (mock) =>
-      isOfKind(chosenKind, mock.graphql) &&
-      isShown(mock.method, urlText(mock), nameText(mock), mock.id),
+      isOfKind(mock) &&
+      isShown(
+        mock.websocket ? "WS" : mock.method,
+        urlText(mock),
+        nameText(mock),
+        mock.id,
+      ),
   );
   const added = Object.entries(open).filter(
     ([, { draft }]) =>
       !draft.base &&
-      isOfKind(chosenKind, draft.graphql) &&
+      isOfKind(draft) &&
       isShown(
-        draft.method,
+        draft.websocket ? "WS" : draft.method,
         draft.url,
         draft.graphql?.operation ?? "",
         draft.id,
@@ -235,6 +245,10 @@ export function MocksPage() {
       <Button onClick={() => openNew(newGraphqlMock(mocks, takenIds))}>
         <Plus size={14} aria-hidden />
         {t("newGraphql")}
+      </Button>
+      <Button onClick={() => openNew(newWebsocketMock(takenIds))}>
+        <Plus size={14} aria-hidden />
+        {t("newWebsocket")}
       </Button>
       <Button look="primary" onClick={() => openNew(newMock(takenIds))}>
         <Plus size={14} aria-hidden />
@@ -266,11 +280,11 @@ export function MocksPage() {
               value={wanted}
               onChange={({ target }) => setWanted(target.value)}
             />
-            {hasBoth && (
+            {isMixed && (
               <Segmented<Kind>
                 label={t("kind")}
                 value={kind}
-                options={(["all", "rest", "graphql"] as const).map((value) => ({
+                options={(["all", ...known] as const).map((value) => ({
                   value,
                   label: t(`kinds.${value}`),
                 }))}

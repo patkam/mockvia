@@ -27,7 +27,9 @@
     "no-matcher": "ไม่มี matcher ตรง",
     "no-mock": "ไม่มี mock",
     "proxy": "ส่งต่อ API จริง",
-    "cors-preflight": "CORS preflight"
+    "cors-preflight": "CORS preflight",
+    "connected": "เชื่อมต่อแล้ว",
+    "manual": "ส่งเอง"
   },
   "outcomeHelp": {
     "matcher": "matcher ที่ตรงตัวแรกเป็นคนตอบ",
@@ -36,7 +38,9 @@
     "no-matcher": "ไม่มี matcher ไหนตรง และไม่มี default จึงตอบ 404",
     "no-mock": "ไม่มี mock ที่ method และ URL ตรง จึงตอบ 404 สร้าง mock จาก request นี้ได้",
     "proxy": "ไม่มี mock ตอบ จึงส่งต่อไป API จริงที่ตั้งไว้ในหน้าอัดจาก API จริง",
-    "cors-preflight": "เบราว์เซอร์ถามก่อนเรียกข้าม domain แอปตอบให้เอง"
+    "cors-preflight": "เบราว์เซอร์ถามก่อนเรียกข้าม domain แอปตอบให้เอง",
+    "connected": "เชื่อมต่อได้ แต่ไม่ได้ตั้งข้อความที่ส่งเมื่อเชื่อมต่อ",
+    "manual": "ข้อความที่ส่งเองจากแอปหรือ control API"
   },
   "count_other": "{{count}} request",
   "time": "เวลา",
@@ -50,7 +54,8 @@
   "tabs": {
     "match": "การเลือก",
     "request": "Request",
-    "response": "Response"
+    "response": "Response",
+    "messages": "ข้อความ"
   },
   "copyCurl": "คัดลอก cURL",
   "createMock": "สร้าง mock จาก request นี้",
@@ -63,5 +68,21 @@
   "noBody": "ไม่มี body",
   "truncated": "แสดงแค่ส่วนต้น ขนาดจริง {{size}} byte",
   "noStatus": "ไม่ได้ตอบ",
-  "duration": "{{ms}} ms"
+  "duration": "{{ms}} ms",
+  "open": "เปิดอยู่",
+  "closed": "ปิดแล้ว",
+  "fromApp": "จากแอปที่ทดสอบ",
+  "fromMock": "จาก mock",
+  "emptyMessage": "(ข้อความว่าง)",
+  "socketActions": {
+    "close": "ปิดการเชื่อมต่อ",
+    "reset": "ตัดการเชื่อมต่อ",
+    "silent": "หยุดตอบ"
+  },
+  "olderMessages_other": "ไม่ได้เก็บข้อความก่อนหน้า {{count}} ข้อความ",
+  "noMessages": "ยังไม่มีข้อความ",
+  "closedByApp": "แอปที่ทดสอบปิดการเชื่อมต่อ {{code}} {{reason}}",
+  "closedByMock": "Mock ปิดการเชื่อมต่อ {{code}} {{reason}}",
+  "onConnect": "เมื่อเชื่อมต่อ",
+  "onConnectHelp": "ไม่มี matcher ของการเชื่อมต่อที่ตรง จึงส่ง response ที่ตั้งไว้เมื่อเชื่อมต่อ"
 }

@@ -110,6 +110,14 @@ export function isUsed(matcher: Matcher): boolean {
   return matcher.response !== undefined && hasConditions(matcher);
 }
 
+export function readsBody(nodes: readonly ConditionNode[]): boolean {
+  return nodes.some((node) =>
+    node.type === "group"
+      ? readsBody(node.conditions)
+      : node.type === "text" || (node.type === "value" && node.part === "body"),
+  );
+}
+
 export function refusedBy(value: ConditionValue) {
   return value !== null && typeof value === "object" && "not" in value
     ? value.not
@@ -139,6 +147,7 @@ function usesFake(value: unknown): boolean {
 export function withVersion(mock: MockFile): MockFile {
   const isNew =
     mock.graphql !== undefined ||
+    mock.websocket !== undefined ||
     mock.matchers?.some(needsGroupsVersion) ||
     Object.values(mock.responses).some(
       ({ resource, fake }) => resource || fake,

@@ -35,6 +35,35 @@ export const english: Readonly<Record<string, string>> = {
   "ต้องมีอย่างน้อยหนึ่งอย่างจาก empty, has, missing":
     "Must have at least one of empty, has, missing",
   "ต้องมี fields หรือ regex": "Must have fields or regex",
+  "ต้องมีหนึ่งอย่างจาก body, close, fault":
+    "Must have exactly one of body, close, fault",
+  "ต้องอยู่ท้ายสุด เพราะหลังจากนี้จะไม่ส่งอะไรอีก":
+    "Must come last, because nothing more is sent after it",
+  "ใช้ได้เฉพาะ 1000-1003, 1007-1014 และ 3000-4999":
+    "Use only 1000-1003, 1007-1014 and 3000-4999",
+  "ยาวได้ไม่เกิน {0} ไบต์ ภาษาไทยใช้ตัวละ 3 ไบต์":
+    "Can be at most {0} bytes long. A Thai letter takes 3 bytes",
+  "ใช้ได้เฉพาะ mock ของ WebSocket ให้ใส่ websocket: {} ที่ mock นี้":
+    "Works only in a WebSocket mock. Set websocket: {} on this mock",
+  "mock ของ WebSocket ต้องใช้ method GET":
+    "A WebSocket mock must use the method GET",
+  "ใช้พร้อมกับ websocket ใน mock เดียวกันไม่ได้":
+    "Cannot be used together with websocket in one mock",
+  "mock ของ WebSocket ใช้ {0} ใน response ไม่ได้ ให้ใส่สิ่งที่จะส่งใน messages":
+    "A WebSocket mock cannot use {0} in a response. Put what to send in messages",
+  'matcher "{0}" ตรวจตอนเชื่อมต่อ จึงตรวจ body ไม่ได้ ให้ใช้ query หรือ headers':
+    'The matcher "{0}" checks the connection, so it cannot check a body. Use query or headers',
+  "mock ของ WebSocket": "WebSocket mock",
+  'การเชื่อมต่อของ mock "{0}" ที่เปิดอยู่เลข':
+    'open connection of the mock "{0}" with the number',
+  "Mockvia ไม่มี mock ของ WebSocket ที่ {0} ให้สร้าง mock นี้หรือตรวจ URL":
+    "Mockvia has no WebSocket mock at {0}. Create it, or check the URL",
+  "mock ที่ {0} เป็น WebSocket ให้เชื่อมต่อด้วย ws:// ไม่ใช่ {1}":
+    "The mock at {0} is a WebSocket. Connect with ws://, not {1}",
+  "หน้าเว็บที่ {0} เชื่อมต่อ WebSocket ไม่ได้ ให้เพิ่มใน cors ของ mockvia.yaml":
+    "The page at {0} cannot connect to the WebSocket. Add it to cors in mockvia.yaml",
+  "ข้อความของ WebSocket ไม่มีเอกสารหรือคำตอบจริงให้เทียบ":
+    "WebSocket messages have no document or real answer to compare with",
   "ที่มีคือ {0}": "Available: {0}",
   "ซึ่งยังไม่มี response เลย": "(it has no responses yet)",
   'ไม่มี response "{0}" ใน mock "{1}" {2}{3} ให้เพิ่ม response นี้หรือแก้ชื่อให้ตรง':

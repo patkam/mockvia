@@ -26,17 +26,29 @@ import {
   compileMatchers,
 } from "./matcher.js";
 import type { Render, RenderContext } from "./render.js";
-import { type MockRequest, type RequestView, viewRequest } from "./request.js";
+import {
+  type MockRequest,
+  type RequestView,
+  type SocketMoment,
+  viewRequest,
+} from "./request.js";
 import { RequestLog } from "./request-log.js";
 import { compileResourceResponse } from "./resource-response.js";
 import {
   compileResponse,
   errorResponse,
   type RenderedResponse,
+  type StateChange,
 } from "./response.js";
 import { MockSession, type SessionContent } from "./session.js";
 import { sessionIn } from "./session-name.js";
 import { Sessions } from "./sessions.js";
+import { SocketHub } from "./socket-hub.js";
+import {
+  compileSocketResponse,
+  type SocketAction,
+  type SocketResponse,
+} from "./socket-response.js";
 import {
   compareRank,
   compileUrl,
@@ -45,7 +57,13 @@ import {
 } from "./url-pattern.js";
 
 export type Outcome =
-  "matcher" | "default" | "override" | "no-matcher" | "no-mock";
+  | "matcher"
+  | "default"
+  | "override"
+  | "connected"
+  | "manual"
+  | "no-matcher"
+  | "no-mock";
 
 export interface TriedMatcher extends Checked {
   id: string;
@@ -57,13 +75,40 @@ export interface MatchResult {
   matcher?: string;
   response?: string;
   graphql?: GraphqlOperation;
+  websocket?: SocketMoment;
   params: Params;
   tried: TriedMatcher[];
 }
 
 export interface Reply extends RenderedResponse {
   match: MatchResult;
+  messages?: PreviewedMessage[];
   warnings: string[];
+}
+
+export type PreviewedMessage = SocketAction & { delayMs: number };
+
+export interface SentAction {
+  action: SocketAction;
+  warnings: string[];
+}
+
+export interface SocketStep {
+  delayMs: number;
+  run(): SentAction;
+}
+
+export interface SocketAnswer {
+  match: MatchResult;
+  steps: SocketStep[];
+  stateChange?: StateChange;
+  warnings: string[];
+}
+
+interface Choice {
+  match: MatchResult;
+  chosen?: CompiledMock;
+  context: RenderContext;
 }
 
 interface CompiledMock {
@@ -71,7 +116,10 @@ interface CompiledMock {
   pattern: UrlPattern;
   matchers: CompiledMatcher[];
   responses: Map<string, Render<RenderedResponse>>;
+  sockets: Map<string, SocketResponse>;
 }
+
+const switching = 101;
 
 const regexRank = compileUrl({ regex: "" }).rank;
 
@@ -85,15 +133,24 @@ function compileAnswer(
 }
 
 function compileMock(mock: MockFile): CompiledMock {
+  const responses = Object.entries(mock.responses);
   return {
     mock,
     pattern: compileUrl(mock.url),
     matchers: compileMatchers(mock.matchers ?? []),
     responses: new Map(
-      Object.entries(mock.responses).map(([id, response]) => [
+      responses.map(([id, response]) => [
         id,
         compileAnswer(response, mock.graphql !== undefined),
       ]),
+    ),
+    sockets: new Map(
+      mock.websocket
+        ? responses.map(([id, response]) => [
+            id,
+            compileSocketResponse(response),
+          ])
+        : [],
     ),
   };
 }
@@ -113,11 +170,18 @@ function compareMocks(left: CompiledMock, right: CompiledMock): number {
   );
 }
 
+function withoutSocketMock(path: string): RenderedResponse {
+  const message = `Mockvia ไม่มี mock ของ WebSocket ที่ ${path} ให้สร้าง mock นี้หรือตรวจ URL`;
+  const error = new EngineError("MOCK_NOT_FOUND", message);
+  return errorResponse(error, { method: "GET", path });
+}
+
 export type ResourceListener = (name: string) => void;
 
 export class MockEngine {
   readonly log = new RequestLog();
   readonly recorder = new Recorder();
+  readonly sockets = new SocketHub(this);
   readonly shared: MockSession;
   readonly sessions: Sessions;
   readonly #resourceListeners = new Set<ResourceListener>();
@@ -180,7 +244,45 @@ export class MockEngine {
 
   preview(request: MockRequest): Reply {
     const session = this.peek(sessionIn(request.headers));
-    return this.#respond(this.#view(request), session, true);
+    const view = this.#view(request);
+    return view.websocket
+      ? this.#previewSocket(view, session)
+      : this.#respond(view, session, true);
+  }
+
+  answerSocket(request: MockRequest): SocketAnswer {
+    const session = this.use(sessionIn(request.headers));
+    const choice = this.#choose(this.#view(request), session);
+    const { match, chosen } = choice;
+    this.shared.count(match);
+    if (session !== this.shared) session.count(match);
+    const response = chosen?.mock.responses[match.response ?? ""];
+    const compiled = chosen?.sockets.get(match.response ?? "");
+    return this.#socketAnswer(choice, response, compiled);
+  }
+
+  answerByHand(
+    request: MockRequest,
+    response: string | MockResponse,
+  ): SocketAnswer {
+    const session = this.use(sessionIn(request.headers));
+    const { match, ...choice } = this.#choose(this.#view(request), session);
+    const { mock, websocket, params } = match;
+    const isNamed = typeof response === "string";
+    const wanted = isNamed ? choice.chosen?.mock.responses[response] : response;
+    const manual: MatchResult = {
+      outcome: "manual",
+      ...(mock !== undefined && { mock }),
+      ...(isNamed && { response }),
+      ...(websocket && { websocket }),
+      params,
+      tried: [],
+    };
+    return this.#socketAnswer(
+      { ...choice, match: manual },
+      wanted,
+      wanted && compileSocketResponse(wanted),
+    );
   }
 
   handle(request: MockRequest): Reply {
@@ -229,6 +331,7 @@ export class MockEngine {
     const view = this.#view({ method, url });
     return this.#mocks.some(
       ({ mock, pattern }) =>
+        !mock.websocket &&
         mock.method === view.method &&
         pattern.match(view.path, view.segments) !== undefined,
     );
@@ -236,12 +339,19 @@ export class MockEngine {
 
   #view(request: MockRequest): RequestView {
     const { matchBodyBytes = defaultMatchBodyBytes } = this.project;
-    return this.#queries.filled(viewRequest(request, matchBodyBytes));
+    const view = viewRequest(request, matchBodyBytes);
+    return view.websocket ? view : this.#queries.filled(view);
   }
 
   #hasGraphql({ path, segments }: RequestView): boolean {
     return this.#mocks.some(
       ({ mock, pattern }) => mock.graphql && pattern.match(path, segments),
+    );
+  }
+
+  #hasSocketAt({ path, segments }: RequestView): boolean {
+    return this.#mocks.some(
+      ({ mock, pattern }) => mock.websocket && pattern.match(path, segments),
     );
   }
 
@@ -257,17 +367,14 @@ export class MockEngine {
     };
   }
 
-  #choose(
-    request: RequestView,
-    session: MockSession,
-  ): {
-    match: MatchResult;
-    chosen?: CompiledMock;
-    context: RenderContext;
-  } {
+  #choose(request: RequestView, session: MockSession): Choice {
     const now = new Date().toISOString();
-    const sent = graphqlRequestOf(request);
-    const operation = sent && { graphql: sent.read.operation };
+    const { websocket } = request;
+    const sent = websocket ? undefined : graphqlRequestOf(request);
+    const kind = {
+      ...(sent && { graphql: sent.read.operation }),
+      ...(websocket && { websocket }),
+    };
     const base = {
       request,
       now,
@@ -279,6 +386,9 @@ export class MockEngine {
     };
     for (const chosen of this.#mocks) {
       const { mock, pattern } = chosen;
+      if ((mock.websocket === undefined) !== (websocket === undefined)) {
+        continue;
+      }
       if (mock.graphql) {
         if (!sent || !graphqlMatches(mock.graphql, sent.read.operation)) {
           continue;
@@ -296,10 +406,10 @@ export class MockEngine {
           mock.state === undefined ? undefined : session.storeOf(mock.state),
       };
       const match = this.#pick(chosen, context, session);
-      return { match: { ...match, ...operation }, chosen, context };
+      return { match: { ...match, ...kind }, chosen, context };
     }
     return {
-      match: { outcome: "no-mock", ...operation, params: {}, tried: [] },
+      match: { outcome: "no-mock", ...kind, params: {}, tried: [] },
       context: { ...base, params: {}, store: undefined },
     };
   }
@@ -309,23 +419,91 @@ export class MockEngine {
     context: RenderContext,
     session: MockSession,
   ): MatchResult {
-    const { params } = context;
+    const { params, request } = context;
+    const isConnecting = request.websocket === "connect";
     const found = { mock: mock.id, params };
     const override = session.overrideOf(mock.id);
     if (override !== undefined) {
       return { outcome: "override", ...found, response: override, tried: [] };
     }
     const tried: TriedMatcher[] = [];
-    for (const { id, response, check } of matchers) {
+    for (const { id, when, response, check } of matchers) {
+      if ((when === "connect") !== isConnecting) continue;
       const checked = check(context);
       tried.push({ id, ...checked });
       if (checked.matched) {
         return { outcome: "matcher", ...found, matcher: id, response, tried };
       }
     }
-    return mock.default === undefined
-      ? { outcome: "no-matcher", ...found, tried }
-      : { outcome: "default", ...found, response: mock.default, tried };
+    const response = isConnecting ? mock.websocket?.connect : mock.default;
+    if (response !== undefined) {
+      return { outcome: "default", ...found, response, tried };
+    }
+    const outcome = isConnecting ? "connected" : "no-matcher";
+    return { outcome, ...found, tried };
+  }
+
+  #socketAnswer(
+    { match, context }: Choice,
+    response: MockResponse | undefined,
+    compiled: SocketResponse | undefined,
+  ): SocketAnswer {
+    const { request } = context;
+    const contextFor = (warnings: Set<string>): RenderContext => ({
+      ...context,
+      now: new Date().toISOString(),
+      fake: fakeFor(request, { ...this.project.fake, ...response?.fake }),
+      repeats: { left: mostRepeats },
+      warn: (message) => warnings.add(message),
+    });
+    const warnings = new Set<string>();
+    try {
+      const stateChange = compiled?.act(contextFor(warnings));
+      const steps = (compiled?.steps ?? []).map(({ delayMs, render }) => ({
+        delayMs,
+        run: (): SentAction => {
+          const ownWarnings = new Set<string>();
+          const action = render(contextFor(ownWarnings));
+          return { action, warnings: [...ownWarnings] };
+        },
+      }));
+      return {
+        match,
+        steps,
+        ...(stateChange && { stateChange }),
+        warnings: [...warnings],
+      };
+    } catch (error) {
+      if (!(error instanceof EngineError)) throw error;
+      return { match, steps: [], warnings: [error.message] };
+    }
+  }
+
+  #previewSocket(request: RequestView, session: MockSession): Reply {
+    const { context, ...choice } = this.#choose(request, session);
+    const { match, chosen } = choice;
+    if (!chosen) {
+      return { match, ...this.#withoutMock(request, undefined), warnings: [] };
+    }
+    const { steps, stateChange, warnings } = this.#socketAnswer(
+      { ...choice, context: { ...context, store: context.store?.copy() } },
+      chosen.mock.responses[match.response ?? ""],
+      chosen.sockets.get(match.response ?? ""),
+    );
+    const sent = steps.map(({ delayMs, run }) => ({ delayMs, ...run() }));
+    return {
+      match,
+      status: switching,
+      headers: [],
+      body: undefined,
+      delayMs: 0,
+      fault: undefined,
+      stateChange,
+      messages: sent.map(({ delayMs, action }) => ({ ...action, delayMs })),
+      warnings: [
+        ...new Set([...warnings, ...sent.flatMap((step) => step.warnings)]),
+      ],
+    };
   }
 
   #respond(
@@ -365,7 +543,13 @@ export class MockEngine {
     request: RequestView,
     graphql: GraphqlOperation | undefined,
   ): RenderedResponse {
-    const { method, path } = request;
+    const { method, path, websocket } = request;
+    if (websocket) return withoutSocketMock(path);
+    if (this.#hasSocketAt(request)) {
+      const message = `mock ที่ ${path} เป็น WebSocket ให้เชื่อมต่อด้วย ws:// ไม่ใช่ ${method}`;
+      const error = new EngineError("MOCK_NOT_FOUND", message);
+      return errorResponse(error, { method, path });
+    }
     const hasGraphql = this.#hasGraphql(request);
     if (hasGraphql && isUnknownQuery(request)) return unknownQueryResponse();
     const message =
@@ -395,6 +579,7 @@ export function matchHeader(
   if (isForwarded) return mock === undefined ? "proxy" : `${mock}; proxy`;
   if (mock === undefined) return "none";
   if (outcome === "no-matcher") return `${mock}; none`;
+  if (outcome === "connected") return `${mock}; connected`;
   const by = outcome === "matcher" ? `matcher=${matcher}` : outcome;
   return `${mock}; ${by}; response=${response}`;
 }

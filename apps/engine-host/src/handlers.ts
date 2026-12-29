@@ -192,6 +192,12 @@ export function createHandlers(
       session.changed();
       return null;
     },
+    "socket.send": async ({ path, mock, connection, message }) =>
+      (await engineOf(path)).engine.sockets.send(mock, {
+        response:
+          "response" in message ? message.response : { messages: [message] },
+        connection: connection ?? undefined,
+      }),
     "log.read": async ({ path }) => [
       ...(await engineOf(path)).engine.log.entries,
     ],

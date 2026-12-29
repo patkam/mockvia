@@ -12,6 +12,7 @@ import {
   headerText,
   idSchema,
   type MockFile,
+  messageSchema,
   mockFileSchema,
   nonEmptyString,
   openApiSourceSchema,
@@ -95,6 +96,7 @@ export const methodParams = {
     mock: editedMock,
     previousId: idSchema.nullable(),
     request: z.strictObject({
+      websocket: z.enum(["connect", "message"]).optional(),
       method: nonEmptyString,
       url: z.string(),
       headers: z.record(z.string(), z.string()),
@@ -119,6 +121,12 @@ export const methodParams = {
   }),
   "preset.delete": z.strictObject({ path, name: nonEmptyString }),
   "preset.apply": z.strictObject({ path, name: nonEmptyString }),
+  "socket.send": z.strictObject({
+    path,
+    mock: idSchema,
+    connection: z.int().nullable(),
+    message: z.union([z.strictObject({ response: idSchema }), messageSchema]),
+  }),
   "log.read": z.strictObject({ path }),
   "log.clear": z.strictObject({ path }),
   "log.export": z.strictObject({ path, to: nonEmptyString }),
@@ -235,6 +243,7 @@ export interface MethodResults extends Record<Method, unknown> {
   "preset.save": null;
   "preset.delete": null;
   "preset.apply": null;
+  "socket.send": number[];
   "log.read": LogEntry[];
   "log.clear": null;
   "log.export": null;

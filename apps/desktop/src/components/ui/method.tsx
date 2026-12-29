@@ -6,6 +6,7 @@ const colors: Readonly<Record<string, string>> = {
   PUT: "text-accent",
   PATCH: "text-accent",
   GQL: "text-accent",
+  WS: "text-accent",
   DELETE: "text-failed",
 };
 

@@ -3,9 +3,10 @@ import { operationText } from "@mockvia/schema";
 import { Download, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCall, useProjectQuery } from "../../app/engine.js";
+import { useCall } from "../../app/engine.js";
 import { EngineText, useAttempt } from "../../app/failures.js";
 import { useLanguage } from "../../app/language.js";
+import { useLog } from "../../app/log.js";
 import { useNavigation } from "../../app/navigation.js";
 import { usePlatform } from "../../app/platform.js";
 import { useProject, useReadOnly } from "../../app/project.js";
@@ -20,7 +21,9 @@ import { StatusChip } from "../../components/ui/status-chip.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
 import { Tabs } from "../../components/ui/tabs.js";
 import {
+  kindOf,
   matcherOf,
+  matcherOfMessage,
   mockOf,
   requestOf,
   testRequestOf,
@@ -28,9 +31,12 @@ import {
 } from "../../model/changes.js";
 import { toCurl } from "../../model/curl.js";
 import { mockDraft } from "../../model/draft.js";
+import { isOpenSocket } from "../../model/sockets.js";
 import { useDrafts } from "../mocks/drafts.js";
 import { EndpointMethod, RequestName } from "../mocks/endpoint.js";
+import { SendMessage } from "../mocks/send-message.js";
 import { BodyText, TriedList } from "../mocks/test-panel.js";
+import { SocketTimeline, useAnswerText } from "./socket-timeline.js";
 
 const pageSize = 200;
 const statusFilters = ["all", "2", "3", "4", "5", "none"] as const;
@@ -43,6 +49,7 @@ const outcomeFilters = [
   "no-mock",
   "proxy",
   "cors-preflight",
+  "connected",
 ] as const;
 
 type StatusFilter = (typeof statusFilters)[number];
@@ -59,6 +66,8 @@ const outcomeTones: Readonly<Record<LogEntry["outcome"], Tone>> = {
   "no-mock": "failed",
   proxy: "accent",
   "cors-preflight": "neutral",
+  connected: "neutral",
+  manual: "accent",
 };
 
 export function isShown(
@@ -78,7 +87,7 @@ export function isShown(
   const text = path.trim().toLowerCase();
   const group = entry.status === null ? "none" : String(entry.status)[0];
   return (
-    `${entry.method} ${entry.url} ${entry.graphql ? operationText(entry.graphql) : ""} ${entry.mock ?? ""}`
+    `${entry.websocket ? "WS" : entry.method} ${entry.url} ${entry.graphql ? operationText(entry.graphql) : ""} ${entry.mock ?? ""}`
       .toLowerCase()
       .includes(text) &&
     (status === "all" || group === status) &&
@@ -133,38 +142,53 @@ function LoggedText({
   );
 }
 
-function useAnswerText() {
+function EntryStatus({ entry }: { entry: LogEntry }) {
   const { t } = useTranslation("log");
-  return ({ outcome, matcher, response }: LogEntry) =>
-    outcome === "matcher"
-      ? `${matcher} → ${response}`
-      : outcome === "default" || outcome === "override"
-        ? `${t(`outcomes.${outcome}`)} → ${response}`
-        : t(`outcomes.${outcome}`);
+  const { status, websocket } = entry;
+  if (status === null) return "–";
+  if (!websocket) return <StatusChip status={status} />;
+  const isOpen = isOpenSocket(entry);
+  return (
+    <Chip tone={isOpen ? "passed" : "neutral"}>
+      {t(isOpen ? "open" : "closed")}
+    </Chip>
+  );
 }
+
+type DetailsTab = "messages" | "match" | "request" | "response";
+const detailsTabs = ["match", "request", "response"] as const;
+const socketTabs = ["messages", "match", "request"] as const;
 
 function EntryDetails({ entry }: { entry: LogEntry }) {
   const { t } = useTranslation("log");
   const { mocks, server, project, remote } = useProject();
   const { open, set, openNew, takenIds } = useDrafts();
   const { go } = useNavigation();
-  const [tab, setTab] = useState<"match" | "request" | "response">("match");
+  const { websocket } = entry;
+  const tabs: readonly DetailsTab[] = websocket ? socketTabs : detailsTabs;
+  const [tab, setTab] = useState<DetailsTab>(tabs[0] as DetailsTab);
   const request = requestOf(entry);
   const file = mocks.find(({ id }) => id === entry.mock);
   const address = server?.url ?? `http://localhost:${project.port ?? 4000}`;
-  const addMatcher = () => {
+  const addMatcher = (message?: string) => {
     if (!file) return;
     const { draft } = open[file.id] ?? { draft: mockDraft(file) };
-    const added = withMatcher(draft);
-    const isGraphql = draft.graphql !== undefined;
+    const { id, key } = withMatcher(draft).matcher;
+    const kind = kindOf(draft);
+    const isMessage = message !== undefined;
     const matcher = {
-      ...matcherOf(request, added.matcher.id, isGraphql),
-      key: added.matcher.key,
+      ...(isMessage
+        ? matcherOfMessage(message, id)
+        : matcherOf(request, id, kind)),
+      key,
     };
     set(file.id, {
       draft: { ...draft, matchers: [...draft.matchers, matcher] },
-      selection: { type: "matcher", key: matcher.key },
-      request: testRequestOf(request, isGraphql),
+      selection: { type: "matcher", key },
+      request: {
+        ...testRequestOf(request, kind),
+        ...(isMessage && { websocket: "message", body: message }),
+      },
     });
     go({ name: "mock", draft: file.id });
   };
@@ -182,10 +206,15 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
         </p>
       )}
       <div className="flex flex-wrap gap-1.5">
-        <CopyButton label={t("copyCurl")} text={() => toCurl(entry, address)} />
+        {!websocket && (
+          <CopyButton
+            label={t("copyCurl")}
+            text={() => toCurl(entry, address)}
+          />
+        )}
         {file && !remote && (
           <>
-            <Button size="small" onClick={addMatcher}>
+            <Button size="small" onClick={() => addMatcher()}>
               {t("addMatcher")}
             </Button>
             <Button
@@ -213,15 +242,31 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
       <Tabs
         label={t("details")}
         value={tab}
-        tabs={(["match", "request", "response"] as const).map((value) => ({
+        tabs={tabs.map((value) => ({
           value,
           label: t(`tabs.${value}`),
+          ...(value === "messages" && { count: websocket?.count ?? 0 }),
         }))}
         onChange={setTab}
       >
+        {tab === "messages" && websocket && (
+          <>
+            {file && isOpenSocket(entry) && (
+              <SendMessage mock={file} connection={entry.id} />
+            )}
+            <SocketTimeline
+              socket={websocket}
+              onAddMatcher={file && !remote ? addMatcher : undefined}
+            />
+          </>
+        )}
         {tab === "match" && (
           <>
-            <p>{t(`outcomeHelp.${entry.outcome}`)}</p>
+            <p>
+              {websocket && entry.outcome === "default"
+                ? t("onConnectHelp")
+                : t(`outcomeHelp.${entry.outcome}`)}
+            </p>
             <TriedList tried={entry.tried} />
             {entry.warnings.map((warning) => (
               <Notice
@@ -270,7 +315,7 @@ export function LogPage({ session: opened }: { session?: string | undefined }) {
   const platform = usePlatform();
   const call = useCall();
   const attempt = useAttempt();
-  const { data: entries } = useProjectQuery("log.read", { path });
+  const { data: entries } = useLog(path);
   const [wanted, setWanted] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [outcome, setOutcome] = useState<OutcomeFilter>("all");
@@ -410,15 +455,14 @@ export function LogPage({ session: opened }: { session?: string | undefined }) {
                         </button>
                       </Cell>
                       <Cell>
-                        {entry.status === null ? (
-                          "–"
-                        ) : (
-                          <StatusChip status={entry.status} />
-                        )}
+                        <EntryStatus entry={entry} />
                       </Cell>
                       <Cell className="truncate">
                         <Chip tone={outcomeTones[entry.outcome]}>
-                          {answerText(entry)}
+                          {answerText({
+                            ...entry,
+                            isConnect: entry.websocket !== undefined,
+                          })}
                         </Chip>
                       </Cell>
                     </tr>

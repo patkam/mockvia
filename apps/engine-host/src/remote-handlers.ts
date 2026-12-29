@@ -18,6 +18,7 @@ type RemoteHandlers = Pick<
   | "override.set"
   | "override.reset"
   | "preset.apply"
+  | "socket.send"
   | "log.read"
   | "log.clear"
   | "log.export"
@@ -81,6 +82,15 @@ function createRemoteHandlers(send: Send): RemoteHandlers {
       await project.ask((client) => client.applyPreset(name));
       project.changed();
       return null;
+    },
+    "socket.send": async ({ path, mock, connection, message }) => {
+      const { sent } = await remoteOf(path).ask((client) =>
+        client.sendToSocket(mock, {
+          ...message,
+          ...(connection !== null && { connection }),
+        }),
+      );
+      return sent;
     },
     "log.read": async ({ path }) => remoteOf(path).readLog(),
     "log.clear": async ({ path }) => {

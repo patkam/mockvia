@@ -9,7 +9,8 @@
     "body": "Body",
     "state": "State",
     "settings": "ตั้งค่า",
-    "variables": "Variables"
+    "variables": "Variables",
+    "messages": "ข้อความ"
   },
   "key": "Key",
   "note": "คำอธิบาย",
@@ -116,7 +117,10 @@
     "matcherJson": "{{matcher}}: JSON ใน body ยังไม่ถูก",
     "duplicateRow": "{{matcher}}: มี {{name}} มากกว่าหนึ่งแถว",
     "duplicateId": "มีชื่อ {{id}} ซ้ำกัน",
-    "order": "ลำดับต้องเป็นจำนวนเต็ม"
+    "order": "ลำดับต้องเป็นจำนวนเต็ม",
+    "closeCode": "close code ใช้ได้เฉพาะ 1000-1003, 1007-1014 และ 3000-4999",
+    "closeReason": "เหตุผลยาวได้ไม่เกิน 123 ไบต์ ภาษาไทยใช้ตัวละ 3 ไบต์",
+    "afterEnd": "อยู่หลังรายการที่จบการส่งแล้ว จึงไม่ถูกส่ง ให้ย้ายขึ้นหรือลบ"
   },
   "statuses": {
     "200": "สำเร็จ",
@@ -187,5 +191,47 @@
   "variablesNoneHelp": "variables เป็นอะไรก็ได้",
   "variablesHelp": "ใส่เฉพาะ variables ที่ต้องตรง ตัวอื่นไม่นำมาคิด ค่าเป็น { \"regex\": \"...\" } ได้",
   "variablesJson": "variables ที่ต้องตรง",
-  "variableFieldsHelp": "เช่น id หรือ input.items[*].id"
+  "variableFieldsHelp": "เช่น id หรือ input.items[*].id",
+  "moment": "ใช้เงื่อนไขเมื่อ",
+  "moments": {
+    "message": "ได้รับข้อความ",
+    "connect": "เชื่อมต่อ"
+  },
+  "momentHelp": {
+    "message": "ตรวจทุกข้อความที่แอปส่งมา",
+    "connect": "ตรวจ param และ header ตอนแอปเชื่อมต่อ"
+  },
+  "messageMode": "วิธีเทียบข้อความ",
+  "anyMessage": "ไม่ดูข้อความ",
+  "messagesHelp": "ส่งตามลำดับจากบนลงล่าง พิมพ์ {{open}} เพื่อใส่ค่าจากข้อความที่ได้รับหรือ URL",
+  "message": "ข้อความ {{position}}",
+  "addMessage": "เพิ่มข้อความ",
+  "messageKindOf": "ชนิดของ {{message}}",
+  "messageKinds": {
+    "json": "ส่ง JSON",
+    "text": "ส่งข้อความธรรมดา",
+    "close": "ปิดด้วย close code",
+    "reset": "ตัดการเชื่อมต่อ",
+    "timeout": "หยุดตอบ"
+  },
+  "messageHelp": {
+    "close": "ปิดการเชื่อมต่ออย่างถูกต้อง พร้อม code และเหตุผลที่แอปจะได้รับ",
+    "reset": "ตัดทันทีโดยไม่บอก เหมือนเน็ตหลุด",
+    "timeout": "ยังเชื่อมต่ออยู่ แต่ไม่ส่งและไม่ตอบอะไรอีก"
+  },
+  "closeCodeOf": "Close code ของ {{message}}",
+  "closeReasonOf": "เหตุผลของ {{message}}",
+  "closeReasonHint": "เหตุผล (ไม่ใส่ก็ได้)",
+  "wait": "รอ",
+  "waitOf": "เวลารอก่อน {{message}} (ms)",
+  "thenSend": "ms แล้ว",
+  "moveMessageUp": "เลื่อน {{message}} ขึ้น",
+  "moveMessageDown": "เลื่อน {{message}} ลง",
+  "removeMessage": "ลบ {{message}}",
+  "messagesSummary": {
+    "messages_other": "{{count}} ข้อความ",
+    "close": "ปิด",
+    "reset": "ตัด",
+    "timeout": "หยุดตอบ"
+  }
 }

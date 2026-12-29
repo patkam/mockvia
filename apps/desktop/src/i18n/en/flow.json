@@ -15,7 +15,12 @@
     "slow": "Slow, 5 seconds",
     "errors": "Error in errors (200)",
     "partial": "Data with errors (200)",
-    "unauthenticated": "Not signed in (200)"
+    "unauthenticated": "Not signed in (200)",
+    "message": "Send one message",
+    "updates": "Send a message every 2 seconds",
+    "closed": "Close the connection (1011)",
+    "lost": "Drop the connection",
+    "silent": "Stop replying"
   },
   "dragHint": "Drag to reorder",
   "matched": "Matched",
@@ -54,5 +59,11 @@
     "filled": "the store has items",
     "has": "the store has key {{key}}",
     "lacks": "the store has no key {{key}}"
-  }
+  },
+  "connect": "On connect",
+  "connectHelp": "When the app connects and no matcher matches",
+  "noConnect": "Not wired, so it connects and sends nothing",
+  "messageHelp": "When a received message matches no matcher",
+  "noMessage": "Not wired, so other messages get no reply",
+  "whenConnect": "On connect {{conditions}}"
 }

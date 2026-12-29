@@ -96,7 +96,7 @@ function compileBody(
   };
 }
 
-function compileAction({
+export function compileAction({
   add,
   update,
   remove,
@@ -178,6 +178,7 @@ export function compileResponse(
 
 const errorStatuses: Partial<Record<EngineError["code"], number>> = {
   UNAUTHORIZED: 401,
+  ORIGIN_NOT_ALLOWED: 403,
   MOCK_NOT_FOUND: 404,
   MATCHER_NOT_FOUND: 404,
   STATE_ITEM_INVALID: 400,

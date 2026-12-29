@@ -169,8 +169,8 @@ test("a logged operation becomes a mock with its variables as a matcher", () => 
     url: "/graphql",
     graphql: { query: "{ me { id } }", variables: "{}" },
   });
-  expect(testRequestOf(request, false).graphql).toBeUndefined();
-  expect(matcherOf(read, "m", true).query).toEqual([]);
+  expect(testRequestOf(request, "rest").graphql).toBeUndefined();
+  expect(matcherOf(read, "m", "graphql").query).toEqual([]);
   const persisted = { operationName: "GetUser", variables: {} };
   expect(mockOf(logged(persisted), []).check).toBeUndefined();
   const live = logged({ query: "subscription { a }" });

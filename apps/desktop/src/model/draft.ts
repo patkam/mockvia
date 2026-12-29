@@ -24,6 +24,15 @@ import {
 import { type GroupDraft, groupDraft, groupFile } from "./groups.js";
 import { readJson, writeJson } from "./json-text.js";
 import {
+  endsConnection,
+  type MessageDraft,
+  type MessageProblem,
+  messageDraft,
+  messageFile,
+  messageProblems,
+} from "./messages.js";
+import { isDelay, isOrder, isStatus, numberOf } from "./numbers.js";
+import {
   conditionsOf,
   type HeaderValues,
   headerRowsOf,
@@ -51,6 +60,7 @@ export interface ResponseDraft {
   headers: Row[];
   bodyType: BodyType;
   body: string;
+  messages: MessageDraft[];
   delayMs: string;
   fault: Fault | "none";
   fakeLocale: FakeLocale | "project";
@@ -62,6 +72,7 @@ export interface ResponseDraft {
 export interface MatcherDraft {
   key: number;
   id: string;
+  when: Matcher["when"];
   query: Row[];
   exactQuery: boolean;
   headers: Row[];
@@ -81,6 +92,7 @@ export interface MockDraft {
   autoId: boolean;
   method: Method;
   graphql: GraphqlDraft | undefined;
+  websocket: { connect: number | undefined } | undefined;
   isRegex: boolean;
   url: string;
   ignoreCase: boolean;
@@ -183,6 +195,7 @@ export function responseDraft(id: string, file: MockResponse): ResponseDraft {
     status: file.status === undefined ? "" : String(file.status),
     headers,
     ...bodyDraft(file.body, headers),
+    messages: (file.messages ?? []).map(messageDraft),
     delayMs: file.delayMs === undefined ? "" : String(file.delayMs),
     fault: file.fault ?? "none",
     fakeLocale: file.fake?.locale ?? "project",
@@ -212,6 +225,7 @@ export function matcherDraft(
   return {
     key: newKey(),
     id: file.id,
+    when: file.when,
     query: rowsOf(file.query, off.query, notes.query),
     exactQuery: file.exactQuery ?? false,
     headers,
@@ -235,33 +249,32 @@ export function matcherDraft(
 }
 
 export function mockDraft(file: MockFile): MockDraft {
-  const { url, graphql } = file;
+  const { url, graphql, websocket } = file;
   const responses = Object.entries(file.responses).map(([id, response]) =>
     responseDraft(id, response),
   );
   const isRegex = typeof url !== "string";
+  const keyOf = (wanted: string | undefined) =>
+    responses.find(({ id }) => id === wanted)?.key;
   return {
     base: file,
     id: file.id,
     autoId: false,
     method: file.method,
     graphql: graphql && graphqlDraft(graphql),
+    websocket: websocket && { connect: keyOf(websocket.connect) },
     isRegex,
     url: isRegex ? url.regex : url,
     ignoreCase: isRegex && url.ignoreCase === true,
     order: file.order === undefined ? "" : String(file.order),
     store: file.state ?? "",
     check: file.check,
-    fallback: responses.find(({ id }) => id === file.default)?.key,
+    fallback: keyOf(file.default),
     responses,
     matchers: (file.matchers ?? []).map((matcher) =>
       matcherDraft(graphql ? shownMatcher(matcher) : matcher, responses),
     ),
   };
-}
-
-function numberOf(text: string): number | undefined {
-  return text.trim() === "" ? undefined : Number(text);
 }
 
 function bodyFile({
@@ -314,11 +327,13 @@ function actionFile(draft: ResponseDraft): StateAction | undefined {
 export function responseFile(draft: ResponseDraft): MockResponse {
   const { label, resource, status, headers, delayMs, fault, fakeLocale } =
     draft;
+  const messages = draft.messages.map(messageFile);
   return omitUndefined({
     label: filled(label),
     resource: resource || undefined,
     status: numberOf(status),
     ...bodyFile(draft),
+    messages: messages.length > 0 ? messages : undefined,
     off: filledParts({ headers: filled(headersOf(headers, false)) }),
     notes: filledParts({ headers: filled(notesOf(headers)) }),
     state: actionFile(draft),
@@ -357,6 +372,7 @@ export function matcherFile(
     filled(conditionsOf(rows, on));
   return omitUndefined({
     id,
+    when: draft.when,
     query: conditions(query),
     exactQuery: exactQuery || undefined,
     headers: conditions(headers),
@@ -379,7 +395,9 @@ export function matcherFile(
 }
 
 export function mockFile(draft: MockDraft): MockFile {
-  const { base, graphql, responses, fallback } = draft;
+  const { base, graphql, websocket, responses, fallback } = draft;
+  const idOf = (wanted: number | undefined) =>
+    responses.find(({ key }) => key === wanted)?.id;
   const write = (matcher: MatcherDraft) => {
     const file = matcherFile(matcher, responses);
     return graphql ? writtenMatcher(file) : file;
@@ -392,9 +410,10 @@ export function mockFile(draft: MockDraft): MockFile {
       ? regexOf({ value: draft.url, ignoreCase: draft.ignoreCase })
       : draft.url.trim(),
     graphql: graphql && graphqlFile(graphql),
+    websocket: websocket && omitUndefined({ connect: idOf(websocket.connect) }),
     order: numberOf(draft.order),
     state: draft.store || undefined,
-    default: responses.find(({ key }) => key === fallback)?.id,
+    default: idOf(fallback),
     responses: Object.fromEntries(
       responses.map((response) => [response.id, responseFile(response)]),
     ),
@@ -466,10 +485,25 @@ export function withBodyMode(
     : { ...draft, bodyMode };
 }
 
+export function withWhen(
+  draft: MatcherDraft,
+  when: MatcherDraft["when"],
+): MatcherDraft {
+  return when === "connect"
+    ? { ...draft, when, bodyMode: "none" }
+    : { ...draft, when };
+}
+
 export type DraftProblem =
   | {
       code: "status" | "delay" | "json" | "actionJson";
       response: string;
+    }
+  | {
+      code: "message";
+      response: string;
+      position: number;
+      problem: MessageProblem | "afterEnd";
     }
   | { code: "matcherJson"; matcher: string }
   | { code: "duplicateRow"; matcher: string; name: string }
@@ -481,17 +515,6 @@ function repeated(names: readonly string[]): string[] {
     ...new Set(names.filter((name, index) => names.indexOf(name) !== index)),
   ];
 }
-
-const isWhole = (text: string, least: number, most: number) =>
-  text.trim() === "" ||
-  (/^-?\d+$/.test(text.trim()) &&
-    Number(text) >= least &&
-    Number(text) <= most);
-
-export const isStatus = (text: string) => isWhole(text, 200, 599);
-export const isDelay = (text: string) => isWhole(text, 0, 2 ** 31 - 1);
-export const isOrder = (text: string) =>
-  isWhole(text, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
 
 function responseProblems(draft: ResponseDraft): DraftProblem[] {
   const { id: response, action, actionValue } = draft;
@@ -507,6 +530,25 @@ function responseProblems(draft: ResponseDraft): DraftProblem[] {
     problems.push({ code: "actionJson", response });
   }
   return problems;
+}
+
+function socketProblems({
+  id: response,
+  messages,
+}: ResponseDraft): DraftProblem[] {
+  const end = messages.findIndex(({ kind }) => endsConnection(kind));
+  return messages.flatMap((message, index) => {
+    const problems: (MessageProblem | "afterEnd")[] = messageProblems(message);
+    if (end >= 0 && index === end + 1) problems.push("afterEnd");
+    return problems.map(
+      (problem): DraftProblem => ({
+        code: "message",
+        response,
+        position: index + 1,
+        problem,
+      }),
+    );
+  });
 }
 
 function matcherProblems(draft: MatcherDraft): DraftProblem[] {
@@ -538,6 +580,7 @@ export function draftProblems(draft: MockDraft): DraftProblem[] {
     ...ids.map((id): DraftProblem => ({ code: "duplicateId", id })),
     ...matchers.flatMap(matcherProblems),
     ...responses.flatMap(responseProblems),
+    ...responses.flatMap(socketProblems),
   ];
 }
 

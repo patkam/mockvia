@@ -4,9 +4,9 @@ import type { LogEntry } from "@mockvia/engine";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { withLogEvent } from "../src/app/log.js";
 import { oneAtATime } from "../src/app/one-at-a-time.js";
 import type { Platform } from "../src/app/platform.js";
-import { withLogEvent } from "../src/app/project-watch.js";
 import {
   baseName,
   parentOf,

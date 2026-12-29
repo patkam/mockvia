@@ -1,3 +1,4 @@
+import type { ServerOptions } from "node:http";
 import fastifyCors, { type FastifyCorsOptions } from "@fastify/cors";
 import { Forwarder } from "@mockvia/proxy";
 import {
@@ -25,7 +26,11 @@ import { RequestBody } from "./request-body.js";
 import { errorResponse } from "./response.js";
 import { sessionIn } from "./session-name.js";
 import { mockTokenHeader, sameToken } from "./token.js";
+import { acceptWebSockets, isWebSocket } from "./upgrade.js";
 
+const httpOptions: ServerOptions & {
+  shouldUpgradeCallback: typeof isWebSocket;
+} = { shouldUpgradeCallback: isWebSocket };
 const preflightOutcome = "cors-preflight";
 const corsMethods = [
   "GET",
@@ -223,10 +228,13 @@ async function buildApp(
 ): Promise<FastifyInstance> {
   const forwarder = new Forwarder();
   const app = Fastify({
+    http: httpOptions,
     forceCloseConnections: true,
     exposeHeadRoutes: false,
     rewriteUrl: () => "/",
   });
+  acceptWebSockets(app.server, engine, token);
+  app.addHook("preClose", () => engine.sockets.closeAll());
   app.addHook("onClose", () => forwarder.close());
   await app.register(fastifyCors, {
     delegator: (request, done) => done(null, corsFor(engine, request)),

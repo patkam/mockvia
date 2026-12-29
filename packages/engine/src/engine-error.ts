@@ -4,6 +4,7 @@ export type EngineErrorCode =
   | "RESPONSE_NOT_FOUND"
   | "PRESET_NOT_FOUND"
   | "STATE_NOT_FOUND"
+  | "CONNECTION_NOT_FOUND"
   | "STATE_ITEM_INVALID"
   | "STATE_ITEM_EXISTS"
   | "STATE_FULL"
@@ -15,6 +16,7 @@ export type EngineErrorCode =
   | "HOST_NOT_AVAILABLE"
   | "TOKEN_REQUIRED"
   | "UNAUTHORIZED"
+  | "ORIGIN_NOT_ALLOWED"
   | "SOURCE_UNAVAILABLE";
 
 export class EngineError extends Error {

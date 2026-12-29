@@ -18,6 +18,7 @@ Start with the first two pages. The rest answer one question each, in any order.
 - [Record mocks from a real API](record.md)
 - [Create an API from a db.json](resources.md)
 - [Mock a GraphQL API](graphql.md)
+- [Mock a WebSocket](websocket.md)
 - [Import mocks and find outdated ones](import.md)
 - [Use Mockvia with Probevia](probevia.md)
 - [Let Claude manage the mocks](claude.md)

@@ -103,6 +103,7 @@ export function shadowedMatchers(
       .find(
         (other) =>
           isUsed(other) &&
+          other.when === matcher.when &&
           cases?.every((known) =>
             conditionsIn(other).every((wanted) => holds(known, wanted)),
           ),

@@ -11,6 +11,8 @@ const components = {
   Overrides: answers.overridesNow,
   Log: answers.log,
   Match: answers.match,
+  Connections: answers.connections,
+  Sent: answers.sent,
   Coverage: answers.coverage,
   State: answers.state,
   Sessions: answers.sessions,
@@ -113,6 +115,25 @@ const endpoints: Record<string, Record<string, Endpoint>> = {
       body: requests.matchBody,
     },
   },
+  "/ws": {
+    get: {
+      id: "connections",
+      query: requests.observedQuery,
+      summary: "การเชื่อมต่อ WebSocket ที่เปิดอยู่ เก่ามาก่อน",
+      answer: "Connections",
+    },
+  },
+  "/ws/{routeId}/send": {
+    post: {
+      id: "sendToSocket",
+      query: requests.observedQuery,
+      summary: "ส่งข้อความให้การเชื่อมต่อที่เปิดอยู่ของ mock นี้ หรือปิดการเชื่อมต่อ",
+      answer: "Sent",
+      params: ["routeId"],
+      body: requests.sendBody,
+      failures: [404],
+    },
+  },
   "/coverage": {
     get: {
       id: "coverage",
@@ -202,7 +223,7 @@ const failureTexts: Readonly<Record<number, string>> = {
   400: "ข้อมูลที่ส่งมาไม่ถูกต้อง",
   401: "ไม่มี token หรือ token ผิด",
   403: "เรียกจากหน้าเว็บ จากเครื่องอื่นโดย server ไม่ได้ตั้ง token หรือ server เป็นแบบอ่านอย่างเดียว",
-  404: "ไม่มี mock, response, preset หรือ store นี้",
+  404: "ไม่มี mock, response, preset, store หรือการเชื่อมต่อนี้",
   422: "project ยังตั้งค่าไม่พร้อม เช่น ไม่มีไฟล์ OpenAPI",
   502: "ดึง project จาก git ไม่ได้",
 };

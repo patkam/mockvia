@@ -1,4 +1,5 @@
 import type {
+  ConnectionsAnswer,
   ControlErrorCode,
   CoverageReport,
   Diagnostic,
@@ -13,7 +14,9 @@ import type {
   ReloadAnswer,
   RoutesAnswer,
   SampleRequest,
+  SentAnswer,
   SessionsAnswer,
+  SocketSend,
   StateAnswer,
   StateItem,
 } from "./contract.js";
@@ -110,9 +113,10 @@ export class ControlClient {
     return this.#ask("POST", "reset");
   }
 
-  log({ after, route }: LogFilter = {}): Promise<LogAnswer> {
+  log({ after, before, route }: LogFilter = {}): Promise<LogAnswer> {
     return this.#ask("GET", "log", undefined, {
       ...(after !== undefined && { after: String(after) }),
+      ...(before !== undefined && { before: String(before) }),
       ...(route !== undefined && { route }),
     });
   }
@@ -123,6 +127,14 @@ export class ControlClient {
 
   match(request: SampleRequest): Promise<MatchAnswer> {
     return this.#ask("POST", "match", request);
+  }
+
+  connections(): Promise<ConnectionsAnswer> {
+    return this.#ask("GET", "ws");
+  }
+
+  sendToSocket(route: string, message: SocketSend): Promise<SentAnswer> {
+    return this.#ask("POST", `ws/${encodeURIComponent(route)}/send`, message);
   }
 
   startCoverage(): Promise<CoverageReport> {

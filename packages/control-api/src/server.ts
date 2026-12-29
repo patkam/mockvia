@@ -1,4 +1,5 @@
 import type {
+  ConnectionsAnswer,
   DriftAnswer,
   Health,
   LogAnswer,
@@ -6,6 +7,7 @@ import type {
   OverridesAnswer,
   ReloadAnswer,
   RoutesAnswer,
+  SentAnswer,
   SessionsAnswer,
   StateAnswer,
 } from "@mockvia/control-client";
@@ -33,6 +35,7 @@ import {
   observedQuery,
   overrideBody,
   presetBody,
+  sendBody,
   sessionQuery,
   stateBody,
   stateResetBody,
@@ -159,12 +162,18 @@ function addReading(
     routesOf(engine, engine.peek(sessionOf(request))),
   );
   app.get("/log", async ({ query }): Promise<LogAnswer> => {
-    const { after = 0, route, session } = logQuery.parse(query);
+    const {
+      after = 0,
+      before = Number.POSITIVE_INFINITY,
+      route,
+      session,
+    } = logQuery.parse(query);
     const { entries, lastId, id } = engine.log;
     return {
       entries: entries.filter(
         (entry) =>
           entry.id > after &&
+          entry.id < before &&
           (route ?? entry.mock) === entry.mock &&
           (session ?? entry.session) === entry.session,
       ),
@@ -225,6 +234,28 @@ function addForcing(
   });
   app.post("/reset", async (request) =>
     change(request, (session) => session.resetOverrides()),
+  );
+}
+
+function addSockets(app: FastifyInstance, { engine }: ControlledProject): void {
+  app.get(
+    "/ws",
+    async ({ query }): Promise<ConnectionsAnswer> => ({
+      connections: engine.sockets.list(observedQuery.parse(query).session),
+    }),
+  );
+  app.post<Named<"route">>(
+    "/ws/:route/send",
+    async ({ params, body, query }): Promise<SentAnswer> => {
+      const { connection, response, ...message } = sendBody.parse(body);
+      const { session } = observedQuery.parse(query);
+      const sent = engine.sockets.send(params.route, {
+        response: response ?? { messages: [message] },
+        connection,
+        session,
+      });
+      return { sent };
+    },
   );
 }
 
@@ -327,7 +358,8 @@ function buildApp(
   });
   app.register(
     async (scope) => {
-      for (const add of [addReading, addForcing, addMemory, addDrift]) {
+      const parts = [addReading, addForcing, addSockets, addMemory, addDrift];
+      for (const add of parts) {
         add(scope, project, options);
       }
     },

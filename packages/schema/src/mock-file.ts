@@ -23,6 +23,8 @@ export const methods = [
 ] as const;
 
 export const faults = ["timeout", "reset", "empty"] as const;
+export const messageFaults = ["timeout", "reset"] as const;
+export const defaultCloseCode = 1000;
 
 const longestDelayMs = 2 ** 31 - 1;
 const reservedByWindows = /^(con|prn|aux|nul|(com|lpt)[1-9])$/;
@@ -113,6 +115,66 @@ const responseFakeSchema = z.strictObject({
     .describe("ภาษาของ {{fake.*}} ใน response นี้ ไม่ใส่คือตาม project"),
 });
 
+const delaySchema = z.int().min(0).max(longestDelayMs).optional();
+
+const longestCloseReason = 123;
+
+export function isCloseCode(code: number): boolean {
+  return (
+    (code >= 1000 && code <= 1014 && ![1004, 1005, 1006].includes(code)) ||
+    (code >= 3000 && code <= 4999)
+  );
+}
+
+export const closeSchema = z.strictObject({
+  code: z
+    .int()
+    .refine(isCloseCode, "ใช้ได้เฉพาะ 1000-1003, 1007-1014 และ 3000-4999")
+    .optional()
+    .describe(`close code ไม่ใส่คือ ${defaultCloseCode}`),
+  reason: z
+    .string()
+    .refine(
+      (text) => new TextEncoder().encode(text).length <= longestCloseReason,
+      `ยาวได้ไม่เกิน ${longestCloseReason} ไบต์ ภาษาไทยใช้ตัวละ 3 ไบต์`,
+    )
+    .optional()
+    .describe("เหตุผลที่ส่งไปพร้อม close code"),
+});
+
+const messageKinds = ["body", "close", "fault"] as const;
+
+export const messageSchema = z
+  .strictObject({
+    body: jsonSchema
+      .optional()
+      .describe(
+        "ข้อความที่ส่ง JSON หรือข้อความธรรมดา ใส่ template เช่น {{body.id}} จากข้อความที่ได้รับได้",
+      ),
+    close: closeSchema.optional().describe("ปิดการเชื่อมต่อด้วย close code"),
+    fault: z
+      .enum(messageFaults)
+      .optional()
+      .describe("reset ตัดการเชื่อมต่อทันที, timeout หยุดตอบแต่ยังเชื่อมต่ออยู่"),
+    delayMs: delaySchema.describe("หน่วงเวลาก่อนรายการนี้ เป็นมิลลิวินาที"),
+  })
+  .refine(
+    (message) =>
+      messageKinds.filter((kind) => message[kind] !== undefined).length === 1,
+    "ต้องมีหนึ่งอย่างจาก body, close, fault",
+  );
+
+const messagesSchema = z
+  .array(messageSchema)
+  .min(1)
+  .superRefine((messages, context) => {
+    for (const [index, { body }] of messages.slice(0, -1).entries()) {
+      if (body !== undefined) continue;
+      const message = "ต้องอยู่ท้ายสุด เพราะหลังจากนี้จะไม่ส่งอะไรอีก";
+      context.addIssue({ code: "custom", path: [index], message });
+    }
+  });
+
 const responseShape = z.strictObject({
   label: labelSchema.optional().describe("ชื่อที่แสดงในแอป"),
   status: z
@@ -142,12 +204,10 @@ const responseShape = z.strictObject({
   fake: responseFakeSchema
     .optional()
     .describe("ค่าของข้อมูลปลอม {{fake.*}} ใน response นี้"),
-  delayMs: z
-    .int()
-    .min(0)
-    .max(longestDelayMs)
+  messages: messagesSchema
     .optional()
-    .describe("หน่วงเวลาก่อนตอบ เป็นมิลลิวินาที"),
+    .describe("ข้อความที่ส่งตามลำดับ ใช้กับ mock ของ WebSocket เท่านั้น"),
+  delayMs: delaySchema.describe("หน่วงเวลาก่อนตอบ เป็นมิลลิวินาที"),
   fault: z
     .enum(faults)
     .optional()
@@ -334,6 +394,12 @@ const mockCheckSchema = sampleRequestSchema.extend({
 
 export const matcherSchema = z.strictObject({
   id: idSchema,
+  when: z
+    .literal("connect")
+    .optional()
+    .describe(
+      "ใช้กับ mock ของ WebSocket เท่านั้น connect คือตรวจตอนเชื่อมต่อ ไม่ใส่คือตรวจข้อความที่ได้รับ",
+    ),
   query: z
     .record(nonEmptyString, conditionValueSchema)
     .optional()
@@ -381,6 +447,12 @@ const graphqlSchema = z.strictObject({
     .describe("field ชั้นบนสุดที่ operation ขอ เช่น user ใช้เมื่อไม่รู้ชื่อ operation"),
 });
 
+const websocketSchema = z.strictObject({
+  connect: idSchema
+    .optional()
+    .describe("id ของ response ที่ส่งเมื่อเชื่อมต่อ ถ้าไม่มี matcher ของการเชื่อมต่อที่ตรง"),
+});
+
 export const mockFileSchema = z.strictObject({
   schemaVersion: mockVersionSchema.optional(),
   id: mockIdSchema.describe("ต้องตรงกับชื่อไฟล์"),
@@ -391,6 +463,9 @@ export const mockFileSchema = z.strictObject({
     .describe(
       "ให้ mock นี้ตอบ GraphQL operation ที่ตรงเท่านั้น รับทั้ง POST และ GET ไม่ใส่ค่าข้างในคือทุก operation",
     ),
+  websocket: websocketSchema
+    .optional()
+    .describe("ให้ mock นี้รับการเชื่อมต่อ WebSocket ต้องใช้ method GET"),
   order: z
     .int()
     .optional()
@@ -412,6 +487,9 @@ export const mockFileSchema = z.strictObject({
 });
 
 export type GraphqlSettings = z.infer<typeof graphqlSchema>;
+export type WebsocketSettings = z.infer<typeof websocketSchema>;
+export type SocketMessage = z.infer<typeof messageSchema>;
+export type SocketClose = z.infer<typeof closeSchema>;
 export type MockFile = z.infer<typeof mockFileSchema>;
 export type MockResponse = z.infer<typeof responseShape>;
 export type Matcher = z.infer<typeof matcherSchema>;
@@ -426,7 +504,10 @@ export type Fault = (typeof faults)[number];
 export const mockFileKeys = [
   mockFileSchema,
   graphqlSchema,
+  websocketSchema,
   responseShape,
+  messageSchema,
+  closeSchema,
   responseFakeSchema,
   labelSchema,
   matcherSchema,

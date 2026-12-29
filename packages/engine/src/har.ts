@@ -1,11 +1,23 @@
 import { STATUS_CODES } from "node:http";
 import packageFile from "../package.json" with { type: "json" };
 import type { LogEntry, LoggedHeader } from "./request-log.js";
+import type { LoggedSocket } from "./socket-log.js";
 
 const httpVersion = "HTTP/1.1";
 
 function headerOf(headers: readonly LoggedHeader[], wanted: string) {
   return headers.find(({ name }) => name.toLowerCase() === wanted)?.value;
+}
+
+function messagesOf({ messages }: LoggedSocket) {
+  return messages
+    .filter(({ kind }) => kind === "message")
+    .map(({ from, time, body }) => ({
+      type: from === "client" ? "send" : "receive",
+      time: Date.parse(time) / 1000,
+      opcode: 1,
+      data: body?.text ?? "",
+    }));
 }
 
 function toHarEntry(entry: LogEntry) {
@@ -52,6 +64,10 @@ function toHarEntry(entry: LogEntry) {
       bodySize: responseBody.size,
     },
     cache: {},
+    ...(entry.websocket && {
+      _resourceType: "websocket",
+      _webSocketMessages: messagesOf(entry.websocket),
+    }),
     timings: { send: 0, wait: durationMs, receive: 0 },
     _mockvia: {
       outcome: entry.outcome,

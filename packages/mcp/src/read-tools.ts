@@ -4,7 +4,7 @@ import type {
   MatchAnswer,
 } from "@mockvia/control-client";
 import { currentDrifts, readReport } from "@mockvia/drift";
-import { MockEngine } from "@mockvia/engine";
+import { type LoggedSocket, MockEngine } from "@mockvia/engine";
 import { idSchema, type MockFile } from "@mockvia/schema";
 import { z } from "zod";
 import { mockIn, placeOf, refuse } from "./problems.js";
@@ -22,6 +22,7 @@ function summaryOf(
     method,
     url,
     graphql,
+    websocket,
     matchers = [],
     responses,
     default: fallback,
@@ -33,15 +34,19 @@ function summaryOf(
     id,
     method,
     ...(graphql && { graphql }),
+    ...(websocket && { websocket }),
     url,
-    responses: Object.entries(responses).map(([name, { label, status }]) => ({
-      id: name,
-      status: status ?? 200,
-      label,
-    })),
+    responses: Object.entries(responses).map(
+      ([name, { label, status = 200, messages = [] }]) => ({
+        id: name,
+        ...(websocket ? { messages: messages.length } : { status }),
+        label,
+      }),
+    ),
     wires: [
       ...matchers.map((matcher) => ({
         matcher: matcher.id,
+        when: matcher.when,
         response: matcher.response ?? null,
       })),
       ...(fallback === undefined
@@ -74,8 +79,24 @@ function shorten(text: string): string | undefined {
     : text;
 }
 
+function socketLineOf({ messages, count, closed }: LoggedSocket) {
+  return {
+    count,
+    closed,
+    latest: messages
+      .slice(-usualEntries)
+      .map(({ body, tried, warnings, time: _time, ...message }) => ({
+        ...message,
+        text: body && shorten(body.text),
+        notMatched: tried && missesIn(tried),
+        warnings: warnings.length > 0 ? warnings : undefined,
+      })),
+  };
+}
+
 function lineOf({
   tried,
+  websocket,
   body,
   responseBody,
   warnings,
@@ -89,6 +110,7 @@ function lineOf({
     ...entry,
     body: shorten(body.text),
     responseBody: shorten(responseBody.text),
+    websocket: websocket && socketLineOf(websocket),
     notMatched: missesIn(tried),
     warnings: warnings.length > 0 ? warnings : undefined,
   };
@@ -168,6 +190,12 @@ export function readTools(project: Project, server: RunningServer): Tool[] {
       description:
         "ถามว่า request นี้จะได้ mock, matcher และ response ไหน พร้อมเหตุผลของ matcher ที่ไม่ตรง โดยไม่ส่ง request จริง ใช้ตรวจหลังสร้างหรือแก้ mock",
       input: z.strictObject({
+        websocket: z
+          .enum(["connect", "message"])
+          .optional()
+          .describe(
+            "ถาม mock ของ WebSocket ตอนเชื่อมต่อ หรือเมื่อหน้าเว็บส่งข้อความใน body ใช้ method GET",
+          ),
         method: z.string().min(1).describe("เช่น POST"),
         url: z.string().min(1).describe("path พร้อม query เช่น /users?name=xxx"),
         headers: z.record(z.string(), z.string()).optional(),
@@ -175,17 +203,26 @@ export function readTools(project: Project, server: RunningServer): Tool[] {
         session,
       }),
       isReading: true,
-      run: async ({ method, url, headers = {}, body, session: name }) => {
+      run: async ({
+        websocket,
+        method,
+        url,
+        headers = {},
+        body,
+        session: name,
+      }) => {
         const isText = typeof body === "string";
         const hasType = Object.keys(headers).some((header) =>
           /^content-type$/i.test(header),
         );
         const request = {
+          ...(websocket && { websocket }),
           method: method.toUpperCase(),
           url,
           headers: {
             ...(body !== undefined &&
-              !hasType && {
+              !hasType &&
+              !websocket && {
                 "content-type": isText ? "text/plain" : "application/json",
               }),
             ...headers,

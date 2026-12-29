@@ -17,6 +17,7 @@ import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import {
   copyOf,
+  kindOf,
   matcherOf,
   moved,
   sampleRequest,
@@ -45,11 +46,13 @@ import { StaleNotice } from "../drift/stale-notice.js";
 import { useChecks } from "../projects/checks.js";
 import { CurlDialog } from "./curl-dialog.js";
 import { type OpenMock, type Selection, useDrafts } from "./drafts.js";
-import { GraphqlProvider } from "./graphql-context.js";
+import type { WireSource } from "./flow-parts.js";
+import { KindProvider } from "./kind-context.js";
 import { MatcherTabs } from "./matcher-editor.js";
 import { MatcherList } from "./matcher-list.js";
 import { OverrideChips } from "./mocks-page.js";
 import { ResponseTabs, ResponseTop } from "./response-editor.js";
+import { SendCard } from "./send-message.js";
 import { TestPanel } from "./test-panel.js";
 import { UrlBar } from "./url-bar.js";
 import { WireEditor } from "./wire-editor.js";
@@ -80,6 +83,10 @@ function useProblemText() {
         return t("problems.duplicateRow", { ...problem });
       case "matcherJson":
         return t("problems.matcherJson", { ...problem });
+      case "message": {
+        const message = t("message", { position: problem.position });
+        return `${problem.response}, ${message}: ${t(`problems.${problem.problem}`)}`;
+      }
       default:
         return `${problem.response}: ${t(`problems.${problem.code}`)}`;
     }
@@ -311,7 +318,7 @@ function OpenMockPage({
 
   const { draft } = opened;
   const { base, matchers } = draft;
-  const isGraphql = draft.graphql !== undefined;
+  const kind = kindOf(draft);
   const madeFrom = base && generated[base.id];
   const dataFrom = Object.values(base?.responses ?? {}).find(
     ({ resource }) => resource !== undefined,
@@ -382,23 +389,24 @@ function OpenMockPage({
       set(id, { ...opened, selection: next });
       part.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     },
-    onWire: (matcher: number | "default", response: number | undefined) =>
-      change(
-        matcher === "default"
-          ? { ...draft, fallback: response }
-          : {
-              ...draft,
-              matchers: matchers.map((other) =>
-                other.key === matcher ? { ...other, response } : other,
-              ),
-            },
-      ),
+    onWire: (from: WireSource, response: number | undefined) => {
+      if (from === "default") return change({ ...draft, fallback: response });
+      if (from === "connect") {
+        return change({ ...draft, websocket: { connect: response } });
+      }
+      change({
+        ...draft,
+        matchers: matchers.map((other) =>
+          other.key === from ? { ...other, response } : other,
+        ),
+      });
+    },
     onMove: (from: number, to: number) =>
       change({ ...draft, matchers: moved(matchers, from, to) }),
   };
 
   return (
-    <GraphqlProvider value={isGraphql}>
+    <KindProvider value={kind}>
       <PageHeader
         title={draft.id}
         above={
@@ -498,12 +506,14 @@ function OpenMockPage({
           <span className="text-soft">{t("overrideNow")}</span>
           <OverrideChips mock={file} />
           <span className="flex-1" />
-          <Button
-            size="small"
-            onClick={() => go({ name: "drift", mock: file.id })}
-          >
-            {t("checkMock")}
-          </Button>
+          {!file.websocket && (
+            <Button
+              size="small"
+              onClick={() => go({ name: "drift", mock: file.id })}
+            >
+              {t("checkMock")}
+            </Button>
+          )}
         </div>
       )}
       <div className="grid grid-cols-1 items-start gap-3 min-[1180px]:grid-cols-[minmax(0,1fr)_350px]">
@@ -579,30 +589,33 @@ function OpenMockPage({
             />
           </div>
         </div>
-        <TestPanel
-          mock={draft.id}
-          request={request}
-          reply={reply}
-          error={error}
-          blocked={problems.length > 0}
-          onChange={(next) => set(id, { ...opened, request: next })}
-          onKeep={
-            request.graphql &&
-            ((body) =>
-              set(id, {
-                ...opened,
-                draft: { ...draft, check: { ...draft.check, body } },
-                request,
-              }))
-          }
-          onFill={() => {
-            const matcher =
-              selection?.type === "matcher"
-                ? matchers.find(({ key }) => key === selection.key)
-                : undefined;
-            set(id, { ...opened, request: sampleRequest(draft, matcher) });
-          }}
-        />
+        <div className="flex min-w-0 flex-col gap-3">
+          <TestPanel
+            mock={draft.id}
+            request={request}
+            reply={reply}
+            error={error}
+            blocked={problems.length > 0}
+            onChange={(next) => set(id, { ...opened, request: next })}
+            onKeep={
+              request.graphql &&
+              ((body) =>
+                set(id, {
+                  ...opened,
+                  draft: { ...draft, check: { ...draft.check, body } },
+                  request,
+                }))
+            }
+            onFill={() => {
+              const matcher =
+                selection?.type === "matcher"
+                  ? matchers.find(({ key }) => key === selection.key)
+                  : undefined;
+              set(id, { ...opened, request: sampleRequest(draft, matcher) });
+            }}
+          />
+          {file?.websocket && <SendCard mock={file} />}
+        </div>
       </div>
       {deleting && (
         <Dialog
@@ -634,18 +647,18 @@ function OpenMockPage({
           onRead={(read) => {
             const added = withMatcher(draft);
             const matcher = {
-              ...matcherOf(read, added.matcher.id, isGraphql),
+              ...matcherOf(read, added.matcher.id, kind),
               key: added.matcher.key,
             };
             set(id, {
               draft: { ...draft, matchers: [...matchers, matcher] },
               selection: { type: "matcher", key: matcher.key },
-              request: testRequestOf(read, isGraphql),
+              request: testRequestOf(read, kind),
             });
           }}
         />
       )}
-    </GraphqlProvider>
+    </KindProvider>
   );
 }
 

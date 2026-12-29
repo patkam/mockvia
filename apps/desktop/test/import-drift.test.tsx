@@ -243,7 +243,7 @@ test("a mock that differs from OpenAPI gets a badge and is fixed", async () => {
   );
   expect(JSON.parse(await textOf("ตอนนี้"))).toEqual({ name: "Bob" });
   await user.click(await button("บันทึก"));
-  await (await mock()).findByText("ตรง");
+  await waitFor(async () => (await mock()).getByText("ตรง"));
   expect(await read("routes/user.yaml")).toMatch(/name: Bob.*age: 20/s);
   await user.click(await button("ดูทุก mock"));
   await user.click(await button(/^ตรวจไม่ได้/));
