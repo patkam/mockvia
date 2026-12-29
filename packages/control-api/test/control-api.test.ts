@@ -449,3 +449,34 @@ test("the OpenAPI document describes what is really answered", async () => {
   });
   answers.match.parse(await match.json());
 });
+
+test("GraphQL operations are named in the match, the log and the coverage", async () => {
+  const { client, send, ask } = await openControl({
+    "routes/get-user.yaml": `schemaVersion: 2
+id: get-user
+method: POST
+url: /graphql
+graphql: { type: query, operation: GetUser }
+default: ok
+responses: { ok: { body: { data: { user: { id: "1" } } } } }
+`,
+  });
+  const query = "query GetUser { user { id } }";
+  await send("/graphql", { query });
+  const graphql = { type: "query", name: "GetUser", fields: ["user"] };
+  const { entries } = await client.log();
+  expect(entries).toMatchObject([{ mock: "get-user", graphql }]);
+  const headers = { "Content-Type": "application/json" };
+  const body = JSON.stringify({ query });
+  const sent = { method: "POST", url: "/graphql", headers, body };
+  expect(await client.match(sent)).toMatchObject({ mock: "get-user", graphql });
+  answers.log.parse(await (await ask("log")).json());
+  answers.coverage.parse(await (await ask("coverage")).json());
+  answers.routes.parse(await (await ask("routes")).json());
+  answers.match.parse(await client.match(sent));
+  const { mocks } = await client.coverage();
+  expect(mocks.find(({ mock }) => mock === "get-user")).toMatchObject({
+    graphql: { type: "query", operation: "GetUser" },
+    wires: [{ matcher: null, count: 1 }],
+  });
+});

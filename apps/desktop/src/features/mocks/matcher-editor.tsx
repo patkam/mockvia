@@ -20,10 +20,14 @@ import {
 } from "../../model/draft.js";
 import { isNamed, type Row } from "../../model/rows.js";
 import { fieldCheck, headerNames, regexCheck } from "./checks.js";
+import { useIsGraphql } from "./graphql-context.js";
 import { GroupEditor } from "./group-editor.js";
 import { KeyValueTable } from "./key-value-table.js";
 
 const bodyModes = ["none", "json", "fields", "form", "regex"] as const;
+const variableModes = ["none", "json", "fields"] as const;
+const tabNames = ["params", "headers", "body", "state"] as const;
+const graphqlTabs = ["body", "headers", "params", "state"] as const;
 const emptiness = ["any", "empty", "filled"] as const;
 
 type Tab = "params" | "headers" | "body" | "state";
@@ -38,13 +42,16 @@ const countOf = (rows: readonly Row[]) =>
 
 function JsonConditions({ matcher, onChange }: EditorProps) {
   const { t } = useTranslation("editor");
+  const isGraphql = useIsGraphql();
   const read = conditionsInJson(matcher.json);
   const { left } = jsonOfFields(matcher.fields);
   return (
     <>
-      <p className="text-muted text-xs">{t("jsonHelp")}</p>
+      <p className="text-muted text-xs">
+        {t(isGraphql ? "variablesHelp" : "jsonHelp")}
+      </p>
       <JsonEditor
-        label={t("bodyJson")}
+        label={t(isGraphql ? "variablesJson" : "bodyJson")}
         optional
         value={matcher.json}
         onChange={(json) => onChange(withJson(matcher, json))}
@@ -101,21 +108,36 @@ function RegexBody({ matcher, onChange }: EditorProps) {
 
 function BodyTab({ matcher, onChange }: EditorProps) {
   const { t } = useTranslation("editor");
+  const isGraphql = useIsGraphql();
   const { bodyMode } = matcher;
+  const isListed = (variableModes as readonly BodyMode[]).includes(bodyMode);
+  const modes: readonly BodyMode[] = !isGraphql
+    ? bodyModes
+    : isListed
+      ? variableModes
+      : [...variableModes, bodyMode];
   return (
     <>
       <div>
         <Segmented<BodyMode>
-          label={t("bodyMode")}
+          label={t(isGraphql ? "variablesMode" : "bodyMode")}
           value={bodyMode}
-          options={bodyModes.map((value) => ({
+          options={modes.map((value) => ({
             value,
-            label: t(`bodyModes.${value}`),
+            label: t(
+              isGraphql && value === "none"
+                ? "anyVariables"
+                : `bodyModes.${value}`,
+            ),
           }))}
           onChange={(mode) => onChange(withBodyMode(matcher, mode))}
         />
       </div>
-      {bodyMode === "none" && <p className="text-soft">{t("bodyNoneHelp")}</p>}
+      {bodyMode === "none" && (
+        <p className="text-soft">
+          {t(isGraphql ? "variablesNoneHelp" : "bodyNoneHelp")}
+        </p>
+      )}
       {bodyMode === "json" && (
         <JsonConditions matcher={matcher} onChange={onChange} />
       )}
@@ -126,7 +148,13 @@ function BodyTab({ matcher, onChange }: EditorProps) {
           rows={matcher.fields}
           check={fieldCheck}
           above={
-            <span className="text-muted text-xs">{t(`${bodyMode}Help`)}</span>
+            <span className="text-muted text-xs">
+              {t(
+                isGraphql && bodyMode === "fields"
+                  ? "variableFieldsHelp"
+                  : `${bodyMode}Help`,
+              )}
+            </span>
           }
           onChange={(fields) => onChange({ ...matcher, fields })}
         />
@@ -183,6 +211,8 @@ export function MatcherTabs({
   onChange,
 }: EditorProps & { store: string }) {
   const { t } = useTranslation("editor");
+  const isGraphql = useIsGraphql();
+  const names = isGraphql ? graphqlTabs : tabNames;
   const { query, headers, bodyMode, fields, state } = matcher;
   const counts: Record<Tab, number> = {
     params: countOf(query),
@@ -194,23 +224,20 @@ export function MatcherTabs({
       Number(state.missing !== ""),
   };
   const [tab, setTab] = useState<Tab>(
-    () =>
-      (["params", "headers", "body", "state"] as const).find(
-        (name) => counts[name] > 0,
-      ) ?? "params",
+    () => names.find((name) => counts[name] > 0) ?? names[0],
   );
   return (
     <>
       <Tabs
         label={t("conditions")}
         value={tab}
-        tabs={(["params", "headers", "body", "state"] as const).map(
-          (value) => ({
-            value,
-            label: t(`tabs.${value}`),
-            count: counts[value],
-          }),
-        )}
+        tabs={names.map((value) => ({
+          value,
+          label: t(
+            isGraphql && value === "body" ? "tabs.variables" : `tabs.${value}`,
+          ),
+          count: counts[value],
+        }))}
         onChange={setTab}
       >
         {tab === "params" && (

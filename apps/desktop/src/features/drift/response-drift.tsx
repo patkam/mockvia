@@ -5,7 +5,7 @@ import { EngineText } from "../../app/failures.js";
 import { Button } from "../../components/ui/button.js";
 import { Chip } from "../../components/ui/chip.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
-import { type Drift, useTimeText } from "./drifts.js";
+import { type Drift, sideOf, useTimeText } from "./drifts.js";
 import { FixDialog, type FixWay } from "./fix-dialog.js";
 
 const tones = {
@@ -14,15 +14,21 @@ const tones = {
   unchecked: "neutral",
 } as const;
 
-function Changes({ drift: { against, response, check } }: { drift: Drift }) {
+function Changes({
+  drift: { response, check },
+  side,
+}: {
+  drift: Drift;
+  side: ReturnType<typeof sideOf>;
+}) {
   const { t } = useTranslation("drift");
   return (
-    <Table aria-label={`${response} ${t(`sides.${against}`)}`}>
+    <Table aria-label={`${response} ${t(`sides.${side}`)}`}>
       <thead>
         <tr>
           <HeadCell>{t("field")}</HeadCell>
           <HeadCell>{t("inMock")}</HeadCell>
-          <HeadCell>{t(`sides.${against}`)}</HeadCell>
+          <HeadCell>{t(`sides.${side}`)}</HeadCell>
         </tr>
       </thead>
       <tbody>
@@ -62,6 +68,7 @@ export function ResponseDrift({
 }) {
   const { t } = useTranslation("drift");
   const timeText = useTimeText();
+  const side = sideOf(drift.against, mock);
   const [fixing, setFixing] = useState<FixWay>();
   const { response, against, check } = drift;
   const { result, reason, changes, checkedAt } = check;
@@ -74,7 +81,7 @@ export function ResponseDrift({
         <Chip tone={tones[result]}>{t(`results.${result}`)}</Chip>
         <span className="font-mono">{response}</span>
         <span className="text-muted">
-          {`${t(`sides.${against}`)} · ${t("lastCheck", { time: timeText(checkedAt) })}`}
+          {`${t(`sides.${side}`)} · ${t("lastCheck", { time: timeText(checkedAt) })}`}
         </span>
       </div>
       {reason !== undefined && (
@@ -82,7 +89,7 @@ export function ResponseDrift({
           <EngineText text={reason} />
         </p>
       )}
-      {changes.length > 0 && <Changes drift={drift} />}
+      {changes.length > 0 && <Changes drift={drift} side={side} />}
       {changes.length > 0 && result === "same" && (
         <p className="text-muted text-xs">{t("optionalOnly")}</p>
       )}
@@ -94,7 +101,7 @@ export function ResponseDrift({
             </Button>
           )}
           <Button size="small" onClick={() => setFixing("replace")}>
-            {t(`replace.${against}`)}
+            {t(`replace.${side}`)}
           </Button>
         </div>
       )}

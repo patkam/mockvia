@@ -17,6 +17,7 @@
 - [อ่าน request log](request-log.md)
 - [อัด mock จาก API จริง](record.md)
 - [สร้าง API จาก db.json](resources.md)
+- [Mock API แบบ GraphQL](graphql.md)
 - [นำเข้า mock และหา mock ที่เก่าแล้ว](import.md)
 - [ใช้ Mockvia คู่กับ Probevia](probevia.md)
 - [ให้ Claude จัดการ mock](claude.md)

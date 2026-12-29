@@ -17,7 +17,7 @@ import { defineTool, type Tool } from "./tool.js";
 const mockId = idSchema.describe("id ของ mock");
 const matcherId = idSchema.describe("id ของ matcher ใน mock นี้");
 const responseId = idSchema.describe("id ของ response ใน mock นี้");
-const { method, url, order, state } = mockFileSchema.shape;
+const { method, url, graphql, order, state } = mockFileSchema.shape;
 
 type Filled<Item> = {
   [Key in keyof Item]: Exclude<Item[Key], null>;
@@ -106,7 +106,7 @@ export function editTools(project: Project, server: RunningServer): Tool[] {
     defineTool({
       name: "create_mock",
       description:
-        'สร้าง mock ใหม่ทั้งตัวในครั้งเดียว: method, url, responses, matchers ที่โยงไป response ด้วย id และ default เมื่อไม่มี matcher ไหนตรง เช่น matcher { id: "right", body: { fields: { username: "user" } }, response: "ok" }',
+        'สร้าง mock ใหม่ทั้งตัวในครั้งเดียว: method, url, responses, matchers ที่โยงไป response ด้วย id และ default เมื่อไม่มี matcher ไหนตรง เช่น matcher { id: "right", body: { fields: { username: "user" } }, response: "ok" } ถ้าเป็น GraphQL ให้ใส่ graphql เช่น { type: "query", operation: "GetUser" } หนึ่ง mock ต่อหนึ่ง operation ใช้ method POST และจับคู่ตัวแปรด้วย body.fields ชื่อ variables.<ชื่อ>',
       input: mockFileSchema.omit({ schemaVersion: true }),
       run: async (mock) =>
         tell(
@@ -118,12 +118,13 @@ export function editTools(project: Project, server: RunningServer): Tool[] {
     defineTool({
       name: "update_mock",
       description:
-        "แก้ method, url, order, store หรือเปลี่ยน id ของ mock ใส่เฉพาะค่าที่จะเปลี่ยน แก้ response, matcher และเส้นด้วย tool อื่น",
+        "แก้ method, url, graphql, order, store หรือเปลี่ยน id ของ mock ใส่เฉพาะค่าที่จะเปลี่ยน แก้ response, matcher และเส้นด้วย tool อื่น",
       input: z.strictObject({
         mock: mockId,
         newId: idSchema.optional().describe("id ใหม่ ชื่อไฟล์และ preset เปลี่ยนตาม"),
         method: method.optional(),
         url: url.optional(),
+        graphql: graphql.unwrap().nullable().optional(),
         order: order.unwrap().nullable().optional(),
         state: state.unwrap().nullable().optional(),
       }),

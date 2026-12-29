@@ -1,4 +1,4 @@
-import type { MockFile } from "@mockvia/schema";
+import { endpointKey, type MockFile } from "@mockvia/schema";
 import { useQueryClient } from "@tanstack/react-query";
 import { ClipboardPaste, Copy, Plus, Save, Trash2 } from "lucide-react";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
@@ -19,10 +19,10 @@ import {
   copyOf,
   matcherOf,
   moved,
-  responseTemplates,
   sampleRequest,
+  sentRequest,
   type TestRequest,
-  templateNames,
+  templatesOf,
   testRequestOf,
   withMatcher,
   withoutResponse,
@@ -45,6 +45,7 @@ import { StaleNotice } from "../drift/stale-notice.js";
 import { useChecks } from "../projects/checks.js";
 import { CurlDialog } from "./curl-dialog.js";
 import { type OpenMock, type Selection, useDrafts } from "./drafts.js";
+import { GraphqlProvider } from "./graphql-context.js";
 import { MatcherTabs } from "./matcher-editor.js";
 import { MatcherList } from "./matcher-list.js";
 import { OverrideChips } from "./mocks-page.js";
@@ -273,7 +274,7 @@ function useTestReply(draft: MockDraft, request: TestRequest, ready: boolean) {
       path,
       mock: mockFile(draft),
       previousId: draft.base?.id ?? null,
-      request: { ...request, headers },
+      request: { ...sentRequest(request), headers },
     };
   }, [draft, path, request]);
   const { data, error } = useProjectQuery("mock.test", useDeferredValue(test), {
@@ -310,6 +311,7 @@ function OpenMockPage({
 
   const { draft } = opened;
   const { base, matchers } = draft;
+  const isGraphql = draft.graphql !== undefined;
   const madeFrom = base && generated[base.id];
   const dataFrom = Object.values(base?.responses ?? {}).find(
     ({ resource }) => resource !== undefined,
@@ -327,8 +329,7 @@ function OpenMockPage({
   const twin = mocks.find(
     (mock) =>
       mock.id !== base?.id &&
-      mock.method === draft.method &&
-      JSON.stringify(mock.url) === JSON.stringify(mockFile(draft).url),
+      endpointKey(mock) === endpointKey(mockFile(draft)),
   );
   const isChangedElsewhere =
     unsaved &&
@@ -397,7 +398,7 @@ function OpenMockPage({
   };
 
   return (
-    <>
+    <GraphqlProvider value={isGraphql}>
       <PageHeader
         title={draft.id}
         above={
@@ -474,7 +475,12 @@ function OpenMockPage({
         />
       )}
       {twin && (
-        <Notice tone="warning" title={t("sameUrl", { mock: twin.id })} />
+        <Notice
+          tone="warning"
+          title={t(draft.graphql ? "sameOperation" : "sameUrl", {
+            mock: twin.id,
+          })}
+        />
       )}
       {madeFrom !== undefined && (
         <p className="text-soft">
@@ -525,15 +531,11 @@ function OpenMockPage({
                 </Button>
               }
             >
-              {templateNames.map((name) => (
+              {templatesOf(draft).map(([name, template]) => (
                 <MenuItem
                   key={name}
                   onClick={() => {
-                    const next = withResponse(
-                      draft,
-                      name,
-                      responseTemplates[name],
-                    );
+                    const next = withResponse(draft, name, template);
                     change(next.draft, {
                       type: "response",
                       key: next.response.key,
@@ -584,6 +586,15 @@ function OpenMockPage({
           error={error}
           blocked={problems.length > 0}
           onChange={(next) => set(id, { ...opened, request: next })}
+          onKeep={
+            request.graphql &&
+            ((body) =>
+              set(id, {
+                ...opened,
+                draft: { ...draft, check: { ...draft.check, body } },
+                request,
+              }))
+          }
           onFill={() => {
             const matcher =
               selection?.type === "matcher"
@@ -623,18 +634,18 @@ function OpenMockPage({
           onRead={(read) => {
             const added = withMatcher(draft);
             const matcher = {
-              ...matcherOf(read, added.matcher.id),
+              ...matcherOf(read, added.matcher.id, isGraphql),
               key: added.matcher.key,
             };
             set(id, {
               draft: { ...draft, matchers: [...matchers, matcher] },
               selection: { type: "matcher", key: matcher.key },
-              request: testRequestOf(read),
+              request: testRequestOf(read, isGraphql),
             });
           }}
         />
       )}
-    </>
+    </GraphqlProvider>
   );
 }
 

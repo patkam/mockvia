@@ -16,6 +16,7 @@ export interface MockCoverage {
   mock: string;
   method: MockFile["method"];
   url: MockFile["url"];
+  graphql?: MockFile["graphql"];
   wires: WireUse[];
   overrides: OverrideUse[];
 }
@@ -65,6 +66,7 @@ export class Coverage {
     id,
     method,
     url,
+    graphql,
     matchers = [],
     default: fallback,
     responses,
@@ -87,6 +89,13 @@ export class Coverage {
         count: countOf("override", null, response),
       }))
       .filter(({ count }) => count > 0);
-    return { mock: id, method, url, wires, overrides };
+    return {
+      mock: id,
+      method,
+      url,
+      ...(graphql && { graphql }),
+      wires,
+      overrides,
+    };
   }
 }

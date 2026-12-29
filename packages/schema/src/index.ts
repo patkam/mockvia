@@ -1,9 +1,12 @@
 export * from "./common.js";
 export * from "./conditions.js";
 export * from "./diagnostics.js";
+export * from "./endpoint-text.js";
 export { exampleOf } from "./example.js";
 export * from "./fake.js";
 export * from "./field-path.js";
+export { askedAnswer } from "./graphql-answer.js";
+export * from "./graphql-request.js";
 export * from "./json-schema.js";
 export { shadowedMatchers } from "./matcher-order.js";
 export * from "./mock-file.js";

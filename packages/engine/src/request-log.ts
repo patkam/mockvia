@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { hiddenValue, secretHeaders } from "@mockvia/schema";
+import {
+  type GraphqlOperation,
+  hiddenValue,
+  secretHeaders,
+} from "@mockvia/schema";
 import type { Outcome, Reply, TriedMatcher } from "./engine.js";
 import { type HarLog, toHar } from "./har.js";
 import type { HeaderList, StateChange } from "./response.js";
@@ -28,6 +32,7 @@ export interface LogEntry {
   query: LoggedHeader[];
   headers: LoggedHeader[];
   body: LoggedBody;
+  graphql?: GraphqlOperation;
   outcome: Outcome | "proxy" | "cors-preflight";
   mock?: string;
   matcher?: string;
@@ -122,6 +127,7 @@ export class RequestLog {
       })),
       headers: hideSecrets(request.headers),
       body: logBody(request.body, request.bodySize),
+      graphql: match?.graphql,
       outcome: reply.forwarded ? "proxy" : (match?.outcome ?? "cors-preflight"),
       mock: match?.mock,
       matcher: match?.matcher,

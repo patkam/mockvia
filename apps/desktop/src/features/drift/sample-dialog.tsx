@@ -117,7 +117,7 @@ export function SampleDialog({
   const call = useCall();
   const attempt = useAttempt();
   const problemsOf = useSampleProblems();
-  const { method, url, check, matchers = [] } = mock;
+  const { method, url, graphql, check, matchers = [] } = mock;
   const [main, setMain] = useState(() => textOf(check));
   const [send, setSend] = useState(check?.send ?? false);
   const [samples, setSamples] = useState<Record<string, SampleText>>(() =>
@@ -160,10 +160,11 @@ export function SampleDialog({
       }
     >
       <p className="text-soft text-xs">{t("sampleHelp")}</p>
-      {method !== "GET" && method !== "ANY" && (
+      {graphql && <p className="text-soft text-xs">{t("sampleGraphqlHelp")}</p>}
+      {method !== "GET" && method !== "ANY" && graphql?.type !== "query" && (
         <div>
           <Tick
-            label={t("send", { method })}
+            label={t("send", { method: graphql ? "mutation" : method })}
             checked={send}
             onChange={setSend}
           />

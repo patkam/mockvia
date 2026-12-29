@@ -1,4 +1,5 @@
 import type { LogEntry, LoggedHeader } from "@mockvia/engine";
+import { operationText } from "@mockvia/schema";
 import { Download, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,6 @@ import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip, type Tone } from "../../components/ui/chip.js";
 import { CopyButton } from "../../components/ui/copy-button.js";
 import { Input } from "../../components/ui/input.js";
-import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Select } from "../../components/ui/select.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
@@ -29,6 +29,7 @@ import {
 import { toCurl } from "../../model/curl.js";
 import { mockDraft } from "../../model/draft.js";
 import { useDrafts } from "../mocks/drafts.js";
+import { EndpointMethod, RequestName } from "../mocks/endpoint.js";
 import { BodyText, TriedList } from "../mocks/test-panel.js";
 
 const pageSize = 200;
@@ -77,7 +78,7 @@ export function isShown(
   const text = path.trim().toLowerCase();
   const group = entry.status === null ? "none" : String(entry.status)[0];
   return (
-    `${entry.method} ${entry.url} ${entry.mock ?? ""}`
+    `${entry.method} ${entry.url} ${entry.graphql ? operationText(entry.graphql) : ""} ${entry.mock ?? ""}`
       .toLowerCase()
       .includes(text) &&
     (status === "all" || group === status) &&
@@ -155,14 +156,15 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
     if (!file) return;
     const { draft } = open[file.id] ?? { draft: mockDraft(file) };
     const added = withMatcher(draft);
+    const isGraphql = draft.graphql !== undefined;
     const matcher = {
-      ...matcherOf(request, added.matcher.id),
+      ...matcherOf(request, added.matcher.id, isGraphql),
       key: added.matcher.key,
     };
     set(file.id, {
       draft: { ...draft, matchers: [...draft.matchers, matcher] },
       selection: { type: "matcher", key: matcher.key },
-      request: testRequestOf(request),
+      request: testRequestOf(request, isGraphql),
     });
     go({ name: "mock", draft: file.id });
   };
@@ -172,7 +174,7 @@ function EntryDetails({ entry }: { entry: LogEntry }) {
       className="flex min-w-0 flex-col gap-2.5 p-3"
     >
       <p className="select-text font-mono text-xs [overflow-wrap:anywhere]">
-        <MethodName method={entry.method} /> {entry.url}
+        <EndpointMethod {...entry} /> <RequestName {...entry} />
       </p>
       {entry.session !== undefined && (
         <p className="select-text text-soft text-xs [overflow-wrap:anywhere]">
@@ -394,7 +396,7 @@ export function LogPage({ session: opened }: { session?: string | undefined }) {
                         {time.format(new Date(entry.time))}
                       </Cell>
                       <Cell>
-                        <MethodName method={entry.method} />
+                        <EndpointMethod {...entry} />
                       </Cell>
                       <Cell>
                         <button
@@ -404,7 +406,7 @@ export function LogPage({ session: opened }: { session?: string | undefined }) {
                           onClick={() => setSelected(entry.id)}
                           className="block w-full truncate text-left font-mono text-xs hover:underline"
                         >
-                          {entry.url}
+                          <RequestName {...entry} />
                         </button>
                       </Cell>
                       <Cell>

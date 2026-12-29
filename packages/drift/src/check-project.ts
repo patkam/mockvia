@@ -2,6 +2,7 @@ import {
   type ApiDocument,
   locationOf,
   openApiDocument,
+  openGraphql,
 } from "@mockvia/importers";
 import {
   type MockFile,
@@ -10,7 +11,9 @@ import {
   writtenMocks,
 } from "@mockvia/schema";
 import type { LoadedProject } from "@mockvia/schema/project-folder";
+import type { GraphQLSchema } from "graphql";
 import { type Against, type Finding, unchecked } from "./check.js";
+import { checkWithGraphql } from "./graphql-check.js";
 import { checkWithRealApi, RealApi } from "./live-check.js";
 import { checkWithOpenApi } from "./openapi-check.js";
 import { type ResponseDrift, saveDrifts } from "./report.js";
@@ -36,6 +39,44 @@ export function openProjectDocument(
     ]);
   }
   return openApiDocument(locationOf(folder, openapi));
+}
+
+export function openProjectGraphql({
+  folder,
+  project: { graphql },
+}: LoadedProject): Promise<GraphQLSchema> {
+  if (graphql === undefined) {
+    throw new MockviaError([
+      { file: folder, message: "ให้ตั้งไฟล์หรือ URL ของ GraphQL schema ก่อน" },
+    ]);
+  }
+  return openGraphql(locationOf(folder, graphql));
+}
+
+async function documentCheck(
+  loaded: LoadedProject,
+  wanted: readonly MockFile[],
+  openapi: string | undefined,
+): Promise<(mock: MockFile, response: MockResponse) => Finding> {
+  const { graphql, openapi: own } = loaded.project;
+  const isGraphqlOnly = !(openapi ?? own) && graphql !== undefined;
+  const document = isGraphqlOnly
+    ? undefined
+    : await openProjectDocument(loaded, openapi);
+  const schema =
+    graphql !== undefined && wanted.some((mock) => mock.graphql)
+      ? await openProjectGraphql(loaded)
+      : undefined;
+  return (mock, response) => {
+    if (mock.graphql) {
+      return schema
+        ? checkWithGraphql(mock, response, schema)
+        : unchecked("mock นี้เป็น GraphQL ให้ตั้งไฟล์หรือ URL ของ GraphQL schema ก่อน");
+    }
+    return document
+      ? checkWithOpenApi(mock, response, document)
+      : unchecked("ให้ตั้งไฟล์หรือ URL ของ OpenAPI ก่อน");
+  };
 }
 
 type CheckOne = (mock: MockFile, id: string) => Finding | Promise<Finding>;
@@ -73,12 +114,11 @@ async function check(
   const { folder, project, mocks } = loaded;
   let drifts: ResponseDrift[];
   if (against === "openapi") {
-    const document = await openProjectDocument(loaded, openapi);
+    const checkOne = await documentCheck(loaded, wanted, openapi);
     drifts = await checkAll(
       wanted,
       against,
-      (mock, id) =>
-        checkWithOpenApi(mock, mock.responses[id] as MockResponse, document),
+      (mock, id) => checkOne(mock, mock.responses[id] as MockResponse),
       signal,
     );
   } else {
@@ -116,7 +156,8 @@ export async function checkUnasked(
   signal: AbortSignal,
 ): Promise<boolean> {
   const wanted = writtenMocks(loaded).filter(
-    ({ method }) => against === "openapi" || method === "GET",
+    ({ method, graphql }) =>
+      against === "openapi" || method === "GET" || graphql?.type === "query",
   );
   return (await check(loaded, { against, wanted, signal })).isNews;
 }

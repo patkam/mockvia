@@ -32,14 +32,15 @@ By default only programs on the same computer can connect. To open the server to
 export MOCKVIA_TOKEN="$(openssl rand -hex 32)" && mockvia serve --host 0.0.0.0
 ```
 
-| Option         | Meaning                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| `--host`       | the address to listen on; `0.0.0.0` accepts every computer                                             |
-| `--token`      | callers of the control API must send it; prefer `MOCKVIA_TOKEN`, because other users can see options   |
-| `--mock-token` | callers of the mocks must send this one in the `X-Mockvia-Token` header; without it the mocks are open |
-| `--read-only`  | nobody can change overrides, state, the log or coverage through the control API                        |
-| `--cors`       | web pages that may call the mocks, separated by commas; or `true` for all, `false` for no CORS headers |
-| `--public-url` | the URL that others use for the mocks, when the server is behind a reverse proxy                       |
+| Option          | Meaning                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| `--graphql-url` | GraphQL schema only: URL that answers GraphQL, `/graphql` when left out                                |
+| `--host`        | the address to listen on; `0.0.0.0` accepts every computer                                             |
+| `--token`       | callers of the control API must send it; prefer `MOCKVIA_TOKEN`, because other users can see options   |
+| `--mock-token`  | callers of the mocks must send this one in the `X-Mockvia-Token` header; without it the mocks are open |
+| `--read-only`   | nobody can change overrides, state, the log or coverage through the control API                        |
+| `--cors`        | web pages that may call the mocks, separated by commas; or `true` for all, `false` for no CORS headers |
+| `--public-url`  | the URL that others use for the mocks, when the server is behind a reverse proxy                       |
 
 Tokens travel as plain text over `http://`. Put a reverse proxy with HTTPS in front when the network is not your own, and keep real customer data out of mocks. `mockvia serve` never records.
 
@@ -131,10 +132,10 @@ These work on the files, so no server is needed.
 ### import
 
 ```sh
-mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>] [--host <host>] [--path <path>] [--merge-ids]
+mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>] [--graphql-url <path>] [--host <host>] [--path <path>] [--merge-ids]
 ```
 
-Makes mocks from OpenAPI 3, Swagger 2.0, Postman Collection v2.1 or [HAR](import.md#import-a-har-file). A `db.json` in the style of json-server becomes a [resource](resources.md) instead, and the project is created if the folder has none.
+Makes mocks from OpenAPI 3, Swagger 2.0, a [GraphQL schema](graphql.md), Postman Collection v2.1 or [HAR](import.md#import-a-har-file). A `db.json` in the style of json-server becomes a [resource](resources.md) instead, and the project is created if the folder has none.
 
 | Option           | Meaning                                                  |
 | ---------------- | -------------------------------------------------------- |
@@ -153,7 +154,7 @@ Makes mocks from OpenAPI 3, Swagger 2.0, Postman Collection v2.1 or [HAR](import
 mockvia drift [folder] [--openapi <file or URL>] [--live]
 ```
 
-Compares mocks with OpenAPI, and also with the real API when you add `--live`. See [Find outdated mocks](import.md#find-outdated-mocks).
+Compares mocks with the OpenAPI file and the GraphQL schema of the project, and also with the real API when you add `--live`. See [Find outdated mocks](import.md#find-outdated-mocks).
 
 ### mcp
 

@@ -63,7 +63,12 @@ function AppCard() {
   );
 }
 
-function OpenApiField() {
+const sourceHints = {
+  openapi: "openapi.yaml",
+  graphql: "schema.graphql",
+} as const;
+
+function SourceField({ name }: { name: keyof typeof sourceHints }) {
   const { t } = useTranslation("settings");
   const { path, project } = useProject();
   const { pickFile } = usePlatform();
@@ -72,20 +77,20 @@ function OpenApiField() {
   const attempt = useAttempt();
   const save = (text: string) =>
     attempt(() =>
-      call("project.update", { path, changes: { openapi: text || null } }),
+      call("project.update", { path, changes: { [name]: text || null } }),
     );
   const pick = async () => {
-    const file = await pickFile(t("pickOpenapi"));
+    const file = await pickFile(t(`pickSource.${name}`));
     if (file !== undefined) await save(file);
   };
   return (
-    <Field label={t("openapi")} help={t("openapiHelp")}>
+    <Field label={t(name)} help={t(`${name}Help`)}>
       <div className="flex w-full max-w-[560px] items-start gap-1.5">
         <SavedInput
-          aria-label={t("openapi")}
+          aria-label={t(name)}
           className="font-mono"
-          placeholder="openapi.yaml"
-          value={project.openapi ?? ""}
+          placeholder={sourceHints[name]}
+          value={project[name] ?? ""}
           check={(text) => {
             if (text === "") return undefined;
             const read = openApiSourceSchema.safeParse(text);
@@ -94,7 +99,9 @@ function OpenApiField() {
           }}
           onSave={save}
         />
-        <Button onClick={pick}>{t("pick")}</Button>
+        <Button aria-label={t(`pickSource.${name}`)} onClick={pick}>
+          {t("pick")}
+        </Button>
       </div>
     </Field>
   );
@@ -198,7 +205,8 @@ function ProjectCard() {
         <h2 className="font-semibold text-[15px]">{t("project")}</h2>
         <span className="text-muted text-xs">{t("savedAtOnce")}</span>
       </div>
-      <OpenApiField />
+      <SourceField name="openapi" />
+      <SourceField name="graphql" />
       <FakeFields onSave={change} />
       {(["cors", "matchHeader"] as const).map((name) => (
         <div key={name}>

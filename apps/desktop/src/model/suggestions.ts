@@ -6,13 +6,14 @@ import {
 } from "@mockvia/schema";
 import type { MockDraft } from "./draft.js";
 import fakeExamples from "./fake-examples.json" with { type: "json" };
+import { variablePath } from "./graphql.js";
 import { type ConditionSource, conditionsWithin } from "./groups.js";
 import { isNamed, type Row } from "./rows.js";
 
 const plainName = /^[^\s{}|]+$/;
 
 export function templateNamesOf(
-  { url, isRegex, matchers }: MockDraft,
+  { url, isRegex, graphql, matchers }: MockDraft,
   stores: readonly StoreInfo[],
 ): string[] {
   const names = (prefix: string, rows: readonly Row[]) =>
@@ -31,10 +32,15 @@ export function templateNamesOf(
     ...new Set([
       ...params.map((name) => `params.${name}`),
       "body",
-      ...names("body", [
-        ...matchers.flatMap(({ fields }) => fields),
-        ...grouped("body"),
-      ]),
+      ...names(
+        "body",
+        [...matchers.flatMap(({ fields }) => fields), ...grouped("body")].map(
+          (row) =>
+            graphql && isNamed(row)
+              ? { ...row, name: variablePath(row.name) }
+              : row,
+        ),
+      ),
       ...names("query", [
         ...matchers.flatMap(({ query }) => query),
         ...grouped("query"),

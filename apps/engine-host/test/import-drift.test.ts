@@ -171,3 +171,30 @@ it("compares with the real API", async () => {
     { check: { changes: [{ kind: "added", path: "email" }] } },
   ]);
 });
+
+it("keeps the GraphQL schema inside the project and checks it on its own", async () => {
+  const { client, path, read } = await openShop({
+    "shop.graphql": "type Query { me: String }",
+  });
+  const preview = await client.call("import.read", {
+    path,
+    location: "shop.graphql",
+    graphql: { url: "/api" },
+  });
+  expect(preview).toMatchObject({ kind: "graphql", graphql: { url: "/api" } });
+  const mocks = preview.mocks.map(({ mock }) => mock);
+  await client.call("import.save", { path, mocks });
+  const graphql = join(path, "shop.graphql");
+  await client.call("project.update", { path, changes: { graphql } });
+  expect(await read("mockvia.yaml")).toContain("graphql: shop.graphql");
+  const drifts = await client.call("drift.check", {
+    path,
+    against: "openapi",
+    mock: "query-me",
+  });
+  expect(drifts).toMatchObject([
+    { mock: "query-me", check: { result: "same" } },
+  ]);
+  await client.call("project.update", { path, changes: { graphql: null } });
+  expect(await read("mockvia.yaml")).not.toContain("graphql");
+});

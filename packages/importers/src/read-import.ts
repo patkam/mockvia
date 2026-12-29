@@ -1,15 +1,21 @@
 import {
+  endpointId,
   endpointKey,
+  endpointText,
   freeId,
   type MockFile,
   MockviaError,
   parseMock,
-  slug,
 } from "@mockvia/schema";
 import { type ImportProblem, readDocument } from "./api-document.js";
 import { mocksOfDocument } from "./api-mocks.js";
+import {
+  type GraphqlChoices,
+  type GraphqlSummary,
+  mocksOfGraphql,
+} from "./graphql-mocks.js";
 import { type HarChoices, type HarSummary, mocksOfHar } from "./har.js";
-import { openSource, type SourceKind } from "./open-source.js";
+import { nameOfSource, openSource, type SourceKind } from "./open-source.js";
 import { mocksOfCollection } from "./postman.js";
 
 export interface ImportedMock {
@@ -26,6 +32,7 @@ export interface ImportPreview {
   mocks: ImportedMock[];
   problems: ImportProblem[];
   har: HarSummary | null;
+  graphql: GraphqlSummary | null;
 }
 
 export interface ImportOptions {
@@ -33,6 +40,7 @@ export interface ImportOptions {
   usesBasePath?: boolean | undefined;
   targetPath?: string;
   har?: HarChoices | undefined;
+  graphql?: GraphqlChoices | undefined;
 }
 
 function problemOf(mock: MockFile): string | undefined {
@@ -47,7 +55,7 @@ function problemOf(mock: MockFile): string | undefined {
 
 export async function readImport(
   location: string,
-  { mocks, usesBasePath, targetPath = "", har }: ImportOptions,
+  { mocks, usesBasePath, targetPath = "", har, graphql }: ImportOptions,
 ): Promise<ImportPreview> {
   const source = await openSource(location);
   const usesBase = (basePath: string) =>
@@ -61,15 +69,28 @@ export async function readImport(
       ...mocksOfDocument(document, usesBase(basePath)),
     };
   };
+  const none = { summary: null, graphql: null };
   const read = () => {
+    if (source.schema) {
+      const title = nameOfSource(location);
+      const read = mocksOfGraphql(source.schema, graphql);
+      return { ...none, title, basePath: "", ...read };
+    }
     if (source.kind === "postman") {
-      return { ...mocksOfCollection(source.content, usesBase), summary: null };
+      return { ...none, ...mocksOfCollection(source.content, usesBase) };
     }
     return source.kind === "har"
-      ? mocksOfHar(source.content, har)
-      : { ...readApi(), summary: null };
+      ? mocksOfHar(source.content, har).then((read) => ({ ...none, ...read }))
+      : { ...none, ...readApi() };
   };
-  const { title, basePath, drafts, problems, summary } = await read();
+  const {
+    title,
+    basePath,
+    drafts,
+    problems,
+    summary,
+    graphql: chosen,
+  } = await read();
 
   const existing = new Map(mocks.map((mock) => [endpointKey(mock), mock]));
   const takenIds = mocks.map(({ id }) => id);
@@ -77,15 +98,13 @@ export async function readImport(
   const failed = [...problems];
   for (const { mock: draft, notes } of drafts) {
     const key = endpointKey(draft);
-    const text = typeof draft.url === "string" ? draft.url : draft.url.regex;
-    const place = `${draft.method} ${text}`;
+    const place = endpointText(draft);
     if (imported.has(key)) {
       failed.push({ place, message: "มี endpoint นี้ซ้ำในไฟล์ จึงใช้ตัวแรก" });
       continue;
     }
     const old = existing.get(key);
-    const id =
-      old?.id ?? freeId(slug(`${draft.method}-${text}`) || "mock", takenIds);
+    const id = old?.id ?? freeId(endpointId(draft), takenIds);
     const mock: MockFile = {
       id,
       ...draft,
@@ -107,5 +126,6 @@ export async function readImport(
     mocks: [...imported.values()],
     problems: failed,
     har: summary,
+    graphql: chosen,
   };
 }

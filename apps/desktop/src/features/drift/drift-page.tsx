@@ -1,5 +1,5 @@
 import type { DriftFailure } from "@mockvia/protocol";
-import type { MockFile } from "@mockvia/schema";
+import { endpointText, type MockFile } from "@mockvia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
@@ -9,9 +9,9 @@ import { useNavigation } from "../../app/navigation.js";
 import { useProject } from "../../app/project.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
-import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
+import { EndpointName } from "../mocks/endpoint.js";
 import { AutoCheckCard } from "./auto-check.js";
 import { type Against, type Drift, useDrifts, useTimeText } from "./drifts.js";
 import { ResponseDrift } from "./response-drift.js";
@@ -23,6 +23,7 @@ type Filter = (typeof filters)[number];
 
 function SideCard({
   against,
+  name,
   source,
   drifts,
   failure,
@@ -30,6 +31,7 @@ function SideCard({
   onCheck,
 }: {
   against: Against;
+  name: Against | "graphql" | "both";
   source: string | undefined;
   drifts: readonly Drift[];
   failure: DriftFailure | undefined;
@@ -46,7 +48,7 @@ function SideCard({
   const last = times.at(-1);
   return (
     <Card
-      aria-label={t(`check.${against}`)}
+      aria-label={t(`check.${name}`)}
       className="flex min-w-0 flex-1 flex-col items-start gap-1.5 p-3"
     >
       {source === undefined ? (
@@ -67,7 +69,7 @@ function SideCard({
             disabled={checking !== undefined}
             onClick={onCheck}
           >
-            {t(checking === against ? "checking" : `check.${against}`)}
+            {t(checking === against ? "checking" : `check.${name}`)}
           </Button>
           <code className="font-mono text-xs [overflow-wrap:anywhere]">
             {source}
@@ -104,15 +106,14 @@ function MockDrift({
   const { t } = useTranslation("drift");
   const { go } = useNavigation();
   const [sampling, setSampling] = useState(false);
-  const url = typeof mock.url === "string" ? mock.url : mock.url.regex;
   return (
     <Card
-      aria-label={`${mock.method} ${url}`}
+      aria-label={endpointText(mock)}
       className="flex min-w-0 flex-col gap-2.5 p-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="select-text font-mono text-xs [overflow-wrap:anywhere]">
-          <MethodName method={mock.method} /> {url}
+          <EndpointName endpoint={mock} />
         </span>
         <span className="font-mono text-muted text-xs">{mock.id}</span>
         <span className="flex-1" />
@@ -160,7 +161,16 @@ export function DriftPage({ mock: only }: { mock?: string | undefined }) {
   const shown = known.filter(
     ({ check }) => filter === "all" || check.result === filter,
   );
-  const sources = { openapi: project.openapi, live: project.proxy?.target };
+  const { openapi, graphql, proxy } = project;
+  const documents = [openapi, graphql].filter((source) => source !== undefined);
+  const sources = {
+    openapi: documents.length > 0 ? documents.join(", ") : undefined,
+    live: proxy?.target,
+  };
+  const names = {
+    openapi: graphql ? (openapi ? "both" : "graphql") : "openapi",
+    live: "live",
+  } as const;
   const check = async (against: Against) => {
     setChecking(against);
     await attempt(() => call("drift.check", { path, against, mock: only }));
@@ -183,6 +193,7 @@ export function DriftPage({ mock: only }: { mock?: string | undefined }) {
           <SideCard
             key={against}
             against={against}
+            name={names[against]}
             source={sources[against]}
             drifts={known}
             failure={failures.find((failure) => failure.against === against)}

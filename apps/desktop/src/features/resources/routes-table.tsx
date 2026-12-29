@@ -15,7 +15,7 @@ import {
   withErrorMatcher,
 } from "../../model/resources.js";
 import { useDrafts } from "../mocks/drafts.js";
-import { urlText } from "../mocks/mocks-page.js";
+import { urlText } from "../mocks/endpoint.js";
 
 export function RoutesTable({
   resource,

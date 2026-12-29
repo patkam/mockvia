@@ -8,12 +8,19 @@ import { Button } from "../../components/ui/button.js";
 import { Card, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
 import { classNames } from "../../components/ui/class-names.js";
+import { TopField } from "../../components/ui/field.js";
 import { FieldProblem, Input, TextArea } from "../../components/ui/input.js";
 import { JsonEditor } from "../../components/ui/json-editor.js";
 import { Select } from "../../components/ui/select.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
 import { Tabs } from "../../components/ui/tabs.js";
 import { type TestRequest, testRequestOf } from "../../model/changes.js";
+import {
+  bodyOfTest,
+  type GraphqlTest,
+  isUnreadable,
+  variablesIn,
+} from "../../model/graphql.js";
 import { formatJson, jsonProblem } from "../../model/json-text.js";
 import { valuePhrase } from "../../model/sentence.js";
 import { headerNames } from "./checks.js";
@@ -188,6 +195,65 @@ function ReplyView({ reply, mock }: { reply: Reply; mock: string }) {
   );
 }
 
+function GraphqlRequest({
+  test,
+  onChange,
+  onKeep,
+}: {
+  test: GraphqlTest;
+  onChange(test: GraphqlTest): void;
+  onKeep: TestPanelProps["onKeep"];
+}) {
+  const { t } = useTranslation("test");
+  const isWrong = variablesIn(test.variables) === undefined;
+  return (
+    <>
+      <TopField label={t("query")}>
+        {(id) => (
+          <TextArea
+            id={id}
+            rows={9}
+            spellCheck={false}
+            className="font-mono"
+            value={test.query}
+            onChange={({ target }) =>
+              onChange({ ...test, query: target.value })
+            }
+          />
+        )}
+      </TopField>
+      {isUnreadable(test) && <FieldProblem>{t("notGraphql")}</FieldProblem>}
+      <TopField label={t("variables")}>
+        {(id) => (
+          <TextArea
+            id={id}
+            rows={4}
+            spellCheck={false}
+            className="font-mono"
+            value={test.variables}
+            aria-invalid={isWrong}
+            onChange={({ target }) =>
+              onChange({ ...test, variables: target.value })
+            }
+          />
+        )}
+      </TopField>
+      {isWrong && <FieldProblem>{t("notVariables")}</FieldProblem>}
+      {onKeep && (
+        <Button
+          size="small"
+          className="self-start"
+          title={t("keepHelp")}
+          disabled={isWrong || isUnreadable(test)}
+          onClick={() => onKeep(bodyOfTest(test))}
+        >
+          {t("keep")}
+        </Button>
+      )}
+    </>
+  );
+}
+
 export interface TestPanelProps {
   mock: string;
   request: TestRequest;
@@ -196,6 +262,7 @@ export interface TestPanelProps {
   blocked: boolean;
   onChange(request: TestRequest): void;
   onFill(): void;
+  onKeep?: ((body: ReturnType<typeof bodyOfTest>) => void) | undefined;
 }
 
 export function TestPanel({
@@ -206,12 +273,14 @@ export function TestPanel({
   blocked,
   onChange,
   onFill,
+  onKeep,
 }: TestPanelProps) {
   const { t } = useTranslation("test");
   const [tab, setTab] = useState<"body" | "headers">("body");
   const [pasting, setPasting] = useState(false);
   const change = (next: Partial<TestRequest>) =>
     onChange({ ...request, ...next });
+  const { graphql } = request;
   const formatted = formatJson(request.body);
   const result = (): ReactNode => {
     if (blocked) return <p className="text-soft">{t("fixFirst")}</p>;
@@ -239,15 +308,17 @@ export function TestPanel({
       </div>
       <p className="text-muted text-xs">{t("help")}</p>
       <div className="flex gap-1.5">
-        <Select
-          label={t("method")}
-          className="w-[104px] font-mono"
-          value={request.method}
-          options={[...new Set([...testMethods, request.method])].map(
-            (value) => ({ value, label: value }),
-          )}
-          onChange={(method) => change({ method })}
-        />
+        {!graphql && (
+          <Select
+            label={t("method")}
+            className="w-[104px] font-mono"
+            value={request.method}
+            options={[...new Set([...testMethods, request.method])].map(
+              (value) => ({ value, label: value }),
+            )}
+            onChange={(method) => change({ method })}
+          />
+        )}
         <Input
           aria-label={t("url")}
           className="font-mono"
@@ -259,7 +330,7 @@ export function TestPanel({
         label={t("request")}
         value={tab}
         tabs={[
-          { value: "body", label: t("body") },
+          { value: "body", label: t(graphql ? "graphql" : "body") },
           {
             value: "headers",
             label: t("headers"),
@@ -268,7 +339,13 @@ export function TestPanel({
         ]}
         onChange={setTab}
       >
-        {tab === "body" ? (
+        {tab === "body" && graphql ? (
+          <GraphqlRequest
+            test={graphql}
+            onChange={(next) => change({ graphql: next })}
+            onKeep={onKeep}
+          />
+        ) : tab === "body" ? (
           <>
             <TextArea
               aria-label={t("requestBody")}
@@ -312,7 +389,9 @@ export function TestPanel({
           title={t("pasteCurl")}
           action={t("use")}
           onClose={() => setPasting(false)}
-          onRead={(read) => onChange(testRequestOf(read))}
+          onRead={(read) =>
+            onChange(testRequestOf(read, graphql !== undefined))
+          }
         />
       )}
     </Card>

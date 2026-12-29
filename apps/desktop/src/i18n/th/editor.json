@@ -8,7 +8,8 @@
     "headers": "Headers",
     "body": "Body",
     "state": "State",
-    "settings": "ตั้งค่า"
+    "settings": "ตั้งค่า",
+    "variables": "Variables"
   },
   "key": "Key",
   "note": "คำอธิบาย",
@@ -174,9 +175,17 @@
       "exists": "มีค่าอะไรก็ได้",
       "missing": "ต้องไม่มี"
     },
-    "sentence": "อ่านว่า"
+    "sentence": "อ่านว่า",
+    "variable": "Variable",
+    "variablePath": "เช่น input.name"
   },
   "fakeLocale": "ภาษาของข้อมูลปลอม",
   "fakeLocaleHelp": "ใช้กับ fake.* เช่นชื่อและที่อยู่ใน response นี้",
-  "fakeLocaleOfProject": "ตามโปรเจกต์"
+  "fakeLocaleOfProject": "ตามโปรเจกต์",
+  "variablesMode": "วิธีเทียบ variables",
+  "anyVariables": "variables อะไรก็ได้",
+  "variablesNoneHelp": "variables เป็นอะไรก็ได้",
+  "variablesHelp": "ใส่เฉพาะ variables ที่ต้องตรง ตัวอื่นไม่นำมาคิด ค่าเป็น { \"regex\": \"...\" } ได้",
+  "variablesJson": "variables ที่ต้องตรง",
+  "variableFieldsHelp": "เช่น id หรือ input.items[*].id"
 }

@@ -69,7 +69,9 @@ export class DriftTimer {
       Date.now() - this.#lastRun < everyHours * hourMs;
     if (isEarly) return [];
     return [
-      ...(project.openapi === undefined ? [] : (["openapi"] as const)),
+      ...((project.openapi ?? project.graphql) === undefined
+        ? []
+        : (["openapi"] as const)),
       ...(live && project.proxy ? (["live"] as const) : []),
     ];
   }

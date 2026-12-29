@@ -18,7 +18,6 @@
   "matchHeaderHelp": "บอกใน response ว่า mock และ matcher ไหนเป็นตัวตอบ",
   "openapi": "ไฟล์ OpenAPI",
   "openapiHelp": "ไฟล์หรือ URL ของ spec ล่าสุด ใช้ตรวจว่า mock ยังตรงอยู่ไหม",
-  "pickOpenapi": "เลือกไฟล์ OpenAPI",
   "pick": "เลือกไฟล์",
   "fakeLocale": "ภาษาของข้อมูลปลอม",
   "fakeLocaleHelp": "ใช้กับ fake.* เช่นชื่อและที่อยู่ ตั้งแยกในแต่ละ response ได้",
@@ -42,5 +41,11 @@
       "claude-code": "สั่งใน terminal ที่โฟลเดอร์ที่ใช้ Claude Code ถ้าเคยตั้ง mockvia ไว้ที่นั่นแล้ว ให้สั่ง claude mcp remove mockvia ก่อน"
     },
     "moveFirst": "ย้าย Mockvia ไปไว้ใน Applications แล้วเปิดจากที่นั่นก่อน เพราะ path ที่ใช้อยู่ตอนนี้เป็นที่ชั่วคราว"
+  },
+  "graphql": "GraphQL schema",
+  "graphqlHelp": "ไฟล์หรือ URL ของ schema ล่าสุด เป็น SDL หรือผล introspection ใช้ตรวจว่า mock ของ GraphQL ยังตรงอยู่ไหม",
+  "pickSource": {
+    "openapi": "เลือกไฟล์ OpenAPI",
+    "graphql": "เลือกไฟล์ GraphQL schema"
   }
 }

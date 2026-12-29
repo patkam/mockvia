@@ -8,7 +8,8 @@
     "headers": "Headers",
     "body": "Body",
     "state": "State",
-    "settings": "Settings"
+    "settings": "Settings",
+    "variables": "Variables"
   },
   "key": "Key",
   "note": "Description",
@@ -174,9 +175,17 @@
       "exists": "Any value",
       "missing": "Must be absent"
     },
-    "sentence": "Reads as"
+    "sentence": "Reads as",
+    "variable": "Variable",
+    "variablePath": "such as input.name"
   },
   "fakeLocale": "Fake data language",
   "fakeLocaleHelp": "For fake.*, such as names and addresses in this response",
-  "fakeLocaleOfProject": "Same as the project"
+  "fakeLocaleOfProject": "Same as the project",
+  "variablesMode": "How to match the variables",
+  "anyVariables": "Any variables",
+  "variablesNoneHelp": "The variables can be anything",
+  "variablesHelp": "Include only the variables that must match. Others are ignored. A value can be { \"regex\": \"...\" }.",
+  "variablesJson": "Variables to match",
+  "variableFieldsHelp": "for example id or input.items[*].id"
 }

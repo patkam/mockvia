@@ -26,6 +26,7 @@
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
+    "graphql": "~17.1.0",
     "pluralize": "^8.0.0",
     "re2js": "^2.13.0",
     "yaml": "^2.9.1",

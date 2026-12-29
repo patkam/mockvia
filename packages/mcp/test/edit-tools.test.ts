@@ -219,3 +219,27 @@ it("starts from a project with no presets and a mock with no matchers", async ()
   });
   expect((await read("get_mock", { mock })).mock.matchers).toHaveLength(1);
 });
+
+it("creates a GraphQL mock and changes which operation it answers", async () => {
+  const folder = await shopCopy();
+  const { call, read } = await openMcp(folder);
+  const made = await call("create_mock", {
+    id: "get-user",
+    method: "POST",
+    url: "/graphql",
+    graphql: { type: "query", operation: "GetUser" },
+    default: "ok",
+    responses: { ok: { body: { data: { user: { id: "1" } } } } },
+  });
+  expect(made).toContain("+schemaVersion: 2");
+  const changed = await call("update_mock", {
+    mock: "get-user",
+    graphql: { field: "user" },
+  });
+  expect(changed).toContain("+  field: user");
+  expect(await read("list_mocks", {})).toMatchObject({
+    mocks: expect.arrayContaining([
+      expect.objectContaining({ id: "get-user", graphql: { field: "user" } }),
+    ]),
+  });
+});

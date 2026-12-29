@@ -73,6 +73,7 @@ export const methodParams = {
       .partial()
       .extend({
         openapi: openApiSourceSchema.nullable().optional(),
+        graphql: openApiSourceSchema.nullable().optional(),
         fake: fakeSettingsSchema.nullable().optional(),
       }),
   }),
@@ -171,6 +172,7 @@ export const methodParams = {
         mergesIds: z.boolean().optional(),
       })
       .optional(),
+    graphql: z.strictObject({ url: nonEmptyString.optional() }).optional(),
   }),
   "import.save": z.strictObject({ path, mocks: z.array(editedMock).min(1) }),
   "drift.read": z.strictObject({ path }),

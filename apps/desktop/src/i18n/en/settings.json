@@ -18,7 +18,6 @@
   "matchHeaderHelp": "Tells in the response which mock and matcher answered",
   "openapi": "OpenAPI file",
   "openapiHelp": "The file or URL of the latest spec, used to check that mocks still match",
-  "pickOpenapi": "Choose an OpenAPI file",
   "pick": "Choose a file",
   "fakeLocale": "Fake data language",
   "fakeLocaleHelp": "For fake.*, such as names and addresses. Each response can have its own.",
@@ -42,5 +41,11 @@
       "claude-code": "Run this in a terminal, in the folder where you use Claude Code. If mockvia is already set up there, run claude mcp remove mockvia first."
     },
     "moveFirst": "Move Mockvia to Applications and open it from there first. The path it runs from now is temporary."
+  },
+  "graphql": "GraphQL schema",
+  "graphqlHelp": "The file or URL of the latest schema, as SDL or an introspection result, used to check that GraphQL mocks still match",
+  "pickSource": {
+    "openapi": "Choose a file with OpenAPI",
+    "graphql": "Choose a file with a GraphQL schema"
   }
 }

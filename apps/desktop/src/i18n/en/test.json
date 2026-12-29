@@ -48,5 +48,12 @@
   "groups": {
     "all": "All of these",
     "any": "Any of these"
-  }
+  },
+  "graphql": "GraphQL",
+  "query": "Query",
+  "variables": "Variables (JSON)",
+  "notGraphql": "This is not a valid GraphQL query",
+  "notVariables": "The variables must be a JSON object",
+  "keep": "Keep as the sample query",
+  "keepHelp": "Kept in the mock file when you save. It is used here and to find outdated mocks. Do not put secrets here."
 }

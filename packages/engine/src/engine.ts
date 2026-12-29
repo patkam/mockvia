@@ -2,14 +2,24 @@ import { randomUUID } from "node:crypto";
 import { Recorder } from "@mockvia/proxy";
 import {
   defaultMatchBodyBytes,
+  type GraphqlOperation,
+  graphqlMatches,
   type MockFile,
   type MockResponse,
   mostRepeats,
+  operationText,
   type ProjectFile,
 } from "@mockvia/schema";
 import type { LoadedProject } from "@mockvia/schema/project-folder";
 import { EngineError } from "./engine-error.js";
 import { fakeFor } from "./fake.js";
+import {
+  graphqlRequestOf,
+  isUnknownQuery,
+  onlyAsked,
+  StoredQueries,
+  unknownQueryResponse,
+} from "./graphql.js";
 import {
   type Checked,
   type CompiledMatcher,
@@ -46,6 +56,7 @@ export interface MatchResult {
   mock?: string;
   matcher?: string;
   response?: string;
+  graphql?: GraphqlOperation;
   params: Params;
   tried: TriedMatcher[];
 }
@@ -64,9 +75,12 @@ interface CompiledMock {
 
 const regexRank = compileUrl({ regex: "" }).rank;
 
-function compileAnswer(response: MockResponse): Render<RenderedResponse> {
+function compileAnswer(
+  response: MockResponse,
+  isGraphql: boolean,
+): Render<RenderedResponse> {
   return response.resource === undefined
-    ? compileResponse(response)
+    ? compileResponse(response, isGraphql ? onlyAsked : undefined)
     : compileResourceResponse(response, response.resource);
 }
 
@@ -78,16 +92,23 @@ function compileMock(mock: MockFile): CompiledMock {
     responses: new Map(
       Object.entries(mock.responses).map(([id, response]) => [
         id,
-        compileAnswer(response),
+        compileAnswer(response, mock.graphql !== undefined),
       ]),
     ),
   };
+}
+
+function graphqlRank({ mock: { graphql } }: CompiledMock): number {
+  if (!graphql) return 3;
+  if (graphql.operation !== undefined) return 0;
+  return graphql.field === undefined ? 2 : 1;
 }
 
 function compareMocks(left: CompiledMock, right: CompiledMock): number {
   const byUrl = compareRank(left.pattern.rank, right.pattern.rank);
   if (byUrl !== 0 || left.pattern.rank[0] === regexRank[0]) return byUrl;
   return (
+    graphqlRank(left) - graphqlRank(right) ||
     Number(left.mock.method === "ANY") - Number(right.mock.method === "ANY")
   );
 }
@@ -100,6 +121,7 @@ export class MockEngine {
   readonly shared: MockSession;
   readonly sessions: Sessions;
   readonly #resourceListeners = new Set<ResourceListener>();
+  readonly #queries = new StoredQueries();
   #loaded: LoadedProject;
   #recordPaths: UrlPattern[] = [];
   #mocks: CompiledMock[] = [];
@@ -163,7 +185,20 @@ export class MockEngine {
 
   handle(request: MockRequest): Reply {
     const session = this.use(sessionIn(request.headers));
-    const reply = this.#respond(this.#view(request), session, false);
+    const view = this.#view(request);
+    if (this.#queries.mustAsk(view) && this.#hasGraphql(view)) {
+      const { graphql } = this.#choose(view, session).match;
+      const match: MatchResult = { outcome: "no-mock", params: {}, tried: [] };
+      const warnings = [
+        "client ส่งแค่ hash ของ query Mockvia จึงขอ query เต็มก่อน แล้ว client จะส่งมาใหม่เอง",
+      ];
+      return {
+        match: { ...match, ...(graphql && { graphql }) },
+        ...unknownQueryResponse(),
+        warnings,
+      };
+    }
+    const reply = this.#respond(view, session, false);
     this.shared.count(reply.match);
     if (session !== this.shared) session.count(reply.match);
     return reply;
@@ -201,7 +236,13 @@ export class MockEngine {
 
   #view(request: MockRequest): RequestView {
     const { matchBodyBytes = defaultMatchBodyBytes } = this.project;
-    return viewRequest(request, matchBodyBytes);
+    return this.#queries.filled(viewRequest(request, matchBodyBytes));
+  }
+
+  #hasGraphql({ path, segments }: RequestView): boolean {
+    return this.#mocks.some(
+      ({ mock, pattern }) => mock.graphql && pattern.match(path, segments),
+    );
   }
 
   #compile(loaded: LoadedProject): SessionContent {
@@ -225,6 +266,8 @@ export class MockEngine {
     context: RenderContext;
   } {
     const now = new Date().toISOString();
+    const sent = graphqlRequestOf(request);
+    const operation = sent && { graphql: sent.read.operation };
     const base = {
       request,
       now,
@@ -236,20 +279,27 @@ export class MockEngine {
     };
     for (const chosen of this.#mocks) {
       const { mock, pattern } = chosen;
-      if (mock.method !== "ANY" && mock.method !== request.method) continue;
+      if (mock.graphql) {
+        if (!sent || !graphqlMatches(mock.graphql, sent.read.operation)) {
+          continue;
+        }
+      } else if (mock.method !== "ANY" && mock.method !== request.method) {
+        continue;
+      }
       const params = pattern.match(request.path, request.segments);
       if (!params) continue;
       const context = {
         ...base,
+        ...(mock.graphql && sent && { request: sent.view, graphql: sent.read }),
         params,
         store:
           mock.state === undefined ? undefined : session.storeOf(mock.state),
       };
       const match = this.#pick(chosen, context, session);
-      return { match, chosen, context };
+      return { match: { ...match, ...operation }, chosen, context };
     }
     return {
-      match: { outcome: "no-mock", params: {}, tried: [] },
+      match: { outcome: "no-mock", ...operation, params: {}, tried: [] },
       context: { ...base, params: {}, store: undefined },
     };
   }
@@ -286,7 +336,7 @@ export class MockEngine {
     const { match, chosen, context } = this.#choose(request, session);
     const warnings = new Set<string>();
     const render = (): RenderedResponse => {
-      if (!chosen) return this.#withoutMock(request);
+      if (!chosen) return this.#withoutMock(request, match.graphql);
       if (match.response === undefined) return this.#withoutMatcher(match);
       const { store } = context;
       const respond = chosen.responses.get(match.response);
@@ -311,11 +361,21 @@ export class MockEngine {
     }
   }
 
-  #withoutMock({ method, path }: RequestView): RenderedResponse {
-    const message = `Mockvia ไม่มี mock ของ ${method} ${path} ให้สร้าง mock นี้หรือตรวจ method กับ URL`;
+  #withoutMock(
+    request: RequestView,
+    graphql: GraphqlOperation | undefined,
+  ): RenderedResponse {
+    const { method, path } = request;
+    const hasGraphql = this.#hasGraphql(request);
+    if (hasGraphql && isUnknownQuery(request)) return unknownQueryResponse();
+    const message =
+      hasGraphql && graphql
+        ? `Mockvia ไม่มี mock ของ GraphQL ${operationText(graphql)} ที่ ${path} ให้สร้าง mock นี้หรือตรวจชื่อ operation`
+        : `Mockvia ไม่มี mock ของ ${method} ${path} ให้สร้าง mock นี้หรือตรวจ method กับ URL`;
     return errorResponse(new EngineError("MOCK_NOT_FOUND", message), {
       method,
       path,
+      ...(graphql && { graphql }),
     });
   }
 

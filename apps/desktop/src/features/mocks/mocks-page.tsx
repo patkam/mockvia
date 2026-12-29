@@ -10,18 +10,26 @@ import { Button, LinkButton } from "../../components/ui/button.js";
 import { EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip, ChipButton } from "../../components/ui/chip.js";
 import { Input } from "../../components/ui/input.js";
-import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
+import { Segmented } from "../../components/ui/segmented.js";
 import { Cell, HeadCell, Table } from "../../components/ui/table.js";
-import { mockOf, newMock, testRequestOf } from "../../model/changes.js";
-import { isUnsaved, type MockDraft } from "../../model/draft.js";
+import {
+  mockOf,
+  newGraphqlMock,
+  newMock,
+  testRequestOf,
+} from "../../model/changes.js";
+import { isUnsaved, type MockDraft, mockFile } from "../../model/draft.js";
 import { useDrifts } from "../drift/drifts.js";
 import { CurlDialog } from "./curl-dialog.js";
 import { useDrafts } from "./drafts.js";
+import { EndpointMethod, nameText, urlText } from "./endpoint.js";
 import { useResponseNames } from "./response-name.js";
 
-export const urlText = ({ url }: Pick<MockFile, "url">) =>
-  typeof url === "string" ? url : url.regex;
+type Kind = "all" | "rest" | "graphql";
+
+const isOfKind = (kind: Kind, graphql: object | undefined) =>
+  kind === "all" || (kind === "graphql") === (graphql !== undefined);
 
 export function OverrideChips({ mock }: { mock: MockFile }) {
   const { t } = useTranslation("mocks");
@@ -99,14 +107,14 @@ function NewMockRow({ id, draft }: { id: string; draft: MockDraft }) {
   return (
     <tr>
       <Cell>
-        <MethodName method={draft.method} />
+        <EndpointMethod {...draft} />
       </Cell>
       <Cell>
         <LinkButton
           className="font-mono"
           onClick={() => go({ name: "mock", draft: id })}
         >
-          {draft.url || draft.id}
+          {draft.graphql ? nameText(mockFile(draft)) : draft.url || draft.id}
         </LinkButton>
       </Cell>
       <Cell colSpan={2}>
@@ -135,16 +143,17 @@ function MockRow({
   return (
     <tr>
       <Cell>
-        <MethodName method={mock.method} />
+        <EndpointMethod {...mock} />
       </Cell>
       <Cell>
         <LinkButton
           className="font-mono [overflow-wrap:anywhere]"
           onClick={() => go({ name: "mock", draft: mock.id })}
         >
-          {urlText(mock)}
+          {nameText(mock)}
         </LinkButton>
         <div className="flex flex-wrap items-center gap-1.5 text-muted text-xs">
+          {mock.graphql && <span className="font-mono">{urlText(mock)}</span>}
           <span className="font-mono">{mock.id}</span>
           {typeof mock.url !== "string" && <Chip>{t("regex")}</Chip>}
           {resource !== undefined && (
@@ -184,16 +193,33 @@ export function MocksPage() {
       .map(({ mock }) => mock),
   );
   const [wanted, setWanted] = useState("");
+  const [kind, setKind] = useState<Kind>("all");
   const [pasting, setPasting] = useState(false);
   const text = wanted.trim().toLowerCase();
   const isShown = (...words: string[]) =>
     words.join(" ").toLowerCase().includes(text);
-  const shown = mocks.filter((mock) =>
-    isShown(mock.method, urlText(mock), mock.id),
+  const all = [
+    ...mocks,
+    ...Object.values(open).flatMap(({ draft }) => (draft.base ? [] : [draft])),
+  ];
+  const hasBoth =
+    all.some(({ graphql }) => graphql) && all.some(({ graphql }) => !graphql);
+  const chosenKind = hasBoth ? kind : "all";
+  const shown = mocks.filter(
+    (mock) =>
+      isOfKind(chosenKind, mock.graphql) &&
+      isShown(mock.method, urlText(mock), nameText(mock), mock.id),
   );
   const added = Object.entries(open).filter(
     ([, { draft }]) =>
-      !draft.base && isShown(draft.method, draft.url, draft.id),
+      !draft.base &&
+      isOfKind(chosenKind, draft.graphql) &&
+      isShown(
+        draft.method,
+        draft.url,
+        draft.graphql?.operation ?? "",
+        draft.id,
+      ),
   );
   const isEmpty = mocks.length === 0 && added.length === 0 && text === "";
   const actions = (
@@ -205,6 +231,10 @@ export function MocksPage() {
       <Button onClick={() => setPasting(true)}>
         <ClipboardPaste size={14} aria-hidden />
         {t("fromCurl")}
+      </Button>
+      <Button onClick={() => openNew(newGraphqlMock(mocks, takenIds))}>
+        <Plus size={14} aria-hidden />
+        {t("newGraphql")}
       </Button>
       <Button look="primary" onClick={() => openNew(newMock(takenIds))}>
         <Plus size={14} aria-hidden />
@@ -227,14 +257,27 @@ export function MocksPage() {
         </EmptyCard>
       ) : (
         <>
-          <Input
-            type="search"
-            aria-label={t("common:search")}
-            placeholder={t("searchHint")}
-            className="max-w-[320px]"
-            value={wanted}
-            onChange={({ target }) => setWanted(target.value)}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              type="search"
+              aria-label={t("common:search")}
+              placeholder={t("searchHint")}
+              className="max-w-[320px]"
+              value={wanted}
+              onChange={({ target }) => setWanted(target.value)}
+            />
+            {hasBoth && (
+              <Segmented<Kind>
+                label={t("kind")}
+                value={kind}
+                options={(["all", "rest", "graphql"] as const).map((value) => ({
+                  value,
+                  label: t(`kinds.${value}`),
+                }))}
+                onChange={setKind}
+              />
+            )}
+          </div>
           <Table aria-label={t("layout:mocks")}>
             <thead>
               <tr>

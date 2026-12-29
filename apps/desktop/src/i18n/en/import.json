@@ -1,8 +1,8 @@
 {
   "title": "Import mocks",
   "source": "File or URL",
-  "sourceHelp": "Works with OpenAPI 3, Swagger 2.0, Postman Collection v2.1 and HAR from DevTools or Probevia",
-  "pickTitle": "Choose an OpenAPI, Postman or HAR file",
+  "sourceHelp": "Works with OpenAPI 3, Swagger 2.0, GraphQL schemas (SDL or introspection), Postman Collection v2.1 and HAR from DevTools or Probevia",
+  "pickTitle": "Choose an OpenAPI, GraphQL, Postman or HAR file",
   "pick": "Choose a file",
   "read": "Read the file",
   "reading": "Reading the file",
@@ -11,7 +11,8 @@
     "openapi": "OpenAPI 3",
     "swagger": "Swagger 2.0",
     "postman": "Postman Collection",
-    "har": "HAR"
+    "har": "HAR",
+    "graphql": "GraphQL schema"
   },
   "found_one": "{{count}} endpoint found",
   "found_other": "{{count}} endpoints found",
@@ -55,5 +56,7 @@
   "changedPresets": "Presets {{names}} forced a response that is gone, so the mock was taken out of them",
   "seeMocks": "See all mocks",
   "useForDrift": "Use this file to find outdated mocks",
-  "usedForDrift": "This file is now used to find outdated mocks"
+  "usedForDrift": "This file is now used to find outdated mocks",
+  "graphqlUrl": "URL that answers GraphQL",
+  "graphqlUrlHelp": "Every query and mutation gets its own mock at this URL"
 }

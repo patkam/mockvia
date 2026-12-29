@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigation } from "../../app/navigation.js";
 import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
-import { useDrifts, useTimeText } from "./drifts.js";
+import { sideOf, useDrifts, useTimeText } from "./drifts.js";
 
 export function StaleNotice({ mock }: { mock: MockFile }) {
   const { t } = useTranslation(["mocks", "drift"]);
@@ -20,7 +20,7 @@ export function StaleNotice({ mock }: { mock: MockFile }) {
           <li key={`${response} ${against}`}>
             <span className="font-mono">{response}</span>{" "}
             {t("staleAgainst", {
-              side: t(`drift:sides.${against}`),
+              side: t(`drift:sides.${sideOf(against, mock)}`),
               time: timeText(check.checkedAt),
             })}
           </li>

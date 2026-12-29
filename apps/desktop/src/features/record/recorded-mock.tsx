@@ -1,14 +1,14 @@
 import type { Recorded } from "@mockvia/protocol";
-import { conditionsIn, type MockResponse } from "@mockvia/schema";
+import { conditionsIn, endpointText, type MockResponse } from "@mockvia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/button.js";
 import { Card, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
-import { MethodName } from "../../components/ui/method.js";
 import { StatusChip } from "../../components/ui/status-chip.js";
 import { Tick } from "../../components/ui/tick.js";
 import { sentenceOf } from "../../model/sentence.js";
+import { EndpointName } from "../mocks/endpoint.js";
 import { useWords } from "../mocks/sentence.js";
 import { BodyText } from "../mocks/test-panel.js";
 
@@ -90,14 +90,13 @@ export function RecordedCard({
   onSplit,
 }: RecordedCardProps) {
   const { t } = useTranslation("record");
-  const url = typeof mock.url === "string" ? mock.url : mock.url.regex;
   const canHide = secrets.some(({ hidden }) => hidden) || !isHidden;
   const exposed = secrets.filter(({ hidden }) => !hidden);
   const places = (items: typeof secrets) =>
     items.map(({ place }) => place).join(", ");
   return (
     <Card
-      aria-label={`${mock.method} ${url}`}
+      aria-label={endpointText(mock)}
       className="flex min-w-0 flex-col gap-2 p-3"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -107,7 +106,7 @@ export function RecordedCard({
           onChange={onChoose}
         />
         <span className="select-text font-mono text-xs [overflow-wrap:anywhere]">
-          <MethodName method={mock.method} /> {url}
+          <EndpointName endpoint={mock} />
         </span>
         {!isNew && <Chip tone="accent">{t("addsTo")}</Chip>}
         {isMerged && (

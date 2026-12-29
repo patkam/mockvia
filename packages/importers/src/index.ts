@@ -7,10 +7,18 @@ export {
   openApiDocument,
 } from "./api-document.js";
 export { sampleBody, withoutTemplates } from "./api-mocks.js";
+export type { GraphqlChoices, GraphqlSummary } from "./graphql-mocks.js";
+export {
+  anyShape,
+  fixedShape,
+  outputShape,
+  type Selected,
+} from "./graphql-shape.js";
 export type { HarChoices, HarSummary } from "./har.js";
 export {
   locationOf,
   nameOfSource,
+  openGraphql,
   readDbText,
   readText,
   type SourceKind,

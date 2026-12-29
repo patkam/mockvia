@@ -48,5 +48,12 @@
   "groups": {
     "all": "ตรงทุกข้อ",
     "any": "ตรงข้อใดข้อหนึ่ง"
-  }
+  },
+  "graphql": "GraphQL",
+  "query": "Query",
+  "variables": "Variables (JSON)",
+  "notGraphql": "query นี้ไม่ถูกต้องตาม GraphQL",
+  "notVariables": "variables ต้องเป็น JSON object",
+  "keep": "เก็บเป็น query ตัวอย่าง",
+  "keepHelp": "เก็บลงไฟล์ mock ตอนบันทึก ใช้ในช่องนี้และตอนตรวจ mock ที่เก่าแล้ว อย่าใส่ค่าลับ"
 }

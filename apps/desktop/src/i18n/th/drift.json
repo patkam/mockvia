@@ -1,17 +1,20 @@
 {
   "sides": {
     "openapi": "OpenAPI",
-    "live": "API จริง"
+    "live": "API จริง",
+    "graphql": "GraphQL schema"
   },
   "check": {
     "openapi": "เทียบกับ OpenAPI",
-    "live": "เทียบกับ API จริง"
+    "live": "เทียบกับ API จริง",
+    "graphql": "เทียบกับ GraphQL schema",
+    "both": "เทียบกับ OpenAPI และ GraphQL"
   },
   "checking": "กำลังตรวจ",
-  "noOpenapi": "ยังไม่ได้ตั้งไฟล์ OpenAPI",
+  "noOpenapi": "ยังไม่ได้ตั้งไฟล์ OpenAPI หรือ GraphQL schema",
   "noTarget": "ยังไม่ได้ใส่ URL ของ API จริง",
   "setUp": "ตั้งค่า",
-  "liveHelp": "ส่งเฉพาะ GET ไป API จริง method อื่นต้องเปิดเองทีละ mock",
+  "liveHelp": "ส่งเฉพาะ GET และ query ของ GraphQL ไป API จริง นอกนั้นต้องเปิดเองทีละ mock",
   "lastCheck": "ตรวจล่าสุด {{time}}",
   "neverChecked": "ยังไม่เคยตรวจ",
   "onlyMock": "ดูเฉพาะ {{mock}}",
@@ -28,7 +31,7 @@
     "unchecked": "ตรวจไม่ได้"
   },
   "empty": "ยังไม่เคยตรวจ",
-  "emptyHelp": "เทียบ mock กับ OpenAPI หรือ API จริง เพื่อดูว่า field ไหนเพิ่ม หาย หรือเปลี่ยนชนิด",
+  "emptyHelp": "เทียบ mock กับ OpenAPI, GraphQL schema หรือ API จริง เพื่อดูว่า field ไหนเพิ่ม หาย หรือเปลี่ยนชนิด",
   "nothingChanged": "ไม่มี mock ที่ไม่ตรง",
   "nothingUnchecked": "ไม่มี mock ที่ตรวจไม่ได้",
   "field": "Field",
@@ -40,7 +43,8 @@
   "fill": "เพิ่ม field ที่ขาด",
   "replace": {
     "openapi": "ใช้ตัวอย่างจาก OpenAPI",
-    "live": "ใช้ response จริง"
+    "live": "ใช้ response จริง",
+    "graphql": "ใช้ตัวอย่างจาก schema"
   },
   "fixTitle": {
     "fill": "เพิ่ม field ที่ขาดใน {{response}}",
@@ -69,10 +73,11 @@
   "everyHours": "ตรวจตอนเปิดโปรเจกต์ และทุกกี่ชั่วโมง",
   "hoursProblem": "ใส่จำนวนเต็ม 1 ถึง {{most}}",
   "autoLive": "เทียบกับ API จริงด้วย",
-  "autoLiveHelp": "ส่ง request ไป API จริงเองโดยไม่ถาม ส่งเฉพาะ GET แม้ mock นั้นเปิดให้ส่ง method อื่นได้",
+  "autoLiveHelp": "ส่ง request ไป API จริงเองโดยไม่ถาม ส่งเฉพาะ GET และ query ของ GraphQL แม้ mock นั้นเปิดให้ส่งอย่างอื่นได้",
   "autoHelp": "แจ้งเตือนเมื่อผลเปลี่ยนจากครั้งก่อน ตั้งไว้เฉพาะเครื่องนี้ และตรวจเฉพาะโปรเจกต์ที่เปิดอยู่",
   "autoFailed": "ตรวจเองเมื่อ {{time}} ไม่สำเร็จ",
   "news_other": "มี mock เก่า {{count}} ตัว",
   "noneOutdated": "ไม่มี mock เก่าแล้ว",
-  "newsBody": "ผลตรวจของ {{project}} เปลี่ยนจากครั้งก่อน กดเพื่อดูความต่าง"
+  "newsBody": "ผลตรวจของ {{project}} เปลี่ยนจากครั้งก่อน กดเพื่อดูความต่าง",
+  "sampleGraphqlHelp": "ของ GraphQL ให้ใส่ body เป็น { \"query\": \"...\", \"variables\": { } } ค่าใน matcher จะแทน variables ของทั้ง mock"
 }

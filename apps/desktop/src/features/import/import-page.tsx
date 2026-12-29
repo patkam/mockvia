@@ -1,8 +1,11 @@
+import { translate } from "@mockvia/messages";
 import type { MethodResults, ParamsOf } from "@mockvia/protocol";
+import { endpointText, urlPathProblem } from "@mockvia/schema";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCall } from "../../app/engine.js";
 import { EngineText, FailureText, useAttempt } from "../../app/failures.js";
+import { useLanguage } from "../../app/language.js";
 import { useNavigation } from "../../app/navigation.js";
 import { usePlatform } from "../../app/platform.js";
 import { useProject } from "../../app/project.js";
@@ -11,12 +14,12 @@ import { Card, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
 import { Field } from "../../components/ui/field.js";
 import { Input, SavedInput } from "../../components/ui/input.js";
-import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { Cell, Table } from "../../components/ui/table.js";
 import { Tick } from "../../components/ui/tick.js";
 import { pathsIn } from "../../model/paths.js";
+import { EndpointName } from "../mocks/endpoint.js";
 
 type Preview = MethodResults["import.read"];
 type HarChoices = NonNullable<ParamsOf<"import.read">["har"]>;
@@ -25,6 +28,7 @@ type ImportedMock = Preview["mocks"][number];
 interface Choices {
   usesBasePath?: boolean;
   har?: HarChoices;
+  graphql?: { url: string };
 }
 
 interface Opened {
@@ -39,8 +43,13 @@ interface Result {
   chosen: ReadonlySet<string>;
 }
 
-const nameOf = ({ mock: { method, url } }: ImportedMock) =>
-  `${method} ${typeof url === "string" ? url : url.regex}`;
+const nameOf = ({ mock }: ImportedMock) => endpointText(mock);
+
+const driftKeys: Partial<Record<Preview["kind"], "openapi" | "graphql">> = {
+  openapi: "openapi",
+  swagger: "openapi",
+  graphql: "graphql",
+};
 
 const isNew = ({ replaces }: ImportedMock) => replaces === null;
 
@@ -98,10 +107,9 @@ function Summary({ result }: { result: Result }) {
   const noted = preview.mocks.filter(
     ({ mock, notes }) => chosen.has(mock.id) && notes.length > 0,
   );
+  const driftKey = driftKeys[preview.kind];
   const canUse =
-    ["openapi", "swagger"].includes(preview.kind) &&
-    project.openapi !== location &&
-    !isSource;
+    driftKey !== undefined && project[driftKey] !== location && !isSource;
   return (
     <>
       <Notice tone="passed" title={t("done")}>
@@ -118,7 +126,7 @@ function Summary({ result }: { result: Result }) {
             <Button
               size="small"
               onClick={async () => {
-                const changes = { openapi: location };
+                const changes = { [driftKey]: location };
                 setIsSource(
                   await attempt(() =>
                     call("project.update", { path, changes }),
@@ -226,7 +234,6 @@ function Endpoints({
       <tbody>
         {mocks.map((item) => {
           const { mock, notes } = item;
-          const url = typeof mock.url === "string" ? mock.url : mock.url.regex;
           return (
             <tr key={mock.id}>
               <Cell>
@@ -243,7 +250,7 @@ function Endpoints({
                     }}
                   />
                   <span className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">
-                    <MethodName method={mock.method} /> {url}
+                    <EndpointName endpoint={mock} />
                   </span>
                 </label>
                 {notes.map((note) => (
@@ -278,6 +285,7 @@ export function ImportPage() {
   const call = useCall();
   const attempt = useAttempt();
   const id = useId();
+  const language = useLanguage();
   const [source, setSource] = useState("");
   const [opened, setOpened] = useState<Opened>();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
@@ -420,6 +428,20 @@ export function ImportPage() {
                 return read(opened.location, { har });
               }}
             />
+          )}
+          {opened.preview.graphql && (
+            <Field label={t("graphqlUrl")} help={t("graphqlUrlHelp")}>
+              <SavedInput
+                aria-label={t("graphqlUrl")}
+                className="max-w-[320px] font-mono"
+                value={opened.preview.graphql.url}
+                check={(text) => {
+                  const problem = urlPathProblem(text);
+                  return problem && translate(problem, language);
+                }}
+                onSave={(url) => read(opened.location, { graphql: { url } })}
+              />
+            </Field>
           )}
           {existing.length > 0 && (
             <div className="flex flex-col items-start gap-1">

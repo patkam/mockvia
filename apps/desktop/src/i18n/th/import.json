@@ -1,8 +1,8 @@
 {
   "title": "นำเข้า mock",
   "source": "ไฟล์หรือ URL",
-  "sourceHelp": "ใช้ได้กับ OpenAPI 3, Swagger 2.0, Postman Collection v2.1 และ HAR จาก DevTools หรือ Probevia",
-  "pickTitle": "เลือกไฟล์ OpenAPI, Postman หรือ HAR",
+  "sourceHelp": "ใช้ได้กับ OpenAPI 3, Swagger 2.0, GraphQL schema (SDL หรือผล introspection), Postman Collection v2.1 และ HAR จาก DevTools หรือ Probevia",
+  "pickTitle": "เลือกไฟล์ OpenAPI, GraphQL, Postman หรือ HAR",
   "pick": "เลือกไฟล์",
   "read": "อ่านไฟล์",
   "reading": "กำลังอ่านไฟล์",
@@ -11,7 +11,8 @@
     "openapi": "OpenAPI 3",
     "swagger": "Swagger 2.0",
     "postman": "Postman Collection",
-    "har": "HAR"
+    "har": "HAR",
+    "graphql": "GraphQL schema"
   },
   "found_other": "พบ {{count}} endpoint",
   "nothing": "ไม่มี endpoint ที่นำเข้าได้ในไฟล์นี้",
@@ -44,5 +45,7 @@
   "changedPresets": "response ที่ preset {{names}} เคยบังคับไม่มีแล้ว จึงเอา mock นั้นออกจาก preset",
   "seeMocks": "ดู mock ทั้งหมด",
   "useForDrift": "ใช้ไฟล์นี้ตรวจ mock เก่า",
-  "usedForDrift": "ตั้งไฟล์นี้ไว้ตรวจ mock เก่าแล้ว"
+  "usedForDrift": "ตั้งไฟล์นี้ไว้ตรวจ mock เก่าแล้ว",
+  "graphqlUrl": "URL ที่รับ GraphQL",
+  "graphqlUrlHelp": "ทุก query และ mutation จะได้ mock ของตัวเองที่ URL นี้"
 }

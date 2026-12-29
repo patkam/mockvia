@@ -12,7 +12,10 @@
     "not-found": "Not found (404)",
     "unauthorized": "Unauthorized (401)",
     "server-error": "Server error (500)",
-    "slow": "Slow, 5 seconds"
+    "slow": "Slow, 5 seconds",
+    "errors": "Error in errors (200)",
+    "partial": "Data with errors (200)",
+    "unauthenticated": "Not signed in (200)"
   },
   "dragHint": "Drag to reorder",
   "matched": "Matched",

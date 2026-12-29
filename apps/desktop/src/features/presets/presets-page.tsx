@@ -10,9 +10,9 @@ import { Chip } from "../../components/ui/chip.js";
 import { Dialog } from "../../components/ui/dialog.js";
 import { Field } from "../../components/ui/field.js";
 import { Input } from "../../components/ui/input.js";
-import { MethodName } from "../../components/ui/method.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Select } from "../../components/ui/select.js";
+import { EndpointMethod } from "../mocks/endpoint.js";
 import { useResponseNames } from "../mocks/response-name.js";
 import { useChecks } from "../projects/checks.js";
 
@@ -94,7 +94,7 @@ function PresetDialog({
           className="grid grid-cols-[minmax(0,1fr)_210px] items-center gap-2"
         >
           <span className="flex min-w-0 items-baseline gap-1.5">
-            <MethodName method={mock.method} />
+            <EndpointMethod {...mock} />
             <span className="truncate font-mono text-xs">{mock.id}</span>
           </span>
           <Select

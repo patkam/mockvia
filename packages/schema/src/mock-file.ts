@@ -361,11 +361,36 @@ export const matcherSchema = z.strictObject({
     .describe("request ตัวอย่างของ matcher นี้ ใช้ตอนตรวจกับ API จริง"),
 });
 
+export const graphqlTypes = ["query", "mutation"] as const;
+export const defaultGraphqlUrl = "/graphql";
+
+const graphqlNameSchema = z
+  .string()
+  .regex(/^[A-Za-z_]\w*$/, "ต้องเป็นชื่อใน GraphQL เช่น GetUser");
+
+const graphqlSchema = z.strictObject({
+  type: z
+    .enum(graphqlTypes)
+    .optional()
+    .describe("ชนิดของ operation ไม่ใส่คือทั้ง query และ mutation"),
+  operation: graphqlNameSchema
+    .optional()
+    .describe("ชื่อ operation ที่หน้าเว็บส่งมา เช่น GetUser"),
+  field: graphqlNameSchema
+    .optional()
+    .describe("field ชั้นบนสุดที่ operation ขอ เช่น user ใช้เมื่อไม่รู้ชื่อ operation"),
+});
+
 export const mockFileSchema = z.strictObject({
   schemaVersion: mockVersionSchema.optional(),
   id: mockIdSchema.describe("ต้องตรงกับชื่อไฟล์"),
   method: z.enum(methods),
   url: urlSchema.describe("path, path ที่มี :param, path ที่ลงท้ายด้วย /* หรือ regex"),
+  graphql: graphqlSchema
+    .optional()
+    .describe(
+      "ให้ mock นี้ตอบ GraphQL operation ที่ตรงเท่านั้น รับทั้ง POST และ GET ไม่ใส่ค่าข้างในคือทุก operation",
+    ),
   order: z
     .int()
     .optional()
@@ -386,6 +411,7 @@ export const mockFileSchema = z.strictObject({
     .describe("request ตัวอย่างของ default ใช้ตอนตรวจกับ API จริง"),
 });
 
+export type GraphqlSettings = z.infer<typeof graphqlSchema>;
 export type MockFile = z.infer<typeof mockFileSchema>;
 export type MockResponse = z.infer<typeof responseShape>;
 export type Matcher = z.infer<typeof matcherSchema>;
@@ -399,6 +425,7 @@ export type Fault = (typeof faults)[number];
 
 export const mockFileKeys = [
   mockFileSchema,
+  graphqlSchema,
   responseShape,
   responseFakeSchema,
   labelSchema,

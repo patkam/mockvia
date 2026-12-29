@@ -156,7 +156,8 @@ function endpointsOf({
 export function endpointKey({
   method,
   url,
-}: Pick<MockFile, "method" | "url">): string {
+  graphql,
+}: Pick<MockFile, "method" | "url" | "graphql">): string {
   const text =
     typeof url === "string"
       ? url
@@ -164,7 +165,9 @@ export function endpointKey({
           .map((segment) => (segment.startsWith(":") ? ":" : segment))
           .join("/")
       : `regex ${url.regex} ${url.ignoreCase ?? false}`;
-  return `${method} ${text}`;
+  if (!graphql) return `${method} ${text}`;
+  const { type, operation, field } = graphql;
+  return `${method} ${text} ${JSON.stringify([type, operation, field])}`;
 }
 
 export interface ResourceRoute {

@@ -32,14 +32,15 @@ mockvia serve [folder] [--port <number>] [--control-port <number>] [--cors <orig
 export MOCKVIA_TOKEN="$(openssl rand -hex 32)" && mockvia serve --host 0.0.0.0
 ```
 
-| ตัวเลือก         | ความหมาย                                                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| `--host`       | ที่อยู่ที่เปิดรับ `0.0.0.0` คือรับจากทุกเครื่อง                                                             |
-| `--token`      | ผู้ที่เรียก control API ต้องส่ง token นี้ ควรใช้ `MOCKVIA_TOKEN` แทน เพราะผู้ใช้อื่นบนเครื่องเห็นตัวเลือกของคำสั่งได้ |
-| `--mock-token` | ผู้ที่เรียก mock ต้องส่ง token นี้ใน header `X-Mockvia-Token` ถ้าไม่ตั้งใครก็เรียก mock ได้                    |
-| `--read-only`  | ไม่ให้ใครเปลี่ยน override, state, log และ coverage ผ่าน control API                                 |
-| `--cors`       | หน้าเว็บที่เรียก mock ได้ คั่นด้วยจุลภาค หรือ `true` คือทุกเว็บ `false` คือไม่ใส่ header CORS                   |
-| `--public-url` | URL ของ mock ที่คนอื่นใช้ เมื่อ server อยู่หลัง reverse proxy                                            |
+| ตัวเลือก          | ความหมาย                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| `--graphql-url` | เฉพาะ GraphQL schema: URL ที่รับ GraphQL ไม่ใส่คือ `/graphql`                                        |
+| `--host`        | ที่อยู่ที่เปิดรับ `0.0.0.0` คือรับจากทุกเครื่อง                                                             |
+| `--token`       | ผู้ที่เรียก control API ต้องส่ง token นี้ ควรใช้ `MOCKVIA_TOKEN` แทน เพราะผู้ใช้อื่นบนเครื่องเห็นตัวเลือกของคำสั่งได้ |
+| `--mock-token`  | ผู้ที่เรียก mock ต้องส่ง token นี้ใน header `X-Mockvia-Token` ถ้าไม่ตั้งใครก็เรียก mock ได้                    |
+| `--read-only`   | ไม่ให้ใครเปลี่ยน override, state, log และ coverage ผ่าน control API                                 |
+| `--cors`        | หน้าเว็บที่เรียก mock ได้ คั่นด้วยจุลภาค หรือ `true` คือทุกเว็บ `false` คือไม่ใส่ header CORS                   |
+| `--public-url`  | URL ของ mock ที่คนอื่นใช้ เมื่อ server อยู่หลัง reverse proxy                                            |
 
 token ที่ส่งผ่าน `http://` ไม่ถูกเข้ารหัส ถ้าไม่ใช่เครือข่ายของทีมเอง ให้วาง reverse proxy ที่มี HTTPS ไว้ข้างหน้า และอย่าใส่ข้อมูลจริงของลูกค้าใน mock คำสั่ง `mockvia serve` ไม่อัด request
 
@@ -131,10 +132,10 @@ mockvia state reset [store] [--session <name>] [--url <URL>] [--token <text>]
 ### import
 
 ```sh
-mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>] [--host <host>] [--path <path>] [--merge-ids]
+mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | --no-base-path] [--prefix <path>] [--graphql-url <path>] [--host <host>] [--path <path>] [--merge-ids]
 ```
 
-สร้าง mock จาก OpenAPI 3, Swagger 2.0, Postman Collection v2.1 หรือ [HAR](import.md#นำเข้าไฟล์-har) ถ้าเป็น `db.json` แบบ json-server จะได้เป็น [resource](resources.md) แทน และสร้าง project ให้ถ้าโฟลเดอร์นั้นยังไม่มี
+สร้าง mock จาก OpenAPI 3, Swagger 2.0, [GraphQL schema](graphql.md), Postman Collection v2.1 หรือ [HAR](import.md#นำเข้าไฟล์-har) ถ้าเป็น `db.json` แบบ json-server จะได้เป็น [resource](resources.md) แทน และสร้าง project ให้ถ้าโฟลเดอร์นั้นยังไม่มี
 
 | ตัวเลือก           | ความหมาย                                 |
 | ---------------- | ---------------------------------------- |
@@ -153,7 +154,7 @@ mockvia import <file or URL> [folder] [--dry-run] [--overwrite] [--base-path | -
 mockvia drift [folder] [--openapi <file or URL>] [--live]
 ```
 
-เทียบ mock กับ OpenAPI และเทียบกับ API จริงด้วยเมื่อใส่ `--live` ดู [หา mock ที่เก่าแล้ว](import.md#หา-mock-ที่เก่าแล้ว)
+เทียบ mock กับไฟล์ OpenAPI และ GraphQL schema ของ project และเทียบกับ API จริงด้วยเมื่อใส่ `--live` ดู [หา mock ที่เก่าแล้ว](import.md#หา-mock-ที่เก่าแล้ว)
 
 ### mcp
 

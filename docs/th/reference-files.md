@@ -39,6 +39,7 @@ presets:
 | `timeoutMs`      | fault `timeout` ค้างได้นานสุด                                                                        | `120000`    |
 | `matchBodyBytes` | body ใหญ่สุดที่ matcher อ่าน                                                                           | `1048576`   |
 | `openapi`        | ไฟล์หรือ URL ที่ใช้เทียบกับ mock                                                                         |             |
+| `graphql`        | ไฟล์หรือ URL ของ [GraphQL schema](graphql.md#หา-mock-ที่เก่าแล้ว) ที่ใช้เทียบกับ mock                        |             |
 | `presets`        | ชื่อ preset ตามด้วย mock id กับ response id                                                           |             |
 | `state`          | ค่าของแต่ละ store: `key` (ค่าเริ่มต้น `id`) และ `limit` (ค่าเริ่มต้น `1000`)                                |             |
 | `resources`      | ค่าของแต่ละ resource: `prefix`, `newId` (`number` หรือ `uuid`) และ `persist` (ค่าเริ่มต้น `false`)       |             |
@@ -79,12 +80,23 @@ matchers:
 | `id`        | ตรงกับชื่อไฟล์ ใช้ `a-z`, `0-9` และ `-`                                                             |
 | `method`    | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` หรือ `ANY`                           |
 | `url`       | path หรือ `{ regex: "...", ignoreCase: true }`                                                  |
+| `graphql`   | ตอบเฉพาะ operation ของ [GraphQL](graphql.md) ที่ระบุ ดูด้านล่าง                                      |
 | `order`     | ใช้ตัดสินระหว่าง URL แบบ regex น้อยมาก่อน ค่าเริ่มต้น 0                                                  |
 | `state`     | store ที่ mock นี้ใช้                                                                               |
 | `default`   | id ของ response เมื่อไม่มี matcher ไหนตรง                                                          |
 | `responses` | id ของ response ตามด้วยตัว response                                                              |
 | `matchers`  | รายการที่ตรวจจากบนลงล่าง                                                                          |
 | `check`     | request ตัวอย่างสำหรับเทียบกับ API จริง: `url`, `body` และ `send: true` เพื่ออนุญาต method นอกจาก `GET` |
+
+### graphql
+
+mock จะตอบ operation ของ GraphQL แทนทุก request ที่ URL นั้น `method` ต้องเป็น `POST` ซึ่งรับ `GET` ด้วย `graphql: {}` คือตอบทุก operation
+
+| Key         | ความหมาย                         |
+| ----------- | -------------------------------- |
+| `type`      | `query` หรือ `mutation` ไม่ใส่คือทั้งคู่ |
+| `operation` | ชื่อ operation ที่แอปส่งมา            |
+| `field`     | field ที่ขอในชั้นบนสุด ใช้เมื่อไม่รู้ชื่อ     |
 
 ### Response
 
@@ -132,7 +144,7 @@ matchers:
 
 ## resources/&lt;name&gt;.json
 
-object แบบ json-server แต่ละ key เป็นรายการหรือ object ค่าต่างๆ ใส่ใต้ `resources` ใน `mockvia.yaml` จะไม่ใส่ก็ได้ ดู [สร้าง API จาก db.json](resources.md) mock ที่ใช้ `resource` ถูกบันทึกเป็น `schemaVersion: 2` ด้วย
+object แบบ json-server แต่ละ key เป็นรายการหรือ object ค่าต่างๆ ใส่ใต้ `resources` ใน `mockvia.yaml` จะไม่ใส่ก็ได้ ดู [สร้าง API จาก db.json](resources.md) mock ที่ใช้ `resource` หรือ `graphql` ถูกบันทึกเป็น `schemaVersion: 2` ด้วย
 
 ## ให้ editor ช่วย
 
