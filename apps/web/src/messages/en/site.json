@@ -5,9 +5,18 @@
   },
   "nav": {
     "label": "Main menu",
+    "menu": "Menu",
+    "language": "Language",
+    "homeLabel": "Mockvia home",
     "skip": "Skip to content",
+    "home": "Home",
+    "docs": "Docs",
     "download": "Download",
-    "docs": "Docs"
+    "changelog": "Changelog"
+  },
+  "theme": {
+    "light": "Switch to light mode",
+    "dark": "Switch to dark mode"
   },
   "hero": {
     "heading": ["Wire each condition", "to an API response"],
@@ -171,6 +180,29 @@
         "page": "README"
       }
     ]
+  },
+  "manual": {
+    "overview": "Docs overview",
+    "pages": "Docs pages",
+    "edit": "Edit this page on GitHub",
+    "neighbours": "Previous and next page",
+    "previous": "Previous",
+    "next": "Next",
+    "copy": "Copy",
+    "copied": "Copied",
+    "openPicture": "Open the full picture"
+  },
+  "search": {
+    "label": "Search the docs",
+    "none": "No page matches. Try another word",
+    "failed": "The search data did not load. Try again"
+  },
+  "changelog": {
+    "title": "Changelog",
+    "description": "What changed in each version of Mockvia",
+    "lead": "What changed in each version, from the release notes on GitHub",
+    "newest": "Latest",
+    "onGithub": "See it on GitHub"
   },
   "footer": {
     "about": "Mockvia is an open source mock API app under the MIT license.",

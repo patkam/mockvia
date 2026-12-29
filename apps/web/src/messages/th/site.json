@@ -5,9 +5,18 @@
   },
   "nav": {
     "label": "เมนูหลัก",
-    "skip": "ข้ามไปเนื้อหา",
+    "menu": "เมนู",
+    "language": "ภาษา",
+    "homeLabel": "Mockvia หน้าแรก",
+    "skip": "ข้ามไปที่เนื้อหา",
+    "home": "หน้าแรก",
+    "docs": "คู่มือ",
     "download": "ดาวน์โหลด",
-    "docs": "เอกสาร"
+    "changelog": "Changelog"
+  },
+  "theme": {
+    "light": "เปลี่ยนเป็นโหมดสว่าง",
+    "dark": "เปลี่ยนเป็นโหมดมืด"
   },
   "hero": {
     "heading": ["ลากเส้นจากเงื่อนไข", "ไปหาคำตอบของ API"],
@@ -167,10 +176,33 @@
         "page": "reference-control-api"
       },
       {
-        "label": "เอกสารทั้งหมด",
+        "label": "คู่มือทั้งหมด",
         "page": "README"
       }
     ]
+  },
+  "manual": {
+    "overview": "ภาพรวมของคู่มือ",
+    "pages": "หน้าในคู่มือ",
+    "edit": "แก้ไขหน้านี้บน GitHub",
+    "neighbours": "หน้าก่อนและหน้าถัดไป",
+    "previous": "ก่อนหน้า",
+    "next": "ถัดไป",
+    "copy": "คัดลอก",
+    "copied": "คัดลอกแล้ว",
+    "openPicture": "เปิดภาพขนาดเต็ม"
+  },
+  "search": {
+    "label": "ค้นหาในคู่มือ",
+    "none": "ไม่พบหน้าที่ตรงกับคำค้น ลองใช้คำอื่น",
+    "failed": "โหลดข้อมูลสำหรับค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง"
+  },
+  "changelog": {
+    "title": "Changelog",
+    "description": "การเปลี่ยนแปลงของ Mockvia ในแต่ละเวอร์ชัน",
+    "lead": "การเปลี่ยนแปลงในแต่ละเวอร์ชัน จาก release notes บน GitHub",
+    "newest": "ล่าสุด",
+    "onGithub": "ดูบน GitHub"
   },
   "footer": {
     "about": "Mockvia เป็นแอป mock API แบบ open source ใช้สัญญาอนุญาต MIT",
